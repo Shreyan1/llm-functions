@@ -175,7 +175,7 @@ fixed tick per reading.
 ## Files
 
 - `headless.py`, `headless.ts`, `headless.rs`: the three implementations, same steps.
-- `test/scenarios.json`: 17 scripted cases (exact report, events and requests) and 2 live cases (not run here).
+- `test/scenarios.json`: 17 scripted cases (exact report, events and requests) and 2 live cases, measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language; both passed every run.
 - `test/driver.*`: adapters used by `tools/run_tests.py`; they wire `headless` to the real `agent-loop`, in-memory
   `read_file`/`write_file` tools, a permission table (default "ask") and a clock that advances `tick` seconds per
   reading.

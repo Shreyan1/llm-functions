@@ -165,8 +165,9 @@ checked docs describe it.
 
 ## Local-model notes
 
-No local model has been run against this function yet; the two live cases in `test/scenarios.json` have
-not been run. The quirks below are the expected ones, each covered by a scripted case:
+Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language: both live cases passed every run (a plan of several
+steps with the first in progress, and moving the list on after the first step). The quirks below are
+handled for smaller or less careful models, each covered by a scripted case:
 
 - Tasks as plain strings: `item_type` error with a full example object; a scripted two-round case shows the
   error fed back and a correct second call.

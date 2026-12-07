@@ -1,2 +1,15 @@
 function: 08-autonomy/headless
 scripted: python 17/17, typescript 17/17, rust 17/17  (2026-12-07)
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      3/3  reads an allowed file and finishes with status done
+  python      3/3  a refused write does not crash the run and is listed in the report
+  typescript  3/3  reads an allowed file and finishes with status done
+  typescript  3/3  a refused write does not crash the run and is listed in the report
+  rust        3/3  reads an allowed file and finishes with status done
+  rust        3/3  a refused write does not crash the run and is listed in the report

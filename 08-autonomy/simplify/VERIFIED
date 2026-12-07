@@ -1,2 +1,15 @@
 function: 08-autonomy/simplify
 scripted: python 17/17, typescript 17/17, rust 15/15  (2026-12-07)
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      0/3  replaces a hand-written sum loop and keeps the file's behaviour
+  python      3/3  finds nothing to remove in a one-line change that is already minimal
+  typescript  0/3  replaces a hand-written sum loop and keeps the file's behaviour
+  typescript  3/3  finds nothing to remove in a one-line change that is already minimal
+  rust        0/3  replaces a hand-written sum loop and keeps the file's behaviour
+  rust        3/3  finds nothing to remove in a one-line change that is already minimal

@@ -183,9 +183,12 @@ All start with `loop:`. Errors raised by `now` or `sleep` propagate unchanged. E
 - Empty reply from a thinking model: counted as a failure, not as success.
 - Small models may claim "done" early; say in the prompt exactly what finished means, and
   prefer a run that checks a real command's output.
-- Live cases (not run here; no model installed): a build status supplied as a system message
-  goes running, running, passed, and the loop must end `done` after at least 3 runs; and a
-  self-paced loop on a build that stays running must reach `max_runs` with no failures.
+- Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language. A self-paced loop on a build that stays running reached
+  `max_runs` with no failures in every run. A build that goes running, running, passed never ended
+  `done`: the model wrote "The build status is passed, so the task is finished." but never added the
+  `LOOP_DONE` line, so the loop ran on to `max_runs`. Small models follow a marker instruction poorly;
+  when the run function can check the condition itself (the build status, a command's exit code),
+  have it add the marker in code rather than relying on the model.
 
 ## Files
 

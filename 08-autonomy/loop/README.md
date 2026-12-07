@@ -144,6 +144,7 @@ Small models on your own machine fail in ways large hosted ones rarely do. These
 - **Saying the marker too early:** "I will reply LOOP_DONE when it passes" does not stop the loop, because only a line that holds nothing but the marker counts (READ line 4).
 - **Odd delays:** `WAIT 0` and `WAIT 99999` are clamped to the bounds, and `WAIT 5 minutes` is ignored (pseudocode line 18, READ line 5).
 - **Empty replies:** A thinking model can spend its whole output on reasoning. A blank reply counts as a failure, not as "nothing changed" (pseudocode line 9).
+- **Never saying the marker:** On Qwen3.5-2B the model wrote "the task is finished" but never the `LOOP_DONE` line, so the loop ran to its limit. When your run function can see the condition itself, such as a build status or an exit code, add the marker in code.
 
 ## How it was tested
 

@@ -5,7 +5,7 @@
 //   {tool: true, max_chars?}                 the tool definition
 //   {url, start?, options...}                call webFetch once
 //   {urls, options...}                       call webFetch for each URL in turn
-//   {task}                                   give the model the tool and run its calls, at most 3 rounds
+//   {task}                                   give the model the tool and run its calls, at most 6 rounds
 // options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 import { readFileSync } from "node:fs";
@@ -48,7 +48,7 @@ async function fetchOne(url: string, start: number, args: Args, get: Get): Promi
 
 async function runModel(task: string, args: Args, get: Get, llm: LLM): Promise<Record<string, unknown>> {
   let messages: Message[] = [{ role: "system", content: SYSTEM }, { role: "user", content: task }];
-  for (const roundNumber of [1, 2, 3]) {
+  for (const roundNumber of [1, 2, 3, 4, 5, 6]) {
     const message = (await llm(messages, [webFetchTool(args.max_chars ?? 10000)])).message;
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) return { rounds: roundNumber, answer: message.content };
@@ -70,7 +70,7 @@ async function runModel(task: string, args: Args, get: Get, llm: LLM): Promise<R
     messages = [...messages, { ...message, tool_calls: calls.slice(0, 1) },
       { role: "tool", tool_call_id: calls[0].id, content: text }];
   }
-  return { rounds: 3, failed: "no answer after 3 rounds" };
+  return { rounds: 6, failed: "no answer after 6 rounds" };
 }
 
 try {

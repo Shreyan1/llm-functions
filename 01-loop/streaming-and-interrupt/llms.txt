@@ -239,7 +239,7 @@ the reply, every `on_text` piece, the number of reads and whether the stream was
 `stop_after: n` makes `should_stop` return true from the n-th read on; `fail_after: n`
 makes read n+1 raise `fake_stream: the connection was reset`.
 
-The live case (not run) sends a real request with `"stream": true` to `LLM_BASE_URL`
+The live case sends a real request with `"stream": true` to `LLM_BASE_URL`
 and checks that the reply finished with `stop`, names Paris, that the content pieces
 shown live add up to the final content, and that the stream was closed.
 

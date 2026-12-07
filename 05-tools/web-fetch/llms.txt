@@ -257,9 +257,9 @@ Plain `http://` is kept as written and never upgraded to https, so local develop
 
 ## Local-model notes
 
-No local model has been run against this function yet; the two live cases in `test/scenarios.json` (read a
-page and answer from it; read on through a long page with `max_chars` 300 to find a fact at the end) have
-not been run. The expected quirks, each covered by a scripted case:
+Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language: both live cases passed every run (read a page and answer
+from it; read on through a long page with `max_chars` 300, calling again with `start` 300 and 600, to find
+a fact at the end). The quirks below are handled for less careful models, each covered by a scripted case:
 
 - URL without a scheme, in quotes, in angle brackets, in backticks, in capitals, with a fragment: cleaned.
 - Wrong argument name (`link`): the driver's error names the fields; a scripted retry succeeds.
@@ -274,7 +274,7 @@ not been run. The expected quirks, each covered by a scripted case:
   outputs and the getter's requests, and 2 live cases. The scripted web is the `pages` table in each input.
 - `test/driver.*`: adapters used by `tools/run_tests.py`. Input `{"tool": true}` returns the definition;
   `{"url", "start"?, options}` calls the handler once; `{"urls", options}` calls it for each URL;
-  `{"task", "pages"}` gives the model the tool and runs its calls for at most 3 rounds. Every result lists
+  `{"task", "pages"}` gives the model the tool and runs its calls for at most 6 rounds. Every result lists
   the requests the scripted getter received, so refused addresses can be seen to cause no request.
 - `VERIFIED`: test results, written by the test runner.
 - `README.md`: the short page for people.

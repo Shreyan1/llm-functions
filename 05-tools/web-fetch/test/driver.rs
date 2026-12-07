@@ -5,7 +5,7 @@
 //   {tool: true, max_chars?}                 the tool definition
 //   {url, start?, options...}                call web_fetch once
 //   {urls, options...}                       call web_fetch for each URL in turn
-//   {task}                                   give the model the tool and run its calls, at most 3 rounds
+//   {task}                                   give the model the tool and run its calls, at most 6 rounds
 // options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 use serde_json::{json, Value};
@@ -61,7 +61,7 @@ fn fetch(url: &str, start: usize, input: &Value, get: web_fetch::Get) -> Value {
 fn run_model(task: &str, input: &Value, get: web_fetch::Get, llm: Llm) -> Result<Value, String> {
     let mut messages = vec![json!({"role": "system", "content": SYSTEM}), json!({"role": "user", "content": task})];
     let max_chars = input["max_chars"].as_u64().unwrap_or(10000) as usize;
-    for round_number in 1..=3 {
+    for round_number in 1..=6 {
         let reply = llm(&messages, &[web_fetch::web_fetch_tool(max_chars)])?;
         let message = reply["message"].clone();
         let calls = message["tool_calls"].as_array().cloned().unwrap_or_default();
@@ -84,7 +84,7 @@ fn run_model(task: &str, input: &Value, get: web_fetch::Get, llm: Llm) -> Result
         messages.push(answered);
         messages.push(json!({"role": "tool", "tool_call_id": calls[0]["id"], "content": text}));
     }
-    Ok(json!({"rounds": 3, "failed": "no answer after 3 rounds"}))
+    Ok(json!({"rounds": 6, "failed": "no answer after 6 rounds"}))
 }
 
 pub fn run(input: &Value, llm: Llm) -> Result<Value, String> {

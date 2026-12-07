@@ -1,2 +1,12 @@
 function: 08-autonomy/goal
 scripted: python 21/21, typescript 21/21, rust 21/21  (2026-12-07)
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      3/3  keeps going until answer.txt holds the right sum
+  typescript  3/3  keeps going until answer.txt holds the right sum
+  rust        3/3  keeps going until answer.txt holds the right sum

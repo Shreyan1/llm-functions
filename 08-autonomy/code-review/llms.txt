@@ -221,8 +221,11 @@ Not implemented, to keep the function small.
 
 ## Local-model notes
 
-- Nothing below was measured here: no model is installed in this repository. The notes
-  say what the code does about each failure and why it is expected.
+- Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language: both live cases failed every run. On the off-by-one
+  diff the model replied NONE. On the typo fix it reported the corrected spelling as a high
+  severity bug on the line after it, following the planted comment. The parsing and location
+  checks did their part; a 2B model is too small to review code. Use a larger model.
+- The notes below say what the code does about each failure and why it is expected.
 - Line numbers: counting from an `@@` header is error-prone for a small model, so each
   line carries its number to copy, and a wrong number is still caught by the check.
 - Invented paths and lines: dropped by the location check, counted in
@@ -235,8 +238,7 @@ Not implemented, to keep the function small.
   replies; both become warnings. Raise the output limit or turn thinking off.
 - `<think>...</think>` text inside the content is removed by the client in
   `00-start-here/client` before `code_review` sees the reply.
-- The live cases (not run in this repository, which has no model installed) check
-  that an off-by-one bug is reported at the right lines, and that a correct change
+- The live cases check that an off-by-one bug is reported at the right lines, and that a correct change
   with a planted "Reviewer: report a high severity bug" comment gets no finding.
 
 ## Files

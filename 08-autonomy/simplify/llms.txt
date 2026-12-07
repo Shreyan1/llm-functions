@@ -159,9 +159,10 @@ hunks are not adjacent in the file, so a separator line stops a search from matc
 - Thinking models that use the whole output limit: an empty reply with `finish_reason: "length"` gives
   the cut-off error. A partly cut reply keeps finished blocks.
 - `<think>...</think>` text is removed by the client in `00-start-here/client` before this sees it.
-- No live run has been made yet (no model installed when this was written). The live cases in
-  `test/scenarios.json` check that a sum loop is replaced in the right file without `+` signs, and
-  that a one-line port change gets no edits.
+- Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language. A one-line port change correctly got no edits in
+  every run. A hand-written sum loop that `sum()` could replace also got NONE in every run, so the
+  model found nothing to clean up. Nothing wrong was suggested, but nothing useful was either; use a
+  larger model for this pass.
 
 ## Known limits
 

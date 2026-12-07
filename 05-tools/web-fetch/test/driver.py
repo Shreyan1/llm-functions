@@ -5,7 +5,7 @@
 #   {"tool": true, "max_chars"?}                       the tool definition
 #   {"url", "start"?, options...}                      call web_fetch once
 #   {"urls", options...}                               call web_fetch for each URL in turn
-#   {"task"}                                           give the model the tool and run its calls, at most 3 rounds
+#   {"task"}                                           give the model the tool and run its calls, at most 6 rounds
 # options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 import copy
@@ -48,7 +48,7 @@ def fetch(url, start, args, get):
 
 def run_model(task, args, get, llm):
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
-    for round_number in (1, 2, 3):
+    for round_number in range(1, 7):
         message = llm(messages, [web_fetch_tool(args.get("max_chars", 10000))])["message"]
         calls = message.get("tool_calls") or []
         if not calls:
@@ -67,7 +67,7 @@ def run_model(task, args, get, llm):
         # Keep only the call we answered, so every tool call has its result.
         messages = messages + [dict(message, tool_calls=calls[:1]),
                                {"role": "tool", "tool_call_id": calls[0]["id"], "content": text}]
-    return {"rounds": 3, "failed": "no answer after 3 rounds"}
+    return {"rounds": 6, "failed": "no answer after 6 rounds"}
 
 
 args = json.load(sys.stdin)

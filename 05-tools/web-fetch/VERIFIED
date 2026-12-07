@@ -1,2 +1,15 @@
 function: 05-tools/web-fetch
 scripted: python 30/30, typescript 30/30, rust 29/29  (2026-12-07)
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      3/3  reads a page and answers from it
+  python      3/3  reads on through a long page to find a fact at the end
+  typescript  3/3  reads a page and answers from it
+  typescript  3/3  reads on through a long page to find a fact at the end
+  rust        3/3  reads a page and answers from it
+  rust        3/3  reads on through a long page to find a fact at the end
