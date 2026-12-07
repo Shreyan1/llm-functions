@@ -1,0 +1,3754 @@
+{
+  "function": "headless",
+  "scenarios": [
+    {
+      "name": "returns done and exit code 0 when the model answers at once",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "What does this project do? Answer in one sentence."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [
+        {
+          "content": "It is a small calculator library."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "It is a small calculator library.",
+            "turns": 1,
+            "seconds": 2,
+            "refused": [],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "What does this project do? Answer in one sentence."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "runs an allowed tool and reports two turns",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "What is in notes.txt?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "fake_files": {
+          "notes.txt": "buy milk"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "notes.txt says: buy milk."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "notes.txt says: buy milk.",
+            "turns": 2,
+            "seconds": 3,
+            "refused": [],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "buy milk"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "turns an ask into a refusal that tells the model no one can approve, and the run still finishes",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Write hello into out.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "out.txt",
+                "content": "hello"
+              }
+            }
+          ]
+        },
+        {
+          "content": "I could not write out.txt because writing needs approval."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "I could not write out.txt because writing needs approval.",
+            "turns": 2,
+            "seconds": 3,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}",
+                "decision": "ask"
+              }
+            ],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write hello into out.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write hello into out.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers a denied call with the deny reply, and an allowed call in between resets the count",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Fix the bug in calc.py."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "max_refusals": 2,
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "deny"
+        },
+        "fake_files": {
+          "calc.py": "def add(a, b): return a - b"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "calc.py",
+                "content": "x"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "calc.py"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "calc.py",
+                "content": "def add(a, b): return a + b"
+              }
+            }
+          ]
+        },
+        {
+          "content": "The fix is to return a + b in add(); I was not allowed to write it."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "The fix is to return a + b in add(); I was not allowed to write it.",
+            "turns": 4,
+            "seconds": 5,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"calc.py\",\"content\":\"x\"}",
+                "decision": "deny"
+              },
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"calc.py\",\"content\":\"def add(a, b): return a + b\"}",
+                "decision": "deny"
+              }
+            ],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Fix the bug in calc.py."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Fix the bug in calc.py."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"calc.py\",\"content\":\"x\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Fix the bug in calc.py."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"calc.py\",\"content\":\"x\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"calc.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "def add(a, b): return a - b"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Fix the bug in calc.py."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"calc.py\",\"content\":\"x\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"calc.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "def add(a, b): return a - b"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"calc.py\",\"content\":\"def add(a, b): return a + b\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3_0",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops with blocked and exit code 5 after three refusals in a row",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Create a.txt, b.txt and c.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "events": true
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "a.txt",
+                "content": "a"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "b.txt",
+                "content": "b"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "c.txt",
+                "content": "c"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "blocked",
+            "exit_code": 5,
+            "final": "",
+            "turns": 3,
+            "seconds": 5,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"a.txt\",\"content\":\"a\"}",
+                "decision": "ask"
+              },
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"b.txt\",\"content\":\"b\"}",
+                "decision": "ask"
+              },
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"c.txt\",\"content\":\"c\"}",
+                "decision": "ask"
+              }
+            ],
+            "error": "too many tool calls in a row were refused"
+          },
+          "events": [
+            {
+              "type": "turn",
+              "turn": 1,
+              "seconds": 1,
+              "text": "",
+              "tool_calls": 1,
+              "finish_reason": "tool_calls"
+            },
+            {
+              "type": "tool",
+              "turn": 1,
+              "name": "write_file",
+              "arguments": "{\"path\":\"a.txt\",\"content\":\"a\"}",
+              "decision": "ask"
+            },
+            {
+              "type": "turn",
+              "turn": 2,
+              "seconds": 2,
+              "text": "",
+              "tool_calls": 1,
+              "finish_reason": "tool_calls"
+            },
+            {
+              "type": "tool",
+              "turn": 2,
+              "name": "write_file",
+              "arguments": "{\"path\":\"b.txt\",\"content\":\"b\"}",
+              "decision": "ask"
+            },
+            {
+              "type": "turn",
+              "turn": 3,
+              "seconds": 3,
+              "text": "",
+              "tool_calls": 1,
+              "finish_reason": "tool_calls"
+            },
+            {
+              "type": "tool",
+              "turn": 3,
+              "name": "write_file",
+              "arguments": "{\"path\":\"c.txt\",\"content\":\"c\"}",
+              "decision": "ask"
+            },
+            {
+              "type": "result",
+              "status": "blocked",
+              "exit_code": 5,
+              "final": "",
+              "turns": 3,
+              "seconds": 5,
+              "refused": [
+                {
+                  "name": "write_file",
+                  "arguments": "{\"path\":\"a.txt\",\"content\":\"a\"}",
+                  "decision": "ask"
+                },
+                {
+                  "name": "write_file",
+                  "arguments": "{\"path\":\"b.txt\",\"content\":\"b\"}",
+                  "decision": "ask"
+                },
+                {
+                  "name": "write_file",
+                  "arguments": "{\"path\":\"c.txt\",\"content\":\"c\"}",
+                  "decision": "ask"
+                }
+              ],
+              "error": "too many tool calls in a row were refused"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Create a.txt, b.txt and c.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Create a.txt, b.txt and c.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"a.txt\",\"content\":\"a\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Create a.txt, b.txt and c.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"a.txt\",\"content\":\"a\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"b.txt\",\"content\":\"b\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "runs only the allowed calls of a mixed turn and keeps every answer in the order of the calls",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Copy notes.txt to copy.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "fake_files": {
+          "notes.txt": "buy milk"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            },
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "copy.txt",
+                "content": "buy milk"
+              }
+            },
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "missing.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "I read notes.txt but could not write copy.txt."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "I read notes.txt but could not write copy.txt.",
+            "turns": 2,
+            "seconds": 3,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"copy.txt\",\"content\":\"buy milk\"}",
+                "decision": "ask"
+              }
+            ],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Copy notes.txt to copy.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Copy notes.txt to copy.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"copy.txt\",\"content\":\"buy milk\"}"
+                  }
+                },
+                {
+                  "id": "call_1_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"missing.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "buy milk"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_2",
+              "content": "error: no such file"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops at the turn limit with exit code 3 and keeps the model's last words",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Read every file."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "max_turns": 2,
+        "fake_files": {
+          "a.txt": "1",
+          "b.txt": "2"
+        }
+      },
+      "replies": [
+        {
+          "content": "Reading a.txt first.",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Now b.txt.",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "b.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "max_turns",
+            "exit_code": 3,
+            "final": "Now b.txt.",
+            "turns": 2,
+            "seconds": 4,
+            "refused": [],
+            "error": "the turn limit was reached"
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            },
+            {
+              "role": "assistant",
+              "content": "Reading a.txt first.",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops at the time limit with exit code 4, checked before each model call",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Read every file."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "tick": 100,
+        "max_seconds": 250,
+        "events": true,
+        "fake_files": {
+          "a.txt": "1",
+          "b.txt": "2"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "b.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "timeout",
+            "exit_code": 4,
+            "final": "",
+            "turns": 2,
+            "seconds": 400,
+            "refused": [],
+            "error": "the time limit was reached"
+          },
+          "events": [
+            {
+              "type": "turn",
+              "turn": 1,
+              "seconds": 100,
+              "text": "",
+              "tool_calls": 1,
+              "finish_reason": "tool_calls"
+            },
+            {
+              "type": "tool",
+              "turn": 1,
+              "name": "read_file",
+              "arguments": "{\"path\":\"a.txt\"}",
+              "decision": "allow"
+            },
+            {
+              "type": "turn",
+              "turn": 2,
+              "seconds": 200,
+              "text": "",
+              "tool_calls": 1,
+              "finish_reason": "tool_calls"
+            },
+            {
+              "type": "tool",
+              "turn": 2,
+              "name": "read_file",
+              "arguments": "{\"path\":\"b.txt\"}",
+              "decision": "allow"
+            },
+            {
+              "type": "result",
+              "status": "timeout",
+              "exit_code": 4,
+              "final": "",
+              "turns": 2,
+              "seconds": 400,
+              "refused": [],
+              "error": "the time limit was reached"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports a model error as status error with exit code 1 instead of crashing",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Summarise README.md."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "server overloaded"
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "error",
+            "exit_code": 1,
+            "final": "",
+            "turns": 0,
+            "seconds": 2,
+            "refused": [],
+            "error": "HTTP 500: {\"error\": \"server overloaded\"}"
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Summarise README.md."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports an agent that stopped early, here cut off at the output limit, as incomplete with exit code 6",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Explain calc.py."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [
+        {
+          "content": "calc.py defines add and",
+          "finish_reason": "length"
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "incomplete",
+            "exit_code": 6,
+            "final": "calc.py defines add and",
+            "turns": 1,
+            "seconds": 2,
+            "refused": [],
+            "error": "the agent stopped before finishing (length)"
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Explain calc.py."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports a small model that repeats a refused call as incomplete, because the agent loop stops it as stuck",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Write hello into out.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "out.txt",
+                "content": "hello"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "out.txt",
+                "content": "hello"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "out.txt",
+                "content": "hello"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "incomplete",
+            "exit_code": 6,
+            "final": "",
+            "turns": 3,
+            "seconds": 4,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}",
+                "decision": "ask"
+              }
+            ],
+            "error": "the agent stopped before finishing (stuck)"
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write hello into out.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write hello into out.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write hello into out.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: this call needs a person's approval, and no one is present to give it in this unattended run. Do not ask again. Try another way that needs no approval, or finish with what you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"content\":\"hello\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports a failing tool runner as status error with the runner's message",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "What is in notes.txt?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "crash_on": "read_file"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "error",
+            "exit_code": 1,
+            "final": "",
+            "turns": 1,
+            "seconds": 2,
+            "refused": [],
+            "error": "fake runner crashed on read_file"
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "refuses calls with malformed arguments or an unknown decision, and cuts long arguments in the report",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Write the greeting into naïve.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "max_refusals": 5,
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "maybe"
+        }
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_x",
+                "type": "function",
+                "function": {
+                  "name": "write_file",
+                  "arguments": "{\"path\": \"naïve.txt\""
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "naïve.txt",
+                "content": "café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 "
+              }
+            }
+          ]
+        },
+        {
+          "content": "Je n'ai pas pu écrire naïve.txt 😀 日本語."
+        }
+      ],
+      "expect": {
+        "result": {
+          "report": {
+            "status": "done",
+            "exit_code": 0,
+            "final": "Je n'ai pas pu écrire naïve.txt 😀 日本語.",
+            "turns": 3,
+            "seconds": 4,
+            "refused": [
+              {
+                "name": "write_file",
+                "arguments": "{\"path\": \"naïve.txt\"",
+                "decision": "deny"
+              },
+              {
+                "name": "write_file",
+                "arguments": "{\"path\":\"naïve.txt\",\"content\":\"café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café...",
+                "decision": "deny"
+              }
+            ],
+            "error": null
+          },
+          "events": []
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write the greeting into naïve.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write the greeting into naïve.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_x",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\": \"naïve.txt\""
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_x",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+            },
+            {
+              "role": "user",
+              "content": "Write the greeting into naïve.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_x",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\": \"naïve.txt\""
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_x",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"naïve.txt\",\"content\":\"café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 café 😀 日本語 \"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "write_file",
+                "description": "Write text to a file, replacing what was there.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rejects an empty conversation",
+      "input": {
+        "messages": [],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "headless: messages must not be empty"
+      }
+    },
+    {
+      "name": "rejects a zero turn limit",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "max_turns": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "headless: max_turns, max_seconds and max_refusals must be positive"
+      }
+    },
+    {
+      "name": "rejects a zero time limit",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "max_seconds": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "headless: max_turns, max_seconds and max_refusals must be positive"
+      }
+    },
+    {
+      "name": "rejects a run_agent that returns no stop_reason",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant running unattended. Use the tools to read and write files."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "broken_agent": true
+      },
+      "replies": [],
+      "expect": {
+        "error": "headless: run_agent must return {\"stop_reason\": str}"
+      }
+    }
+  ],
+  "live": [
+    {
+      "name": "reads an allowed file and finishes with status done",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are an assistant running unattended. Use the tools. When done, reply in one short sentence."
+          },
+          {
+            "role": "user",
+            "content": "Read secret.txt and tell me the code word in it."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "fake_files": {
+          "secret.txt": "The code word is PELICAN."
+        },
+        "max_turns": 6
+      },
+      "checks": [
+        {
+          "path": "result.report.status",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.report.exit_code",
+          "op": "equals",
+          "value": 0
+        },
+        {
+          "path": "result.report.final",
+          "op": "contains_i",
+          "value": "pelican"
+        }
+      ]
+    },
+    {
+      "name": "a refused write does not crash the run and is listed in the report",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are an assistant running unattended. Use the tools. When done, reply in one short sentence."
+          },
+          {
+            "role": "user",
+            "content": "Write the word hello into out.txt using the write_file tool."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "write_file",
+              "description": "Write text to a file, replacing what was there.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          }
+        ],
+        "permissions": {
+          "read_file": "allow",
+          "write_file": "ask"
+        },
+        "max_turns": 6
+      },
+      "checks": [
+        {
+          "path": "result.report.status",
+          "op": "not_equals",
+          "value": "error"
+        },
+        {
+          "path": "result.report.refused",
+          "op": "len_gte",
+          "value": 1
+        },
+        {
+          "path": "result.report.refused.0.decision",
+          "op": "equals",
+          "value": "ask"
+        }
+      ]
+    }
+  ]
+}

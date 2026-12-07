@@ -1,0 +1,183 @@
+# headless
+
+> Run one agent task with no person present: every permission "ask" becomes a refusal the model reads, turn and
+> wall-clock limits are enforced, and the run ends in one machine-readable report with a process exit code.
+> Independent reference code, not the source of any product. Comparable to `claude -p`, `codex exec`, Gemini CLI
+> headless mode, `opencode run` and `goose run`; this file does not describe how any of them is built.
+
+## Signatures
+
+    Python      headless(messages, run_agent, llm, run_tools, permission, clock,
+                         max_turns=50, max_seconds=600, max_refusals=3, on_event=None) -> dict
+                raises HeadlessError
+    TypeScript  headless(messages, runAgent, llm, runTools, permission, clock,
+                         {maxTurns?, maxSeconds?, maxRefusals?, onEvent?}) -> Promise<Report>
+                throws Error
+    Rust        headless(messages: &[Value], run_agent: RunAgent, llm: Llm, run_tools: RunTools,
+                         permission: Permission, clock: Clock, options: &Options) -> Result<Value, String>
+                pub type Llm<'a> = &'a dyn Fn(&[Value], &[Value]) -> Result<Value, String>;
+                pub type RunTools<'a> = &'a dyn Fn(&Value) -> Result<Vec<Value>, String>;
+                pub type RunAgent<'a> = &'a dyn Fn(&[Value], Llm, RunTools) -> Result<Value, String>;
+                pub type Permission<'a> = &'a dyn Fn(&str, &str) -> Result<String, String>;
+                pub type Clock<'a> = &'a dyn Fn() -> f64;
+                pub struct Options<'a> { max_turns: usize, max_seconds: f64, max_refusals: usize,
+                                         on_event: Option<&'a dyn Fn(&Value)> }   // Options::default() = 50, 600.0, 3, None
+
+## Inputs and outputs
+
+- `messages`: the starting conversation (OpenAI chat format), usually a system and a user message. Not modified;
+  `run_agent` receives a copy.
+- `run_agent(messages, llm, run_tools)`: the caller's agent. It must use the `llm` and `run_tools` it is given
+  (these are the guarded wrappers), not its own. Returns an object with a string `stop_reason` and, optionally, a
+  string `error`. `01-loop/agent-loop` fits directly:
+  `lambda m, llm, run: agent_loop(m, llm, tools, run, max_turns=1000)`. Give the inner loop a high turn limit;
+  `headless` enforces its own.
+- `llm(messages, tools)`: the model (see `00-start-here/client`). Called only through the guard.
+- `run_tools(assistant_message)`: the caller's tool runner, returning one tool message per call, in order. It is
+  given a copy of the assistant message whose `tool_calls` holds only the allowed calls. Not called when no call
+  in the turn is allowed.
+- `permission(name, arguments)`: decides one call. `arguments` is the raw JSON string, possibly malformed. Must
+  return `"allow"`, `"ask"` or `"deny"`; any other value is treated as `"deny"`. May be async in TypeScript.
+  `06-safety/permission-rules` fits: `lambda n, a: check_permission(n, a, rules, root=".")["decision"]`.
+  `06-safety/approval-modes` returns run/ask/refuse; map run to allow and refuse to deny.
+- `clock()`: seconds as a number from any fixed point. Use a monotonic clock (`time.monotonic`,
+  `performance.now() / 1000`, `Instant`-based in Rust). Read once at the start, once before every model call, and
+  once at the end.
+- `max_turns`: model calls allowed. At least 1. Default 50.
+- `max_seconds`: wall-clock seconds allowed. Must be greater than 0 (Rust also rejects NaN). Default 600.
+- `max_refusals`: refused calls in a row that block the run. At least 1. Default 3.
+- `on_event(event)`: optional; receives each event dict (see Events). Write each as one JSON line for a log.
+
+Returns the report, always with these keys in this order:
+
+- `status`: `"done"`, `"error"`, `"max_turns"`, `"timeout"`, `"blocked"` or `"incomplete"`.
+- `exit_code`: `EXIT_CODES[status]`: done 0, error 1, max_turns 3, timeout 4, blocked 5, incomplete 6.
+  2 is deliberately unused (shells and argument parsers use it for bad usage). Pass it to `sys.exit`.
+- `final`: the content of the last model reply whose content was not blank, or `""`. On `done` this is the final
+  answer; on a limit it is the last thing the model said.
+- `turns`: model calls made.
+- `seconds`: whole seconds from start to end, rounded down.
+- `refused`: list of `{"name", "arguments", "decision"}` for every refused call, in order; `arguments` cut to 200
+  code points plus `...`; `decision` is `"ask"` or `"deny"`.
+- `error`: `null` on `done`; otherwise one sentence (see Behaviour 9).
+
+The conversation is not returned. Record it through `run_agent` or the events if you need it.
+
+## Events
+
+All events are plain objects. Text fields are cut to 200 code points plus `...`.
+
+- `{"type": "turn", "turn": n, "seconds": s, "text": t, "tool_calls": k, "finish_reason": f}` after each model
+  reply. `seconds` is the elapsed time read before that call, rounded down. `finish_reason` is `null` if absent.
+- `{"type": "tool", "turn": n, "name": name, "arguments": a, "decision": d}` for each tool call, before it runs
+  or is refused. `turn` is the turn that made the call.
+- `{"type": "result", ...report}` once, last, with the same fields as the returned report.
+
+## Behaviour
+
+1. Empty `messages`, or `max_turns < 1`, `max_seconds <= 0` or `max_refusals < 1`, raise before anything runs.
+2. Before every model call the guard checks, in order: turn count `>= max_turns` sets stop `max_turns`;
+   `clock() - start >= max_seconds` sets stop `timeout`; then any stop already set (including `blocked`) makes
+   the guard raise `headless: stopped (<stop>)` instead of calling the model. The agent passes that error up and
+   `headless` catches it. The first stop set wins.
+3. After a reply: the turn is counted; non-blank content replaces `final`; a turn event is sent.
+4. For each tool call in a turn, in order: `permission` is called; the decision is normalised; a tool event is
+   sent. `allow`: the call is kept to run and the refusals-in-a-row count resets to 0. `ask`: the call is answered
+   with ASK_REFUSAL, recorded in `refused`, and the count goes up by one. `deny` (or anything else): the same with
+   DENY_REFUSAL.
+5. After the loop over a turn's calls, if the count is `>= max_refusals`, stop is set to `blocked`. The turn's
+   answers are still returned, so the conversation stays valid; the run ends at the next model call.
+6. The kept calls are run in one call to `run_tools`. If it returns a different number of messages, the guard
+   raises `headless: run_tools must return one tool message per call it is given` (an agent such as `agent-loop`
+   turns that into its `tool_error` stop). Results and refusals are returned in the order of the original calls.
+7. `run_agent` is called once. Any exception or `Err` from it is caught.
+8. Status: a stop flag wins; else a caught error gives `error`; else a result without a string `stop_reason`
+   raises; else a string `error` in the result gives `error` (agent-loop's `tool_error`); else `stop_reason` done
+   gives `done`; anything else (agent-loop's `length`, `empty`, `stuck`, `max_turns`) gives `incomplete`.
+9. Error texts: max_turns `the turn limit was reached`; timeout `the time limit was reached`; blocked
+   `too many tool calls in a row were refused`; error: the caught message or the agent's `error` unchanged;
+   incomplete `the agent stopped before finishing (<stop_reason>)`.
+10. The report is sent as the `result` event, then returned.
+
+Refusal texts, byte for byte:
+
+    ASK_REFUSAL  = "Not run: this call needs a person's approval, and no one is present to give it in this
+                    unattended run. Do not ask again. Try another way that needs no approval, or finish with what
+                    you have."   (one line in the code)
+    DENY_REFUSAL = "Not run: this call is not allowed in this run. Try another way, or finish with what you have."
+
+## Errors
+
+- `headless: messages must not be empty`
+- `headless: max_turns, max_seconds and max_refusals must be positive`
+- `headless: run_agent must return {"stop_reason": str}`: only when `run_agent` returned normally with no string
+  `stop_reason` and no limit was hit.
+- Errors raised by `on_event` for the `result` event propagate. An `on_event` or `permission` error during the
+  run is caught like any agent error (status `error`).
+- Everything else (model errors, tool runner errors, the guard's own stop signal) ends up in the report, not as
+  an exception, so a CI script always gets its JSON.
+
+## Integration
+
+- Typical CLI wrapper: build `messages` from argv or stdin, call `headless`, print the report as one JSON object on
+  stdout, write events to stderr as JSON lines, `sys.exit(report["exit_code"])`.
+- The time limit is checked between steps. It cannot interrupt a model call or a tool that is running, so set the
+  client's timeout (`make_llm(..., timeout=...)`) and each tool's own timeout (`05-tools/shell`). For a hard stop,
+  run the whole script under the CI job's timeout as well.
+- Permission comes from your rules, decided before the run; `headless` adds no rule of its own. Pair it with
+  `06-safety/permission-rules` for allow/ask/deny rules and run tools in a sandbox for anything risky.
+- With `08-autonomy/goal`: pass a `run_agent` that calls `goal(m, lambda mm, n: agent_loop(mm, llm, tools, run,
+  max_turns=n), check)` and returns `{"stop_reason": "done" if out["status"] == "met" else out["status"]}`.
+- With `02-context/auto-compact`: give `agent_loop` a `before_turn` hook inside `run_agent`; the guards are not
+  affected.
+- To keep the conversation, have `run_agent` store the `messages` it gets back from `agent_loop` before returning.
+
+## Design rationale
+
+**Wrap rather than reimplement.** The agent loop already exists (`01-loop/agent-loop`). Unattended running only
+changes three things: who answers permission, when to stop, and what to print. Intercepting the two functions the
+loop depends on (the model and the tool runner) does all three without touching the loop, and works with any loop
+that takes them as arguments.
+
+**Refuse with a reason.** A refused call still needs a tool result, or the next request is malformed. The reply
+says why (no person is present) and what to do (another way, or finish), because small models told only "denied"
+often retry the same call. Claude Code's documentation describes the same idea for `--permission-prompts none`:
+Claude is told nobody can approve and not to retry.
+
+**Blocked after refusals in a row.** A model that keeps hitting refusals is wasting turns. Counting in a row, and
+resetting on any allowed call, separates a stuck model from one that found another route. Exact repeats are caught
+earlier by `agent-loop`'s repeat detection (reported as `incomplete`).
+
+**Limits checked before model calls.** That is the one point where the whole conversation is valid (every call
+answered) and no work is in flight. A thread or signal to kill a running call would differ by language and leave
+the conversation half-written.
+
+**Exit codes.** 0 must mean finished, so `incomplete` is non-zero. Each status has its own code so a CI step can
+branch on it. 2 is skipped. Gemini CLI documents 53 for its turn limit; Claude Code documents only zero and
+non-zero; numbers here are our own.
+
+**Report without the conversation.** CI logs want a small fixed object. The conversation can be megabytes; it is
+available to the caller through `run_agent`.
+
+**Clock passed in.** Rule 5 of the project (deterministic functions) and exact tests: the test clock advances a
+fixed tick per reading.
+
+## Local-model notes
+
+- Small models often repeat a refused call exactly; `agent-loop` answers the second with a note and stops on the
+  third as `stuck`, which `headless` reports as `incomplete` (scripted case).
+- Malformed tool-call arguments reach `permission` as raw text. A rules checker that cannot parse them should
+  return ask or deny; either way they are refused and recorded, cut to 200 characters.
+- Thinking models can spend minutes on one reply; the time limit only acts before the next call.
+- A reply cut off at the output limit ends agent-loop with `length`; the report is `incomplete`, `final` holds
+  the partial text.
+
+## Files
+
+- `headless.py`, `headless.ts`, `headless.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 17 scripted cases (exact report, events and requests) and 2 live cases (not run here).
+- `test/driver.*`: adapters used by `tools/run_tests.py`; they wire `headless` to the real `agent-loop`, in-memory
+  `read_file`/`write_file` tools, a permission table (default "ask") and a clock that advances `tick` seconds per
+  reading.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

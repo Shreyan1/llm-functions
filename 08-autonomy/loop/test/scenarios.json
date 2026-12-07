@@ -1,0 +1,760 @@
+{
+  "function": "loop",
+  "scenarios": [
+    {
+      "name": "runs on a fixed interval until a reply ends with the done marker, carrying only the previous reply",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "statuses": [
+          "running",
+          "running",
+          "passed"
+        ]
+      },
+      "replies": [
+        {
+          "content": "The build is still running."
+        },
+        {
+          "content": "Still running, now at step 4 of 5."
+        },
+        {
+          "content": "The build passed.\nLOOP_DONE"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "done",
+          "runs": 3,
+          "failures": 0,
+          "reply": "The build passed.\nLOOP_DONE",
+          "error": "",
+          "elapsed": 690,
+          "slept": [
+            300,
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "The latest build status is: running"
+            },
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 100. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "The latest build status is: running"
+            },
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 100. The previous run replied:\nThe build is still running.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "The latest build status is: passed"
+            },
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 3 of at most 100. The previous run replied:\nStill running, now at step 4 of 5.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops at max_runs without sleeping after the last run",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_runs": 2
+      },
+      "replies": [
+        {
+          "content": "Nothing has changed."
+        },
+        {
+          "content": "Nothing has changed."
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "max_runs",
+          "runs": 2,
+          "failures": 0,
+          "reply": "Nothing has changed.",
+          "error": "",
+          "elapsed": 360,
+          "slept": [
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 2. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 2. The previous run replied:\nNothing has changed.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops before sleeping when the next run would start after max_seconds",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_seconds": 700
+      },
+      "replies": [
+        {
+          "content": "Running."
+        },
+        {
+          "content": "Running."
+        },
+        {
+          "content": "Running."
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "max_time",
+          "runs": 3,
+          "failures": 0,
+          "reply": "Running.",
+          "error": "",
+          "elapsed": 690,
+          "slept": [
+            300,
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 100. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 100. The previous run replied:\nRunning.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 3 of at most 100. The previous run replied:\nRunning.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "self-paced runs take the delay from a WAIT line, clamp it to the bounds and ignore a malformed one",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "self_paced": true
+      },
+      "replies": [
+        {
+          "content": "Step 2 of 5 is running.\nWAIT 120"
+        },
+        {
+          "content": "Almost there.\n**WAIT 30**"
+        },
+        {
+          "content": "Quiet now.\nWAIT 99999"
+        },
+        {
+          "content": "Wait for the deploy to start.\nWAIT 5m"
+        },
+        {
+          "content": "Deployed.\nLOOP_DONE"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "done",
+          "runs": 5,
+          "failures": 0,
+          "reply": "Deployed.\nLOOP_DONE",
+          "error": "",
+          "elapsed": 4230,
+          "slept": [
+            120,
+            60,
+            3600,
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 100. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 100. The previous run replied:\nStep 2 of 5 is running.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 3 of at most 100. The previous run replied:\nAlmost there.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 4 of at most 100. The previous run replied:\nQuiet now.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 5 of at most 100. The previous run replied:\nWait for the deploy to start.\nWAIT 5m\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a WAIT line is ignored for the delay when the loop is not self-paced",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_runs": 2
+      },
+      "replies": [
+        {
+          "content": "Still going.\nWAIT 10"
+        },
+        {
+          "content": "Still going."
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "max_runs",
+          "runs": 2,
+          "failures": 0,
+          "reply": "Still going.",
+          "error": "",
+          "elapsed": 360,
+          "slept": [
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 2. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 2. The previous run replied:\nStill going.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a reply with only a WAIT line carries a note that says there was no text",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "self_paced": true,
+        "max_runs": 2
+      },
+      "replies": [
+        {
+          "content": "WAIT 120"
+        },
+        {
+          "content": "Still running."
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "max_runs",
+          "runs": 2,
+          "failures": 0,
+          "reply": "Still running.",
+          "error": "",
+          "elapsed": 180,
+          "slept": [
+            120
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 2. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 2. The previous run replied:\n(no text)\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE.\nOtherwise end your reply with a line that says WAIT and the number of seconds until the next run, a whole number from 60 to 3600, for example WAIT 300. Wait less while things are changing and longer while nothing is."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops after max_failures failed runs in a row and keeps the last error",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences."
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "overloaded"
+        },
+        {
+          "status": 500,
+          "error": "overloaded"
+        },
+        {
+          "status": 500,
+          "error": "overloaded"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "failed",
+          "runs": 3,
+          "failures": 3,
+          "reply": "",
+          "error": "HTTP 500: {\"error\": \"overloaded\"}",
+          "elapsed": 690,
+          "slept": [
+            300,
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 100. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 100. The previous run failed: HTTP 500: {\"error\": \"overloaded\"}\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 3 of at most 100. The previous run failed: HTTP 500: {\"error\": \"overloaded\"}\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a successful run resets the failure streak",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_failures": 2
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "overloaded"
+        },
+        {
+          "content": "Running."
+        },
+        {
+          "status": 500,
+          "error": "overloaded"
+        },
+        {
+          "status": 500,
+          "error": "overloaded"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "failed",
+          "runs": 4,
+          "failures": 3,
+          "reply": "Running.",
+          "error": "HTTP 500: {\"error\": \"overloaded\"}",
+          "elapsed": 1020,
+          "slept": [
+            300,
+            300,
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 100. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 100. The previous run failed: HTTP 500: {\"error\": \"overloaded\"}\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 3 of at most 100. The previous run replied:\nRunning.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 4 of at most 100. The previous run failed: HTTP 500: {\"error\": \"overloaded\"}\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an empty reply counts as a failed run",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_runs": 2
+      },
+      "replies": [
+        {
+          "content": "   "
+        },
+        {
+          "content": "The build passed.\nLOOP_DONE"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "done",
+          "runs": 2,
+          "failures": 1,
+          "reply": "The build passed.\nLOOP_DONE",
+          "error": "loop: run 1 returned an empty reply",
+          "elapsed": 360,
+          "slept": [
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 2. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 2. The previous run failed: loop: run 1 returned an empty reply\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the done marker inside a sentence does not stop the loop, but a wrapped marker line does",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_runs": 3
+      },
+      "replies": [
+        {
+          "content": "I will reply LOOP_DONE once the deploy is live."
+        },
+        {
+          "content": "Live now.\n`LOOP_DONE`."
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "done",
+          "runs": 2,
+          "failures": 0,
+          "reply": "Live now.\n`LOOP_DONE`.",
+          "error": "",
+          "elapsed": 360,
+          "slept": [
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 1 of at most 3. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Check whether the build has finished and say what you see in one or two sentences.\n\n---\nThis is run 2 of at most 3. The previous run replied:\nI will reply LOOP_DONE once the deploy is live.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only LOOP_DONE."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a custom marker with non-ASCII text, and the note clipped by code points",
+      "input": {
+        "prompt": "Vérifie le déploiement. 日本語",
+        "done_marker": "ALL CLEAR",
+        "note_chars": 10,
+        "max_runs": 3
+      },
+      "replies": [
+        {
+          "content": "naïve café 😀 日本語 still deploying"
+        },
+        {
+          "content": "Déployé 😀\n**ALL CLEAR**"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "done",
+          "runs": 2,
+          "failures": 0,
+          "reply": "Déployé 😀\n**ALL CLEAR**",
+          "error": "",
+          "elapsed": 360,
+          "slept": [
+            300
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Vérifie le déploiement. 日本語\n\n---\nThis is run 1 of at most 3. This is the first run.\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only ALL CLEAR."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Vérifie le déploiement. 日本語\n\n---\nThis is run 2 of at most 3. The previous run replied:\nnaïve café\n[... 22 more characters not shown]\n\nWhen the task is finished, or there is nothing left to watch, end your reply with a line that says only ALL CLEAR."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rejects an empty prompt",
+      "input": {
+        "prompt": "  "
+      },
+      "replies": [],
+      "expect": {
+        "error": "loop: the prompt is empty"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects intervals out of order",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "min_interval": 600,
+        "interval": 300
+      },
+      "replies": [],
+      "expect": {
+        "error": "loop: the intervals must satisfy 1 <= min_interval <= interval <= max_interval"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a zero run limit",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "max_runs": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "loop: max_runs, max_seconds and max_failures must be at least 1"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a done marker that is empty once markdown is trimmed",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "done_marker": "**"
+      },
+      "replies": [],
+      "expect": {
+        "error": "loop: done_marker must be one line of text"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a negative note_chars",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "note_chars": -1
+      },
+      "replies": [],
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "loop: note_chars must be 0 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a run that returns something other than text",
+      "input": {
+        "prompt": "Check whether the build has finished and say what you see in one or two sentences.",
+        "broken_run": true
+      },
+      "replies": [],
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "loop: run must return a string"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "stops with the done marker once the build status says passed",
+      "input": {
+        "prompt": "Check the build status in the system message. Say it in one sentence. The task is finished only when the status is passed.",
+        "statuses": [
+          "running",
+          "running",
+          "passed"
+        ],
+        "max_runs": 4
+      },
+      "checks": [
+        {
+          "path": "result.status",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.runs",
+          "op": "gte",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "self-paced loop keeps going while the build is still running",
+      "input": {
+        "prompt": "Check the build status in the system message. Say it in one sentence. The task is finished only when the status is passed.",
+        "statuses": [
+          "running"
+        ],
+        "self_paced": true,
+        "max_runs": 2
+      },
+      "checks": [
+        {
+          "path": "result.status",
+          "op": "equals",
+          "value": "max_runs"
+        },
+        {
+          "path": "result.failures",
+          "op": "equals",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

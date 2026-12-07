@@ -1,0 +1,1090 @@
+{
+  "function": "worktrees",
+  "scenarios": [
+    {
+      "name": "a clean worktree is created on a new branch, reports no changes, and is removed with its branch",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+            "base": "main"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login"
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo",
+                "$WORKDIR/case/repo/.worktrees/fix-login"
+              ],
+              "branches": [
+                "main",
+                "worktree-fix-login"
+              ]
+            },
+            {
+              "result": {
+                "branch": "worktree-fix-login",
+                "commits": 0,
+                "files": [],
+                "files_total": 0,
+                "diff_stat": "",
+                "uncommitted": false,
+                "text": "Branch worktree-fix-login: 0 commits since 089ae92f73ac, nothing uncommitted.\nNo tracked file changed."
+              }
+            },
+            {
+              "result": {
+                "removed": true,
+                "text": "Removed $WORKDIR/case/repo/.worktrees/fix-login and branch worktree-fix-login."
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo"
+              ],
+              "branches": [
+                "main"
+              ]
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "finished work is reported as commits, changed files, a diff stat, uncommitted changes and untracked files",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/app.py",
+            "content": "print('hello, world')\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/login.py",
+            "content": "def login():\n    return True\n"
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "add",
+              "-A"
+            ]
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "commit",
+              "-q",
+              "-m",
+              "login"
+            ]
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/README.md",
+            "content": "# demo\n\nNow with login.\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/notes/todo.txt",
+            "content": "check tests\n"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+            "base": "main"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "branch": "worktree-fix-login",
+                "commits": 1,
+                "files": [
+                  {
+                    "status": "M",
+                    "path": "README.md"
+                  },
+                  {
+                    "status": "M",
+                    "path": "app.py"
+                  },
+                  {
+                    "status": "A",
+                    "path": "login.py"
+                  },
+                  {
+                    "status": "?",
+                    "path": "notes/"
+                  }
+                ],
+                "files_total": 4,
+                "diff_stat": "3 files changed, 5 insertions(+), 1 deletion(-)",
+                "uncommitted": true,
+                "text": "Branch worktree-fix-login: 1 commit since 089ae92f73ac, with uncommitted changes.\n3 files changed, 5 insertions(+), 1 deletion(-)\nM README.md\nM app.py\nA login.py\n? notes/"
+              }
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two helpers editing the same file in their own worktrees do not see each other's change",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": "$WORKDIR/case/trees",
+            "name": "helper one"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": "$WORKDIR/case/trees",
+            "name": "helper two"
+          },
+          {
+            "op": "write",
+            "path": "case/trees/helper-one/app.py",
+            "content": "print('one')\n"
+          },
+          {
+            "op": "write",
+            "path": "case/trees/helper-two/app.py",
+            "content": "print('two')\nprint('more')\n"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/trees/helper-one",
+            "base": "main"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/trees/helper-two",
+            "base": "main"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo",
+            "base": "main"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/trees/helper-one",
+                "branch": "worktree-helper-one",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "path": "$WORKDIR/case/trees/helper-two",
+                "branch": "worktree-helper-two",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "branch": "worktree-helper-one",
+                "commits": 0,
+                "files": [
+                  {
+                    "status": "M",
+                    "path": "app.py"
+                  }
+                ],
+                "files_total": 1,
+                "diff_stat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+                "uncommitted": true,
+                "text": "Branch worktree-helper-one: 0 commits since 089ae92f73ac, with uncommitted changes.\n1 file changed, 1 insertion(+), 1 deletion(-)\nM app.py"
+              }
+            },
+            {
+              "result": {
+                "branch": "worktree-helper-two",
+                "commits": 0,
+                "files": [
+                  {
+                    "status": "M",
+                    "path": "app.py"
+                  }
+                ],
+                "files_total": 1,
+                "diff_stat": "1 file changed, 2 insertions(+), 1 deletion(-)",
+                "uncommitted": true,
+                "text": "Branch worktree-helper-two: 0 commits since 089ae92f73ac, with uncommitted changes.\n1 file changed, 2 insertions(+), 1 deletion(-)\nM app.py"
+              }
+            },
+            {
+              "result": {
+                "branch": "main",
+                "commits": 0,
+                "files": [],
+                "files_total": 0,
+                "diff_stat": "",
+                "uncommitted": false,
+                "text": "Branch main: 0 commits since 089ae92f73ac, nothing uncommitted.\nNo tracked file changed."
+              }
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a name from a model is made safe: lower case, ASCII letters and digits, single hyphens, at most 40 characters",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "  Fix: the LOGIN bug #42 (naïve café 😀 日本語) and then everything else  "
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "😀 日本語 !!!"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-the-login-bug-42-na-ve-caf-and-then",
+                "branch": "worktree-fix-the-login-bug-42-na-ve-caf-and-then",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "error": "create_worktree: the name needs at least one letter or digit, such as \"fix-login\"."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removal is refused while there are uncommitted changes, and done with force, which says what was deleted",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/app.py",
+            "content": "print('changed')\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/new.py",
+            "content": "x = 1\n"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login"
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+            "force": true
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "removed": false,
+                "text": "Not removed: $WORKDIR/case/repo/.worktrees/fix-login has 2 uncommitted files (such as app.py). Commit and merge that work, or call again with force to delete it."
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo",
+                "$WORKDIR/case/repo/.worktrees/fix-login"
+              ],
+              "branches": [
+                "main",
+                "worktree-fix-login"
+              ]
+            },
+            {
+              "result": {
+                "removed": true,
+                "text": "Removed $WORKDIR/case/repo/.worktrees/fix-login and branch worktree-fix-login, deleting 2 uncommitted files (such as app.py)."
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo"
+              ],
+              "branches": [
+                "main"
+              ]
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removal is refused while the branch has commits no other branch has, and allowed once they are merged",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/login.py",
+            "content": "def login():\n    return True\n"
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "add",
+              "-A"
+            ]
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "commit",
+              "-q",
+              "-m",
+              "login"
+            ]
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login"
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo",
+            "args": [
+              "merge",
+              "-q",
+              "--ff-only",
+              "worktree-fix-login"
+            ]
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login"
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "removed": false,
+                "text": "Not removed: $WORKDIR/case/repo/.worktrees/fix-login has 1 commit that no other branch has. Commit and merge that work, or call again with force to delete it."
+              }
+            },
+            {
+              "result": {
+                "removed": true,
+                "text": "Removed $WORKDIR/case/repo/.worktrees/fix-login and branch worktree-fix-login."
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo"
+              ],
+              "branches": [
+                "main"
+              ]
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "forcing removal of unmerged commits names the last commit so the work can still be found",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/fix-login/login.py",
+            "content": "def login():\n    return True\n"
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "add",
+              "-A"
+            ]
+          },
+          {
+            "op": "git",
+            "cwd": "case/repo/.worktrees/fix-login",
+            "args": [
+              "commit",
+              "-q",
+              "-m",
+              "login"
+            ]
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+            "force": true
+          },
+          {
+            "op": "list",
+            "cwd": "case/repo"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "removed": true,
+                "text": "Removed $WORKDIR/case/repo/.worktrees/fix-login and branch worktree-fix-login, deleting 1 commit that no other branch has. Its last commit was 9b185f365d72."
+              }
+            },
+            {
+              "worktrees": [
+                "$WORKDIR/case/repo"
+              ],
+              "branches": [
+                "main"
+              ]
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a dirty main checkout is refused, because the worktree would not have those edits, unless allow_dirty is set",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "write",
+            "path": "case/repo/app.py",
+            "content": "print('edited, not committed')\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/scratch.txt",
+            "content": "untracked files do not count\n"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login",
+            "allow_dirty": true
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: $WORKDIR/case/repo has uncommitted changes (1 file, such as app.py), which the new worktree would not have. Commit or stash them, or pass allow_dirty to start from the last commit."
+            },
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a branch or folder that already exists is an error, not reused",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "fix-login"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "Fix Login"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/other/keep.txt",
+            "content": "someone else's folder\n"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "other"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/fix-login",
+                "branch": "worktree-fix-login",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "error": "create_worktree: branch worktree-fix-login already exists. Pick another name, or remove the old worktree first."
+            },
+            {
+              "error": "create_worktree: $WORKDIR/case/repo/.worktrees/other already exists. Pick another name or root."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder that is not in a git repository is an error for all three functions",
+      "input": {
+        "steps": [
+          {
+            "op": "write",
+            "path": "case/plain/a.txt",
+            "content": "no repository here\n"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/plain",
+            "root": ".worktrees",
+            "name": "x"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/plain",
+            "base": "HEAD"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/plain",
+            "path": "$WORKDIR/case/plain"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: $WORKDIR/case/plain is not inside a git repository."
+            },
+            {
+              "error": "worktree_changes: $WORKDIR/case/plain is not inside a git repository."
+            },
+            {
+              "error": "remove_worktree: $WORKDIR/case/plain is not inside a git repository."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a base that names no commit is an error, including the first branch of an empty repository",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "base": "no-such-branch"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "base": "--orphan"
+          },
+          {
+            "op": "git",
+            "cwd": "case",
+            "args": [
+              "init",
+              "-q",
+              "-b",
+              "main",
+              "empty"
+            ]
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/empty",
+            "root": ".worktrees",
+            "name": "x"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: \"no-such-branch\" does not name a commit in $WORKDIR/case/repo. A new repository needs one commit first."
+            },
+            {
+              "error": "create_worktree: \"--orphan\" is not a valid base."
+            },
+            {
+              "error": "create_worktree: \"HEAD\" does not name a commit in $WORKDIR/case/empty. A new repository needs one commit first."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the main checkout, a folder that is not a worktree, and a missing folder are never removed",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/repo"
+          },
+          {
+            "op": "write",
+            "path": "case/other/a.txt",
+            "content": "not a worktree\n"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/other"
+          },
+          {
+            "op": "remove",
+            "repo": "$WORKDIR/case/repo",
+            "path": "$WORKDIR/case/gone"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "remove_worktree: $WORKDIR/case/repo is the main checkout, not a worktree you can remove."
+            },
+            {
+              "error": "remove_worktree: $WORKDIR/case/other is not a worktree of $WORKDIR/case/repo."
+            },
+            {
+              "error": "remove_worktree: $WORKDIR/case/gone is not a folder. If it was deleted by hand, run git worktree prune."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing git binary is a clear error",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "git": "git-not-installed-here"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo",
+            "base": "main",
+            "git": "$WORKDIR/case/no/git"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: git was not found (tried git-not-installed-here). Install git, or pass the path to it."
+            },
+            {
+              "error": "worktree_changes: git was not found (tried $WORKDIR/case/no/git). Install git, or pass the path to it."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a git that hangs is stopped at the timeout, and one that prints too much is an error",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "script",
+            "path": "case/slow-git",
+            "content": "#!/bin/sh\nexec sleep 20\n"
+          },
+          {
+            "op": "script",
+            "path": "case/loud-git",
+            "content": "#!/bin/sh\nhead -c 1000001 /dev/zero\n"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "git": "$WORKDIR/case/slow-git",
+            "timeout": 1
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "git": "$WORKDIR/case/loud-git"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: git rev-parse did not finish within the 1-second timeout, so it was stopped."
+            },
+            {
+              "error": "create_worktree: git rev-parse printed more than 1000000 bytes."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the report lists at most max_files files and says how many more there are",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "many"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/many/a.txt",
+            "content": "a\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/many/b.txt",
+            "content": "b\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/many/c.txt",
+            "content": "c\n"
+          },
+          {
+            "op": "write",
+            "path": "case/repo/.worktrees/many/app.py",
+            "content": "print('x')\n"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo/.worktrees/many",
+            "base": "main",
+            "max_files": 2
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "result": {
+                "path": "$WORKDIR/case/repo/.worktrees/many",
+                "branch": "worktree-many",
+                "base": "089ae92f73ac6c8af56f5fadb782aefd765fe764"
+              }
+            },
+            {
+              "result": {
+                "branch": "worktree-many",
+                "commits": 0,
+                "files": [
+                  {
+                    "status": "M",
+                    "path": "app.py"
+                  },
+                  {
+                    "status": "?",
+                    "path": "a.txt"
+                  }
+                ],
+                "files_total": 4,
+                "diff_stat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+                "uncommitted": true,
+                "text": "Branch worktree-many: 0 commits since 089ae92f73ac, with uncommitted changes.\n1 file changed, 1 insertion(+), 1 deletion(-)\nM app.py\n? a.txt\n[... 2 more not listed]"
+              }
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "bad arguments are errors before git runs",
+      "input": {
+        "repo": {
+          "app.py": "print('hello')\n",
+          "README.md": "# demo\n"
+        },
+        "steps": [
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": ".worktrees",
+            "name": "x",
+            "timeout": 0
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/repo",
+            "root": "",
+            "name": "x"
+          },
+          {
+            "op": "create",
+            "repo": "$WORKDIR/case/nowhere",
+            "root": ".worktrees",
+            "name": "x"
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo",
+            "base": "main",
+            "max_files": 0
+          },
+          {
+            "op": "changes",
+            "path": "$WORKDIR/case/repo",
+            "base": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "steps": [
+            {
+              "error": "create_worktree: timeout must be a whole number of seconds, at least 1."
+            },
+            {
+              "error": "create_worktree: root must name a folder, such as \".worktrees\"."
+            },
+            {
+              "error": "create_worktree: $WORKDIR/case/nowhere is not a folder."
+            },
+            {
+              "error": "worktree_changes: max_files must be at least 1."
+            },
+            {
+              "error": "worktree_changes: \"\" is not a valid base."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

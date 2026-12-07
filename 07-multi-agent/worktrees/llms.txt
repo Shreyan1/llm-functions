@@ -1,0 +1,243 @@
+# worktrees
+
+> Three functions for the life of one git worktree used by one piece of agent work:
+> create it on a new branch, report what changed in it, and remove it only when no
+> work would be lost (unless forced). Runs git as a subprocess with no shell, a
+> timeout and capped output. Makes no model calls. Independent reference code, not
+> the source of any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      create_worktree(repo, root, name, base="HEAD", allow_dirty=False, git="git", timeout=30) -> dict
+                worktree_changes(path, base, git="git", timeout=30, max_files=50) -> dict
+                remove_worktree(repo, path, force=False, git="git", timeout=30) -> dict
+                class WorktreeError(Exception)
+    TypeScript  createWorktree(repo, root, name, {base?, allowDirty?, git?, timeout?}) -> Created
+                worktreeChanges(path, base, {git?, timeout?, maxFiles?}) -> Changes
+                removeWorktree(repo, path, {force?, git?, timeout?}) -> Removed
+                synchronous (spawnSync); throws Error; same defaults as Python
+    Rust        create_worktree(repo: &str, root: &str, name: &str, base: &str, allow_dirty: bool,
+                                git: &str, timeout: u64) -> Result<Value, String>
+                worktree_changes(path: &str, base: &str, git: &str, timeout: u64,
+                                 max_files: usize) -> Result<Value, String>
+                remove_worktree(repo: &str, path: &str, force: bool, git: &str,
+                                timeout: u64) -> Result<Value, String>
+                pass "HEAD", false, "git", 30, 50 for the defaults the other languages use
+
+Requires git 2.36 or later (`git worktree list --porcelain -z`). Unix-like systems
+(Linux, macOS); paths are joined with "/". Python 3.8+, Node 24, Rust std + serde_json.
+
+## Inputs and outputs
+
+create_worktree
+- `repo`: an existing folder inside the repository (any subfolder works; the top is found
+  with `git rev-parse --show-toplevel`).
+- `root`: the folder that holds worktrees. Relative paths are relative to the repository
+  top, absolute paths are used as given. Trailing "/" is removed. Created by git if missing.
+- `name`: any text, such as a task title from a model. Turned into a slug (see Behaviour 2).
+- `base`: any commit-ish (`HEAD`, a branch, a tag, a commit id). Default `HEAD` = the
+  commit checked out in the folder `repo`'s worktree.
+- `allow_dirty`: start even if the checkout at the top has uncommitted tracked changes.
+- `git`: the git program, a name looked up on PATH or a path. `timeout`: seconds per git
+  command, a whole number >= 1.
+- Returns `{"path": real path of the new worktree, "branch": "worktree-<slug>",
+  "base": full commit id it starts at}`. Pass `base` on to `worktree_changes`.
+
+worktree_changes
+- `path`: the worktree folder (a subfolder works). `base`: the commit to compare with,
+  normally the `base` returned by `create_worktree`. `max_files` >= 1 (default 50).
+- Returns:
+  - `branch`: current branch name, "" if detached.
+  - `commits`: number of commits in `base..HEAD`.
+  - `files`: at most `max_files` items `{"status", "path"}`. Tracked changes first, in git's
+    order (status letters from `git diff --name-status`: A added, M modified, D deleted,
+    T type change, U unmerged), then untracked entries with status "?". Paths are relative
+    to the worktree top. An untracked folder whose files are all untracked is one entry
+    ending in "/".
+  - `files_total`: the full count before the cap.
+  - `diff_stat`: `git diff --shortstat <base>` trimmed, such as
+    "3 files changed, 5 insertions(+), 1 deletion(-)", or "" (untracked files not counted).
+  - `uncommitted`: true if `git status --porcelain` shows anything (untracked included,
+    ignored excluded).
+  - `text`: a short report for a model or a log:
+        Branch worktree-x: 1 commit since 089ae92f73ac, with uncommitted changes.
+        3 files changed, 5 insertions(+), 1 deletion(-)      (or "No tracked file changed.")
+        M app.py
+        ? notes/
+        [... 2 more not listed]                               (only when capped)
+    "Detached HEAD" replaces "Branch <name>" when detached; "nothing uncommitted" replaces
+    "with uncommitted changes"; "1 commit" / "N commits".
+
+remove_worktree
+- `repo`: a folder in the repository the worktree belongs to. `path`: the worktree folder
+  (compared by real path with the entries of `git worktree list`).
+- `force`: remove even if work would be lost.
+- Returns `{"removed": bool, "text": str}`:
+  - refused: `Not removed: <path> has <lost>. Commit and merge that work, or call again with
+    force to delete it.`
+  - removed: `Removed <path>[ and branch <branch>][, deleting <lost>][. Its last commit was
+    <12-char id>].` The last-commit sentence appears only when commits were lost.
+  - `<lost>` is one or both of `N uncommitted file(s) (such as <first path>)` and
+    `N commit(s) that no other branch has`, joined with " and ".
+
+## Behaviour
+
+1. Shared checks (OPEN-REPO), in order: timeout is an int >= 1; the folder exists and is a
+   directory; the base/ref is a non-empty string not starting with "-"; then
+   `git rev-parse --show-toplevel` in the folder must succeed. Its output is the top.
+   remove_worktree passes "HEAD" as the ref, so only the other checks apply.
+2. Slug: walk `name`; keep a-z and 0-9, lower-case A-Z, turn every other run of characters
+   (spaces, punctuation, non-ASCII, emoji) into one "-", never a leading "-". Stop after 41
+   characters, cut to 40, strip "-" at both ends. Empty slug is an error. Examples:
+   "Fix: the LOGIN bug #42 (naïve café 😀 日本語) and then everything else" ->
+   "fix-the-login-bug-42-na-ve-caf-and-then"; "😀 日本語 !!!" -> error.
+3. `root` that is empty or only "/" is an error (checked after OPEN-REPO, before git
+   runs anything else).
+4. Base: `git rev-parse --verify --quiet <base>^{commit}`; failure is an error (this is
+   also what happens in a repository with no commits).
+5. Dirty check (skipped with allow_dirty): `git status --porcelain -z --no-renames
+   --untracked-files=no` at the top. Any entry is an error naming the count and first path.
+   Untracked files never count, so a worktree root inside the repository does not make the
+   next create fail.
+6. Branch check: `git show-ref --verify --quiet refs/heads/worktree-<slug>`; exists -> error.
+7. Folder check: `<root>/<slug>` exists (lstat, so a dangling link counts) -> error. No
+   suffix is added to find a free name: the caller picks another name.
+8. `git worktree add --quiet -b <branch> <path> <commit id>` at the top. The id, not the
+   base text, is passed, so a base that moves meanwhile does not matter.
+9. worktree_changes runs, at the top of the worktree: `branch --show-current`,
+   rev-parse of base, `rev-list --count <id>..HEAD`, `diff --name-status --no-renames -z
+   <id>`, `diff --shortstat <id>`, `status --porcelain -z --no-renames`. Renames show as
+   D + A. `git diff <id>` compares the working tree with the base, so committed, staged
+   and unstaged changes all appear once.
+10. remove_worktree: after OPEN-REPO, `path` must be a directory, then its real path is
+    looked up in `git worktree list --porcelain -z` (records split on "\0\0", fields on
+    "\0"). First record = main checkout -> error. Not found -> error. The record gives
+    `HEAD <id>` and `branch refs/heads/<name>` (absent when detached).
+11. Lost work: `git status --porcelain -z --no-renames` in the worktree (untracked
+    included, ignored excluded, which matches what `git worktree remove` refuses on);
+    and `git rev-list --count <head> --not [--exclude=<branch>] --branches --remotes`,
+    the commits reachable from the worktree's HEAD that no other local branch or
+    remote-tracking branch reaches. A detached worktree has no --exclude.
+12. If anything would be lost and not force: return removed false, change nothing.
+13. Otherwise `git worktree remove --force <path>` (force) or `git worktree remove -- <path>`
+    (not forced; the "--" keeps a path from being read as an option), then
+    `git branch -D <branch>` if it had one. -D, not -d, because step 11 already checked
+    merging against every branch, which is wider than -d's check against HEAD.
+14. RUN-GIT: `[git] + args` with no shell, cwd set, stdin from /dev/null, stdout and stderr
+    piped and read on their own threads (Python, Rust) or by spawnSync (TypeScript). The
+    first 1,000,000 + 1 bytes of each stream are kept and the rest drained, so git never
+    blocks. Exit after `timeout` seconds -> the process is killed (SIGKILL) and an error
+    raised. More than 1,000,000 bytes on stdout -> error. Output is decoded as UTF-8 with
+    replacement. The exit code, not stderr, decides success.
+15. Nothing is ever written except by `git worktree add`, `git worktree remove` and
+    `git branch -D`. Inputs are never changed.
+
+## Errors
+
+Each starts with the function name (`create_worktree`, `worktree_changes`, `remove_worktree`).
+
+- `<fn>: timeout must be a whole number of seconds, at least 1.`
+- `<fn>: <folder> is not a folder.`
+- `<fn>: "<base>" is not a valid base.` (empty, blank or starting with "-")
+- `<fn>: <folder> is not inside a git repository.`
+- `<fn>: git was not found (tried <git>). Install git, or pass the path to it.`
+- `<fn>: could not run <git>. Check that it is a program you may run.`
+- `<fn>: git <subcommand> did not finish within the <N>-second timeout, so it was stopped.`
+- `<fn>: git <subcommand> printed more than 1000000 bytes.`
+- `<fn>: git <subcommand> failed: <stderr, trimmed, first 300 characters>`
+- `<fn>: git rev-list did not print a count.`
+- `create_worktree: the name needs at least one letter or digit, such as "fix-login".`
+- `create_worktree: root must name a folder, such as ".worktrees".`
+- `create_worktree: "<base>" does not name a commit in <top>. A new repository needs one commit first.`
+  (worktree_changes gives the same text with its own name)
+- `create_worktree: <top> has uncommitted changes (N file(s), such as <path>), which the new worktree would not have. Commit or stash them, or pass allow_dirty to start from the last commit.`
+- `create_worktree: branch worktree-<slug> already exists. Pick another name, or remove the old worktree first.`
+- `create_worktree: <root>/<slug> already exists. Pick another name or root.`
+- `worktree_changes: max_files must be at least 1.`
+- `remove_worktree: <path> is not a folder. If it was deleted by hand, run git worktree prune.`
+- `remove_worktree: <path> is the main checkout, not a worktree you can remove.`
+- `remove_worktree: <path> is not a worktree of <top>.`
+
+A refused removal is not an error: it returns `{"removed": false, "text": ...}`.
+
+## Integration
+
+- With `07-multi-agent/subagent`: create one worktree per helper, and build that helper's
+  `tools`/`run_tools` with the worktree path as their working directory, so its file and
+  shell tools act only there. After the subagent returns, call `worktree_changes` and
+  give `text` to the parent model (or a reviewer); then merge, keep or remove.
+- Pass the `base` from `create_worktree` to `worktree_changes`; passing a branch name
+  that has moved since compares against the moved branch.
+- Merging is the caller's job (for example `git merge worktree-<slug>` in the main
+  checkout). After a fast-forward or normal merge, `remove_worktree` succeeds without
+  force. After a squash or rebase merge it refuses (the original commits are in no other
+  branch); pass force once you have checked.
+- A root inside the repository (such as ".worktrees") appears as untracked in the main
+  checkout. Add it to `.gitignore` or `.git/info/exclude`.
+- Do not expose `force` or `allow_dirty` to a model. Expose, if anything, a tool that
+  calls `remove_worktree` without force and returns `text`.
+- Ignored files (`.env`, `node_modules`) are not copied into a new worktree. Copy or
+  install them yourself after `create_worktree` if the helper needs them.
+- Locked worktrees: `git worktree remove` refuses them even with one --force; the git
+  error is passed on. Unlock first.
+- A worktree whose folder was deleted by hand stays registered; run `git worktree prune`.
+- Parallel creates with different names are safe; two creates racing on the same name
+  leave one git error.
+- Hooks: git runs the repository's `post-checkout` hook during `git worktree add`; it
+  counts against the timeout. A hook that leaves a background process holding the
+  output pipes can keep the call waiting after git exits.
+
+## Design rationale
+
+- New branch rather than detached HEAD: a named branch is what a parent merges, pushes or
+  reviews, and it shows up in `git branch`. The prefix "worktree-" groups them and avoids
+  clashing with branch names people use. Codex's app is documented as using a detached
+  HEAD instead, to avoid cluttering branches; removal here deletes the branch again.
+- Base default HEAD (the caller's current commit), not the remote default branch: the
+  caller usually wants helpers to build on its own unpushed work. Claude Code's default
+  is documented as the remote default branch, with "head" as an option.
+- Dirty checkout is an error, not copied: a helper that starts without the parent's
+  uncommitted edits silently works on old code. Copying (as the Codex app is documented
+  to do) needs a diff applied in the new folder, which can fail half-way and gives a
+  second copy of uncommitted work. Tracked files only, because the worktree root and
+  build output are often untracked inside the repository.
+- No reuse of an existing branch or folder: either may hold another helper's or a
+  person's work. An error is cheaper than a mix-up.
+- "Would be lost" = uncommitted/untracked files, plus commits reachable from the
+  worktree's HEAD that no other local or remote-tracking branch reaches. Pushed work is
+  safe because the remote has it; merged work is safe because another branch has it.
+  This is stricter than nothing and looser than "any commit since base", which would
+  refuse after a normal merge.
+- Refusal is a reply, not an exception: refusing is the safe, normal outcome, and the
+  text is written so a model can act on it. Exceptions are for real failures.
+- Subprocess without a shell, `--` before the removed path, base not starting with "-",
+  slug from a fixed alphabet: names and paths may come from a model.
+- Output cap as an error rather than a cut: these outputs are parsed; a cut list would
+  report fewer files than changed. Untracked folders are collapsed by git status, so
+  normal reports stay small. The report itself is capped by max_files for the model.
+- Timeout per command, default 30 s: worktree add on a large repository checks out every
+  file; 30 s fits most. Raise it for huge repositories.
+- Left out: copying ignored files (Claude Code's and Codex's `.worktreeinclude`), worktree
+  locks, retention sweeps, snapshots before deletion, merging back. Each is a policy that
+  differs between callers.
+
+## Local-model notes
+
+- Names from models are sentences with punctuation, emoji and other scripts. The slug
+  keeps ASCII letters and digits only, at most 40 characters, and stops scanning early
+  so a very long name costs nothing.
+- A model asked to "clean up" may call removal on its own worktree. The refusal text
+  names what would be lost and how to proceed; only the caller's force flag overrides.
+- Reports are bounded by max_files (default 50) for a 16,000-token window; an untracked
+  `node_modules/` is one line.
+
+## Files
+
+- `worktrees.py`, `worktrees.ts`, `worktrees.rs`: the three functions, standing alone.
+- `test/scenarios.json`: 16 scripted cases, each running steps against a real temporary
+  git repository (no model; no live cases).
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: build `case/repo` with fixed git
+  identity and dates (GIT_CONFIG_GLOBAL=/dev/null, GIT_CEILING_DIRECTORIES set to the
+  work folder), run the steps (create, changes, remove, write, script, git, list), and
+  delete `case` at the end.
+- `VERIFIED`: written by tools/run_tests.py.

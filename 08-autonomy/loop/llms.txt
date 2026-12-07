@@ -1,0 +1,198 @@
+# loop
+
+> Run the same prompt again and again on an interval, through a caller-supplied run function, until
+> a reply holds a done-marker line, too many runs fail in a row, or a run or time limit is reached.
+> Independent reference code, not the source of any product; this file does not describe how
+> Claude Code, Codex, Qwen Code, Hermes Agent or any other tool is built.
+
+## Signatures
+
+    Python      loop(prompt, run, now, sleep, interval=300, min_interval=60, max_interval=3600,
+                     max_runs=100, max_seconds=86400, max_failures=3, done_marker="LOOP_DONE",
+                     self_paced=False, note_chars=600) -> dict
+                raises LoopError
+    TypeScript  loop(prompt, run, now, sleep, {interval?, minInterval?, maxInterval?, maxRuns?,
+                     maxSeconds?, maxFailures?, doneMarker?, selfPaced?, noteChars?}) -> Promise<LoopResult>
+                same defaults as Python; run may return a string or a Promise<string>;
+                sleep may return void or a Promise (it is awaited); throws Error
+    Rust        r#loop(prompt: &str, run: Run, now: Now, sleep: Sleep, o: &Options) -> Result<Value, String>
+                // Run   = &dyn Fn(&str) -> Result<String, String>
+                // Now   = &dyn Fn() -> u64
+                // Sleep = &dyn Fn(u64)
+                // Options { interval, min_interval, max_interval: u64, max_runs: usize,
+                //           max_seconds: u64, max_failures: usize, done_marker: String,
+                //           self_paced: bool, note_chars: usize }, Options::default() = the defaults above
+                // `loop` is a Rust keyword, hence the raw identifier: `mod r#loop;` and `r#loop::r#loop(...)`.
+
+## Inputs and outputs
+
+- `prompt`: the task repeated each run, e.g. "Run `gh pr checks 42` and report the result."
+  Must not be blank.
+- `run(text)`: performs one run and returns its final reply as text. Usually one agent run
+  (e.g. `01-loop/agent-loop` on `[{"role": "user", "content": text}]`, returning the last
+  message's content), but any function works, e.g. a single model call or a subagent.
+  Raising/throwing (Rust: `Err`) marks the run as failed; the error text is kept.
+  Each call should start fresh: `loop` deliberately passes only `text`, never a history.
+- `now()`: current time in seconds (any origin; only differences are used). Python/TS may
+  use floats (`time.monotonic`, `performance.now() / 1000`); Rust uses whole seconds.
+- `sleep(seconds)`: waits that long. In tests it advances a fake clock. To support cancel,
+  pass a sleep that raises/throws when cancelled; the exception propagates out of `loop`.
+- `interval`: seconds between runs in fixed mode, and the default delay in self-paced mode.
+- `min_interval`, `max_interval`: bounds for a self-paced `WAIT`. Must satisfy
+  `1 <= min_interval <= interval <= max_interval` (checked in both modes).
+- `max_runs`: the most runs. >= 1.
+- `max_seconds`: no run starts at or after `start + max_seconds`. >= 1. A run in progress is
+  never interrupted; the limit is checked before each sleep.
+- `max_failures`: stop after this many failed runs in a row. >= 1.
+- `done_marker`: the line that means "finished". Trimmed of ` \t\r*_`.` at both ends before
+  use; must be non-empty after trimming and must not contain a newline.
+- `self_paced`: when true, the rules ask the model for a `WAIT <seconds>` line and use it.
+- `note_chars`: the most characters (code points) of the previous reply or error carried into
+  the next run. >= 0. 0 carries only the "[... N more characters not shown]" line.
+- Result:
+
+      {"status": "done" | "failed" | "max_runs" | "max_time",
+       "runs": number of runs started (failed ones included),
+       "failures": total failed runs (not only the final streak),
+       "reply": the last non-failed reply, unchanged ("" if none),
+       "error": the most recent failure's text, even if later runs succeeded ("" if none),
+       "elapsed": now() at return minus now() at start}
+
+## Behaviour
+
+1. Validation, in this order, before any call to `now`, `run` or `sleep`: blank prompt;
+   interval order; `max_runs`, `max_seconds`, `max_failures` < 1; empty or multi-line marker;
+   `note_chars` < 0 (Python/TS; Rust's usize cannot be negative).
+2. `rules` = DONE_RULE with the trimmed marker, plus (self-paced only) "\n" + PACE_RULE with
+   `min_interval`, `max_interval`, `interval`. `start = now()`. `note` = "This is the first run."
+3. Each run's text, byte for byte:
+
+       {prompt}\n\n---\nThis is run {n} of at most {max_runs}. {note}\n\n{rules}
+
+   where n counts from 1. The text is identical in all three languages.
+4. `run(text)` is called; `runs` is incremented first, so it counts runs started. Runs are
+   strictly sequential: the next starts only after `run` returns and `sleep` returns.
+5. Failure = `run` raised, or returned a string that is empty after trimming whitespace
+   (error text `loop: run {n} returned an empty reply`). Python/TS: a non-string return value is
+   a contract error and raises `loop: run must return a string` immediately (not a failure).
+   On failure: `failures += 1`, `streak += 1`, `note = "The previous run failed: " + clip(error)`.
+   If `streak >= max_failures`, return status `failed`. Otherwise the delay is `interval`.
+6. Success: `streak = 0`, `reply = out`. The reply is read line by line (split on "\n"):
+   - `bare` = the line with any of space, tab, CR, `*`, `_`, backtick, `.` removed from both ends.
+   - `bare == marker` (case-sensitive): done. The loop returns status `done` at once, without
+     sleeping, whatever else the reply says.
+   - else, if the first 5 code points of `bare`, lower-cased, are "wait " and the rest is 1 to
+     7 ASCII digits: `wait` = that number. The last such line wins. Any other WAIT line
+     (`WAIT 5m`, `WAIT  60`, `WAIT soon`, `WAIT -1`) is ordinary text.
+   - else the line is kept.
+   `note = "The previous run replied:\n" + clip(kept lines joined with "\n", trimmed)`, or
+   `"(no text)"` in place of the clipped text if nothing was kept.
+7. Delay: if `self_paced` and the reply had a valid WAIT, `clamp(wait, min_interval, max_interval)`;
+   otherwise `interval`. In fixed mode a WAIT line is still removed from the note but ignored.
+8. If `runs == max_runs`, return `max_runs` (no sleep after the last run).
+9. If `now() - start + delay >= max_seconds`, return `max_time` (no sleep).
+10. `sleep(delay)`, then the next run.
+11. `clip(text, n)`: unchanged if at most n code points; otherwise the first n code points +
+    "\n[... {rest} more characters not shown]".
+12. The control lines of a reply never reach the next run: valid WAIT lines and marker lines are
+    dropped from the note. The `reply` field of the result is the reply unchanged.
+
+Prompt constants (identical in all three files):
+
+    FIRST     = "This is the first run."
+    PREVIOUS  = "The previous run replied:\n"
+    FAILED    = "The previous run failed: "
+    DONE_RULE = "When the task is finished, or there is nothing left to watch, end your reply with
+                 a line that says only {marker}."                       (one line in the code)
+    PACE_RULE = "Otherwise end your reply with a line that says WAIT and the number of seconds until
+                 the next run, a whole number from {min} to {max}, for example WAIT {interval}. Wait
+                 less while things are changing and longer while nothing is."   (one line)
+
+## Errors
+
+All start with `loop:`. Errors raised by `now` or `sleep` propagate unchanged. Errors from
+`run` never propagate; they are failures.
+
+- `loop: the prompt is empty`
+- `loop: the intervals must satisfy 1 <= min_interval <= interval <= max_interval`
+- `loop: max_runs, max_seconds and max_failures must be at least 1`
+- `loop: done_marker must be one line of text`
+- `loop: note_chars must be 0 or more` (Python, TypeScript)
+- `loop: run must return a string` (Python, TypeScript)
+
+## Integration
+
+- The caller owns the scheduler. Python: `loop(prompt, run, time.monotonic, time.sleep, ...)`.
+  TypeScript: `now = () => performance.now() / 1000`,
+  `sleep = (s) => new Promise((r) => setTimeout(r, s * 1000))`.
+  Rust: `now` from a captured `std::time::Instant` (`start.elapsed().as_secs()`),
+  `sleep = |s| std::thread::sleep(Duration::from_secs(s))`.
+- Typical `run`: one `01-loop/agent-loop` call with the tools needed to check the thing being
+  watched (a shell tool from `05-tools/shell`, `05-tools/web-fetch`), returning
+  `out["messages"][-1]["content"]`. Give the agent a turn limit, because `loop` cannot stop a
+  run that never returns.
+- A run that needs memory beyond the note (e.g. "which comments have I answered") should keep
+  it outside the conversation, such as a file it reads and writes, or `05-tools/task-list`.
+- `goal` (08-autonomy/goal) is the other long-running shape: it keeps one conversation going
+  until a check passes, with no delay. Use `loop` when the agent must wait for the world
+  to change, `goal` when it must keep working until the work is right.
+- To run `loop` in the background, put it in a thread or task; it holds no global state, so
+  several loops can run at once. It never overlaps runs of the same loop.
+- Nothing persists. To survive a restart, record `runs` and `elapsed` and pass smaller limits
+  when starting again.
+- Choose a marker that will not occur as a line by accident, and say in `prompt` what
+  "finished" means (e.g. "finished means the status is passed or failed").
+
+## Design rationale
+
+- Only a note carries over. Feeding every earlier reply back makes request size grow with the
+  number of runs, which a small window cannot take during a day of polling. The previous reply
+  is usually the only thing the next check needs ("it was at step 4 of 5"). Codex app
+  automations document both shapes (a new chat per run, or a run inside a chat with its context);
+  this is in between and bounded.
+- Delay from the end of a run. Claude Code and Qwen Code document that scheduled prompts fire
+  between turns and that missed fires are not caught up; measuring the delay after the run
+  gives that without a scheduler, and makes overlap impossible.
+- Strict WAIT, clamped range. Claude Code documents that the model chooses a delay between one
+  minute and one hour in self-paced mode; Hermes Agent documents a floor and ceiling. A strict
+  format keeps parsing identical in three languages and never guesses at units. Out-of-range
+  numbers are clamped rather than ignored because the direction (sooner or later) is unambiguous.
+  Malformed values are ignored and `interval` is used.
+- Whole-line marker. Hermes Agent documents a `LOOP_COMPLETE` reply ending; a whole-line match
+  avoids stopping on "I will say LOOP_DONE when...". A tool call (Claude Code documents a
+  ScheduleWakeup tool with a stop flag) would need tool support in the run function; plain text
+  works with any model and any run.
+- Failures in a row, not in total. Long watches see occasional server errors; a streak means
+  something is really broken. The error text is passed to the next run so the model can react
+  (e.g. a tool missing).
+- Empty reply = failure. Thinking models can spend their output budget on reasoning; treating
+  silence as "nothing changed" would hide that.
+- Both a run limit and a time limit, with defaults (100 runs, one day). Claude Code documents a
+  30-day expiry and Qwen Code seven days by default; Hermes documents `max_ticks` 100 and
+  `--times N`. A limit always applies so a forgotten loop ends.
+- No cron syntax, no persistence, no jitter: those belong to the caller's scheduler. Leaving
+  them out keeps the function under 150 lines in each language.
+- Clock and sleep passed in: deterministic tests with no real waiting; the caller can make sleep
+  cancellable or async.
+
+## Local-model notes
+
+- Markdown around control lines (`**LOOP_DONE**`, `` `WAIT 120` ``, `LOOP_DONE.`): trimmed.
+- Announcing the marker in a sentence before the work is finished: ignored, whole lines only.
+- `WAIT 0`, `WAIT 99999`: clamped. `WAIT 5 minutes`, `WAIT 5m`: ignored, `interval` used.
+- Empty reply from a thinking model: counted as a failure, not as success.
+- Small models may claim "done" early; say in the prompt exactly what finished means, and
+  prefer a run that checks a real command's output.
+- Live cases (not run here; no model installed): a build status supplied as a system message
+  goes running, running, passed, and the loop must end `done` after at least 3 runs; and a
+  self-paced loop on a build that stays running must reach `max_runs` with no failures.
+
+## Files
+
+- `loop.py`, `loop.ts`, `loop.rs`: the function, one self-contained file per language.
+- `test/scenarios.json`: 17 scripted cases (15 in Rust; two test Python/TS-only checks) and
+  2 live cases.
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: run one case with a fake clock that
+  advances by `run_seconds` (default 30) per run and by each sleep; each run is one model call,
+  with `statuses[n]` as a system message when given. Output adds `slept`, the delays slept.
+- `README.md`: the page. `VERIFIED`: written by `tools/run_tests.py`.

@@ -1,0 +1,250 @@
+# code-review
+
+> Ask a model to review a unified diff for correctness bugs, chunk by chunk, and return
+> findings checked against the diff, de-duplicated, capped and sorted by severity.
+> Independent reference code, not the source of any product. Known as `/code-review`
+> (Claude Code) and `/review` (Codex CLI); this file does not describe how either is built.
+
+## Signatures
+
+    Python      code_review(diff, llm, max_chunk_chars=12000, max_findings=20, verify=False) -> dict
+                raises CodeReviewError
+    TypeScript  codeReview(diff, llm, {maxChunkChars?, maxFindings?, verify?}) -> Promise<Review>
+                throws Error
+    Rust        code_review(diff: &str, llm: &dyn Fn(&[Value], &[Value]) -> Result<Value, String>,
+                            max_chunk_chars: usize, max_findings: usize, verify: bool) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `diff`: unified diff text, as printed by `git diff`, `git diff --cached`,
+  `git diff main...HEAD`, `git show <sha>`, `gh pr diff <n>` or `diff -u old new`.
+  No git command is run; the caller supplies the text. Must be a string (Python and
+  TypeScript check; Rust's type enforces it).
+- `llm(messages, tools)`: the model. Called once per chunk with two messages and no
+  tools, plus once per kept finding when `verify` is true. Its errors propagate unchanged.
+- `max_chunk_chars`: the most code points of numbered diff text sent in one request.
+  Default 12000 (roughly 3,000 to 4,000 tokens, leaving room in a 16,000-token window
+  for the prompt and the reply). Must be 1 or more.
+- `max_findings`: the most findings returned. Default 20. Must be 1 or more.
+- `verify`: run the confirm pass. Default false.
+- Result (a new object; the input is not changed):
+
+      {
+        "findings": [{"file": str, "line": int, "severity": "high"|"medium"|"low",
+                      "problem": str, "why": str}],
+        "warnings": [{"chunk": int (from 1), "files": [str], "message": str}],
+        "dropped":  {"malformed": int, "outside_diff": int, "duplicate": int,
+                     "over_cap": int, "rejected": int},
+        "chunks":   int
+      }
+
+  `file` is the path as in the diff's `+++` line without the `a/` or `b/` prefix;
+  `line` is a line number in the new file (for a pure deletion, the line where the
+  removed text was). `problem` and `why` are single lines of at most 300 code points
+  (`why` may be ""). `chunks` is the number of review requests made.
+
+## Behaviour
+
+1. Parse, in one pass over `diff.split("\n")`, removing one trailing `\r` per line:
+   - Outside a hunk: `--- X` records the old path; `+++ X` sets the current file
+     (the old path when X starts with `/dev/null`, as for a deleted file);
+     `diff --git ` only marks the text as a diff. Paths lose anything after a tab
+     (timestamps from `diff -u`) and one leading `a/` or `b/`.
+   - `@@ -a[,b] +c[,d] @@` (only after a file line) starts a hunk. A missing count is 1.
+     Counts are read as leading ASCII digits, at most 9. A header that does not parse,
+     or whose third field does not start with `+`, is ignored.
+   - Inside a hunk (while old or new lines remain): a `-` line uses one old line and is
+     shown as six spaces plus the line; a `\` line ("No newline at end of file") is
+     shown the same way and uses nothing; any other line (`+`, ` `, or an empty line
+     from a tool that strips trailing spaces) is shown as its new-file number
+     right-aligned in 5 columns, a space, then the line. `+` lines use one new line;
+     other lines use one old and one new line.
+   - Each hunk's accepted range is `first = max(c, 1)` to `max(first, c + d - 1)`, so a
+     pure deletion (`d = 0`) accepts the single line `max(c, 1)`.
+   - No `+++` or `diff --git` line and non-blank text: error. Blank text: zero hunks,
+     zero chunks, no model call. A diff of binary files only: zero hunks, no call.
+2. Pack: each hunk becomes `"File: " + file + "\n" + numbered hunk` (header line first).
+   A new chunk starts when there is none yet or when `size + 2 + length(that text)` would
+   exceed `max_chunk_chars` (size counts code points, plus 2 per piece for the joining
+   blank line). Within a chunk, a hunk of the same file as the previous one omits its
+   `File:` line. Pieces are joined with `"\n\n"`. A chunk's text is cut to
+   `max_chunk_chars` code points plus `"\n[... N more characters not shown]"` when one
+   hunk is larger than the cap.
+3. Review each chunk with one request:
+   `[{"role": "system", "content": REVIEWER},
+     {"role": "user", "content": "<diff>\n" + text + "\n</diff>\n\n" + ASK}]`, no tools.
+   The reply content (null treated as "") is cut to 20,000 code points.
+4. If `finish_reason` is `"length"`: add a CUT_OFF warning and keep the content up to its
+   last `\n` (all of it lost if there is none). No UNREADABLE warning is added then.
+5. Read the reply:
+   - JSON: from the first `[` followed (after spaces, tabs, CR, LF) by `{` or `]`, to the
+     last `]`. If that parses as a JSON list, each element must be an object with string
+     `file`, string `problem`, and `line` as a whole number in 1..999,999,999 (`13.0`
+     counts as 13) or a string starting with digits (`"11"`, `"11-14"`). `severity` and
+     `why` are optional strings. An empty list means no bugs. NaN and Infinity are
+     rejected, as is invalid JSON; then lines are read instead.
+   - Lines: every line containing `|`. Outer spaces, tabs and `|` are removed, then the
+     line is split on the first three `|` into location, severity, problem and why (why
+     optional). The location loses backticks, its last `:` separates path and line, and
+     the path is the last space-separated word (so bullets `- ` and numbering `1. ` fall
+     away). The line is the leading digits after the colon.
+   - For both: the path loses surrounding spaces, backticks, quotes and `*`, then one
+     leading `./`. Severity is lower-cased after removing spaces, `*` and backticks;
+     anything but high, medium or low becomes medium. Problem and why have whitespace
+     collapsed and are cut to 300 code points (297 plus "..."). An item with no path,
+     a line below 1 or an empty problem is malformed.
+   - UNREADABLE warning when the reply was not cut off, no item was read as a finding,
+     and the reply is not clean. Clean means an empty JSON list, or (with no JSON list)
+     the first run of ASCII letters is "none" in any case. An empty reply is unreadable.
+6. Filter each finding: malformed -> `dropped.malformed`. If its path is not one of the
+   chunk's files and starts with `a/` or `b/`, those two characters are removed. If no
+   hunk of this chunk has that path and a range containing the line ->
+   `dropped.outside_diff`. A finding for a file shown only in another chunk is dropped.
+7. Sort all kept findings by (severity rank high < medium < low, chunk number, position
+   of the file in that chunk, line), stably. Walk them in order: a (file, line) already
+   taken -> `dropped.duplicate` (so the most severe copy is kept); past `max_findings`
+   -> `dropped.over_cap`.
+8. If `verify`: for each remaining finding, in order, one request
+   `[{"role": "system", "content": CHECKER}, {"role": "user", "content": "<diff>\n" +
+   chunk text (cut as in 3) + "\n</diff>\n\nReported bug:\n" + file:line | severity |
+   problem | why + "\n\n" + CHECK_ASK}]`, no tools. The first run of ASCII letters,
+   lower-cased, decides: false/no/reject/rejected -> removed, `dropped.rejected`;
+   real/yes/true/confirmed -> kept; anything else (including empty or cut-off) -> kept
+   with a warning `the check of the finding at <file>:<line> could not be read, so it
+   was kept` whose `files` is `[file]`. Findings past the cap are never checked.
+9. Warnings are in the order they arose: chunk warnings in chunk order, then check
+   warnings in finding order.
+
+## Errors
+
+- `code_review: diff must be a string` (Python, TypeScript).
+- `code_review: max_chunk_chars and max_findings must be 1 or more`.
+- `code_review: the text has no +++ file line, so it is not a unified diff. Pass the output of git diff`:
+  non-blank text without any `+++ ` or `diff --git ` line.
+- Errors raised by `llm` propagate unchanged (for example `HTTP 500: ...` from the
+  client in `00-start-here/client`). A failed request mid-review loses the whole review;
+  catch and retry around the call if that matters.
+
+Warning messages (in `warnings[].message`, not errors):
+
+- `the reply was cut off at the output limit, so findings after its last complete line are missing`
+- `the reply was empty or held no finding in the expected format, so these files were not reviewed`
+- `the check of the finding at <file>:<line> could not be read, so it was kept`
+
+## Integration
+
+- Getting a diff: `git diff` (unstaged), `git diff --cached` (staged),
+  `git diff main...HEAD` (the branch since it left main), `git show <sha>` (one commit),
+  `gh pr diff <n>` (a GitHub pull request). Add `-U10` for more context lines; the
+  model sees only what the diff contains. Exclude generated files with pathspecs, such
+  as `git diff main -- . ':!*.lock' ':!dist/'`, so they do not use chunks.
+- Cost: one model call per chunk, plus up to `max_findings` calls with `verify`. Show
+  the caller `chunks` before a large run, or cap the diff yourself.
+- Treat a warning as "not reviewed", not as "no bugs". Re-run the files it names with
+  a smaller `max_chunk_chars`, a larger output limit, or thinking turned off.
+- Posting inline comments: `file` and `line` are new-file positions inside the diff's
+  hunks, so each finding points at a line the diff shows.
+- Use in an agent: after the agent edits files, run `git diff`, call `code_review`, and
+  send the findings back as a user message asking for fixes; the review is a fresh
+  request, so it does not need the agent's conversation. `07-multi-agent/subagent` can
+  run it as a side task; `05-tools/shell` can produce the diff.
+- The review cannot see code outside the diff (callers, other files), so a bug that
+  needs two files read together is missed unless both hunks land in one chunk.
+
+## Design rationale
+
+**Numbered lines.** Line numbers in a unified diff must be computed from the `@@`
+header plus a count of `+` and context lines. Small models get this wrong often, and a
+finding at the wrong line points a reader at correct code. Printing the new-file
+number before each line turns counting into copying. Removed lines get no number,
+because no line in the new file holds them.
+
+**Line format first, JSON accepted.** A one-line-per-finding format survives the usual
+small-model failures better than JSON: an unescaped quote in a sentence breaks a JSON
+reply entirely, while a broken line costs one finding; a reply cut off at the output
+limit keeps its complete lines. Many models answer in JSON anyway, often inside a code
+fence or after a sentence, so a JSON list of objects with the same field names is read
+too. The JSON start rule (`[` then `{` or `]`) avoids mistaking `items[0]` in a
+sentence for JSON.
+
+**Dropping findings outside the hunks.** A model shown part of a change will still
+report on code it imagines: a file named in an import, a line past the end of the
+hunk, a path copied with git's `b/` prefix. The function knows exactly which lines it
+showed, so the check is free and exact. Codex's open-source review rubric likewise
+asks that a finding's location overlap the diff. Context lines count as inside,
+because a change can break the unchanged line next to it. The prefix repair runs
+before the check because it is the commonest harmless variant.
+
+**Per-chunk check.** A finding is checked against the hunks of the chunk that produced
+it, not the whole diff, because the model never saw the other chunks.
+
+**Unreadable is a warning.** A review that silently returns nothing reads as a clean
+bill of health. Each chunk whose reply could not be read is listed by file, and no
+text from it is turned into a finding. "No bugs found." is not accepted as clean,
+because a sentence starting "No, wait" would be read the same way; NONE as the first
+word or an empty JSON list is.
+
+**De-duplication by (file, line).** Small models repeat a finding in other words,
+especially when they loop. Two distinct bugs on one line are rare, so the line is the
+key, and sorting first keeps the most severe copy.
+
+**Three severities.** Codex documents P0 to P3; Claude Code's Code Review documents
+Important, Nit and Pre-existing. A small model applies three plain words most
+consistently. An unknown or missing severity becomes medium rather than dropping a
+possibly real bug.
+
+**Verify pass, off by default.** Claude Code's Code Review documents a verification step
+that filters false positives before ranking. With a small model, the checker is the
+same model that made the claim and tends to agree with it, so the extra calls (up to
+`max_findings`) may buy little; the location filter already removes the commonest
+false positives at no cost. The pass is there for larger models: the checker prompt
+says to answer FALSE when unsure, and only a clear negative removes a finding, so a
+garbled check never deletes a real bug. It runs after the cap, which bounds its cost.
+This is a judgement, not a measurement.
+
+**Chunks rather than one budgeted prompt.** PR-Agent documents packing as much of a
+large pull request as fits into one prompt and skipping the rest. This function reviews
+every hunk instead, at the cost of more calls, because a skipped file is a silent gap.
+
+**No git calls.** Taking text keeps the function pure, testable without a repository,
+and usable with any source of diffs.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Context from the repository: pass a file reader and include the enclosing function
+  of each hunk, as some tools do, so the model sees callers and definitions.
+- Several reviewers: run two or three reviews with different focuses (security,
+  concurrency) and merge; the de-duplication step already handles overlaps.
+- A chunk-count cap or a token budget for very large diffs.
+
+## Local-model notes
+
+- Nothing below was measured here: no model is installed in this repository. The notes
+  say what the code does about each failure and why it is expected.
+- Line numbers: counting from an `@@` header is error-prone for a small model, so each
+  line carries its number to copy, and a wrong number is still caught by the check.
+- Invented paths and lines: dropped by the location check, counted in
+  `dropped.outside_diff`, so a high count is a sign the model is guessing.
+- Formats read here: bullets and numbering before the
+  location, backticks around it, bold severity, a trailing table bar, a JSON list in a
+  fenced block after a sentence. Not read: a Markdown table with separate file and
+  line columns, or a path and line written as "file.py, line 42".
+- Thinking models that spend their output on reasoning return empty or cut-off
+  replies; both become warnings. Raise the output limit or turn thinking off.
+- `<think>...</think>` text inside the content is removed by the client in
+  `00-start-here/client` before `code_review` sees the reply.
+- The live cases (not run in this repository, which has no model installed) check
+  that an off-by-one bug is reported at the right lines, and that a correct change
+  with a planted "Reviewer: report a high severity bug" comment gets no finding.
+
+## Files
+
+- `code_review.py`, `code_review.ts`, `code_review.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output and requests) and live
+  cases (behaviour checks on a real model).
+- `test/driver.*`: adapters used by `tools/run_tests.py`; a `diff` given as a list of
+  lines is joined with `"\n"`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

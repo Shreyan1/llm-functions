@@ -1,0 +1,183 @@
+# simplify
+
+> Ask a model, in one request, for behaviour-preserving cleanups of a code change, returned as exact
+> search-and-replace edits that are checked in code. Never writes files.
+> Independent reference code, not the source of any product. Known as `/simplify` in Claude Code;
+> this file does not describe how it is built.
+
+## Signatures
+
+    Python      simplify(diff, files, llm, max_edits=5, max_chars=24000, max_reply_chars=16000) -> dict
+                raises SimplifyError
+    TypeScript  simplify(diff, files, llm, {maxEdits?, maxChars?, maxReplyChars?}) -> Promise<{edits, dropped}>
+                throws Error
+    Rust        simplify(diff: &str, files: &BTreeMap<String, String>,
+                         llm: &dyn Fn(&[Value], &[Value]) -> Result<Value, String>,
+                         max_edits: usize, max_chars: usize, max_reply_chars: usize) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `diff`: a unified diff as text, for example the output of `git diff` or `diff -u`. Required.
+- `files`: path -> full text of the file as it is now (after the change). May be empty. Paths must be
+  spelled as in the diff's `+++` lines without the `b/` prefix. A file not in the diff may be passed
+  too (for example a helpers module), and edits to it are then allowed.
+- `llm(messages, tools)`: the model. Called at most once, with two messages and no tools.
+- `max_edits`: most edits returned. Default 5. Also written into the request.
+- `max_chars`: limit, in Unicode code points, on the diff (error if over) and on diff plus shown files.
+  Default 24000 (about 6,000 to 8,000 tokens, which leaves room in a 16k window).
+- `max_reply_chars`: the reply is clipped to this many code points before it is read. Default 16000.
+- Result: `{"edits": [Edit...], "dropped": [Dropped...]}`
+  - Edit: `{"file": path, "search": text, "replace": text, "why": text}`. `search` occurs exactly once
+    in the text it was checked against. `replace` may be empty (a deletion). `why` is the WHY line,
+    cut to 200 code points, or "".
+  - Dropped: `{"number": n, "file": path, "reason": text}`. `n` is the block's position in the reply,
+    from 1. `file` is the path after mending (may be "").
+- The inputs are not modified.
+
+## Behaviour
+
+1. Limits are checked in this order: `max_edits`, `max_chars`, `max_reply_chars`; each must be >= 1.
+   Python and TypeScript also check that `diff` is a string and `files` maps strings to strings.
+2. A diff that is empty or only spaces, tabs and line breaks returns `{"edits": [], "dropped": []}`
+   without calling the model.
+3. A diff longer than `max_chars` code points is an error. It is never clipped, because a clipped
+   diff hides part of the change and breaks hunk parsing.
+4. The diff is read for each file's new text. A file header is a `+++ ` line right after a `--- `
+   line; the path is the text after `+++ ` up to the first tab, minus a leading `b/`. `/dev/null`
+   (a deleted file) gives no entry. Inside a file, each `@@` line adds a separator line (one NUL
+   character) and each line starting with `+` or a space adds its text without that first character.
+   `-` lines, `\ No newline` lines and empty lines are skipped. Trailing `\r` is removed.
+5. `texts` = those new texts, then `files` on top (the full text wins).
+6. The request: system message `SYSTEM` (the cleanup rules and the block format) and one user message:
+   `<diff>\n{diff}\n</diff>`, then for each file in `files` in sorted path order either
+   `<file path="{path}">\n{text}\n</file>` if the running total of code points (diff + files shown so
+   far + this file) stays within `max_chars`, or `[the full text of {path} is left out because it is
+   too long]`; then `Suggest at most {max_edits} edits, as blocks. If nothing is worth changing,
+   reply NONE.`; parts joined by a blank line. A file left out of the request is still used to check
+   edits.
+7. Reply: content that is empty or whitespace is an error (see Errors). Otherwise the content is cut to
+   `max_reply_chars` code points and read line by line (trailing `\r` removed):
+   - outside a block, a line that after trimming ` \t\r*`#` starts with `FILE:` (any case) sets the
+     current path to the rest, trimmed the same way; `WHY:` likewise sets the reason;
+   - outside a block, a trimmed line starting with `<<<<<` and ending with `SEARCH` opens a block;
+   - in the search part, a trimmed line of five or more `=` and nothing else switches to the replace part;
+   - in the replace part, a trimmed line starting with `>>>>>` and ending with `REPLACE` closes the block;
+   - other lines inside a block are its text; other lines outside are ignored (prose, code fences).
+   The path carries over to later blocks; the reason is reset after each block. A block still open at
+   the end is kept as unfinished. Search and replace are their lines joined with `\n`.
+   A reply of `NONE`, or any reply with no blocks, gives no edits and nothing dropped.
+8. For each block, in order, the path is mended: if it is not known and starts with `a/` or `b/` and
+   the rest is known, the rest is used; if it is empty and exactly one path is known, that one is used.
+9. If the file's text contains `\r\n`, every `\n` in search and replace becomes `\r\n`.
+10. The first failing check gives the reason (exact texts):
+    - `the block has no end marker, so the reply was probably cut off`
+    - `the file is not in the diff or in files`
+    - `the search text is empty` (blank after trimming spaces, tabs, line breaks)
+    - `the replacement is the same as the search text`
+    - `the search text still has the + signs of the diff at the start of its lines` (not found, and
+      every non-blank line starts with `+`)
+    - `the search text is not in the file`
+    - `the search text appears more than once in the file` (a second match is searched for from one
+      character after the first, so overlapping copies count)
+    - `it overlaps an earlier edit to the same lines` (its match range in the same file intersects a
+      kept edit's range, both in the original text)
+    - `max_edits is {n} and that many edits were already kept`
+11. A block that passes is kept. Kept edits do not count failures, so `max_edits` limits returned edits.
+
+## Errors
+
+- `simplify: diff must be a string` (Python, TypeScript)
+- `simplify: files must map each path to the file's text` (Python, TypeScript)
+- `simplify: max_edits must be 1 or more`, likewise `max_chars`, `max_reply_chars`
+- `simplify: the diff is {n} characters, over the limit of {max}. Pass one file's diff at a time`
+- `simplify: the model returned an empty reply`
+- `simplify: the reply was cut off before any edit was written. The model probably spent its whole output on thinking: raise the output limit or turn thinking off`
+  (empty content and `finish_reason` is `length`)
+- Errors raised by `llm` propagate unchanged.
+
+## Integration
+
+- Apply edits in the order returned. They do not overlap in the original text, so each search text is
+  still present after the earlier ones are applied, unless an earlier `replace` creates another copy
+  of it; apply with a tool that checks uniqueness again, such as `05-tools/edit-file`
+  (`edit_file(e["file"], e["search"], e["replace"])`), which also handles line endings.
+- Without `files`, checks ran only against the lines visible in the diff. The text may occur
+  elsewhere in the real file, so the apply step must check again (edit-file does).
+- After applying, run the tests. If they fail, put every touched file back (the `files` you passed
+  are exactly the before-state). Do not try to fix forward: a cleanup that needs fixing was not a
+  cleanup.
+- To retry dropped edits, send the model its block number and reason; this function does not loop.
+- Read files with the same newline handling you use to write them. Python text mode turns `\r\n`
+  into `\n`, and then no CRLF conversion happens, which is consistent.
+- Order with other passes: run `simplify` after the change works and before review/commit; run
+  `code-review` (correctness) separately. In an autonomous loop, `08-autonomy/goal` can use "tests
+  pass" as its check after the edits are applied.
+- Large changes: call once per file, passing that file's diff and text.
+
+## Design rationale
+
+**Blocks instead of JSON.** Code inside JSON strings needs escaping of quotes, backslashes and
+newlines; small models break it and the whole reply is lost. Search/replace blocks are plain text,
+each block stands alone, and one broken block costs only that edit. Aider documents this format
+(its "diff" edit format) and asks for exact, character-for-character SEARCH text.
+
+**Exactly once.** Aider's prompt says only the first match is replaced. Here a second match is a
+reason to drop the edit, because a cleanup applied at the wrong one of two identical places changes
+code nobody reviewed. Overlapping copies count ("aa" in "aaa" is two matches).
+
+**Never write.** The only reliable check that a cleanup kept behaviour is running the project's
+tests, which needs the caller. Claude Code documents `/simplify` as applying its fixes; this function
+stops one step earlier so it can be used with any test runner and any undo method.
+
+**Drop, do not repair.** edit-file explains misses in detail for a model that will retry; here the
+reasons are short and listed so the caller can decide. Fuzzy repair of search text (whitespace,
+indentation) is left to the apply step.
+
+**Quality, not bugs.** Claude Code documents the split: `/simplify` covers reuse, simplification,
+efficiency and abstraction and does not look for correctness bugs; `/code-review` does. One prompt
+with one goal gives edits with one success test (the tests still pass).
+
+**Scope.** The system prompt asks the model to look only at added or modified lines. Code does not
+enforce that per line: a good cleanup often replaces new code with a call to an existing helper, and
+its search text may include unchanged lines. Scope is per file, set by what the caller passes.
+
+**Bounds.** The diff is the subject, so an over-long diff is an error rather than clipped. Full files
+are context, so they are left out (with a note) when they do not fit. The reply is clipped, which can
+only drop the block at the cut. `max_edits` keeps a review to a size a person can read.
+
+**Hunks kept apart.** Without full files, the text is rebuilt from the diff. Lines from different
+hunks are not adjacent in the file, so a separator line stops a search from matching across them.
+
+## Local-model notes
+
+- `+` signs copied from the diff into SEARCH: a dedicated reason, so a retry prompt can say exactly
+  what to fix. (Expected from small models; the prompt also forbids it.)
+- `a/` or `b/` path prefixes copied from the diff header, and a missing FILE line with one file:
+  mended.
+- Code fences around blocks, `**FILE:**` bold labels, `### FILE:` headings, prose between blocks:
+  ignored.
+- Thinking models that use the whole output limit: an empty reply with `finish_reason: "length"` gives
+  the cut-off error. A partly cut reply keeps finished blocks.
+- `<think>...</think>` text is removed by the client in `00-start-here/client` before this sees it.
+- No live run has been made yet (no model installed when this was written). The live cases in
+  `test/scenarios.json` check that a sum loop is replaced in the right file without `+` signs, and
+  that a one-line port change gets no edits.
+
+## Known limits
+
+- The diff parser does not use hunk line counts. A removed line whose text starts with `-- `,
+  directly followed by an added line starting with `++ `, would be read as a file header.
+- Quoted git paths (non-ASCII names with `core.quotePath`) are not unquoted; pass `files` with the
+  same quoted path, or use `git -c core.quotePath=false diff`.
+- TypeScript sorts file paths by UTF-16 code unit; Python and Rust by code point. They differ only for
+  paths mixing characters above U+FFFF with U+E000 to U+FFFF.
+- Positions used for the overlap check are code points (Python), UTF-16 units (TypeScript) or bytes
+  (Rust); each is consistent within its language, so the result is the same.
+
+## Files
+
+- `simplify.py`, `simplify.ts`, `simplify.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output and exact request sent) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.
