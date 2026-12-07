@@ -957,6 +957,11 @@ def render_text(text, d):
     return body
 
 
+def ready_text(written, planned):
+    # "12 functions ready", with the planned count only while some are still planned.
+    return "%d functions ready" % written + (", %d planned" % planned if planned else "")
+
+
 def planned_names(d):
     # The names on the README line "Planned for this directory: `a`, `b`".
     readme = d / "README.md"
@@ -1040,8 +1045,8 @@ def build_dir(d):
         foot = ""
         if group:
             written = sum(p.is_dir() and is_function_dir(p) for p in entries)
-            foot = ('<address>%d functions ready, %d planned &middot; updated <time datetime="%s">%s</time></address>'
-                    % (written, len(planned), content_date(d), content_date(d)))
+            foot = ('<address>%s &middot; updated <time datetime="%s">%s</time></address>'
+                    % (ready_text(written, len(planned)), content_date(d), content_date(d)))
         cls = "wide" if group or not article else ""
         body = ('%s%s<div class="lswrap"><table class="ls%s">%s%s</table></div>%s%s%s%s'
                 % (index, header, plain, head, "\n".join(rows), contents or "<hr>", article, foot, pn))
@@ -1053,8 +1058,9 @@ def build_dir(d):
         cls = "root"
         body = ('<div class="main">%s%s</div><div class="aside">%s</div><div class="list"><hr class="sep">'
                 '<div class="lswrap"><table class="ls tree">%s%s</table></div><hr class="sep"></div><div class="after"><div class="readme" id="about">%s</div>'
-                '<address>%d functions ready, %d planned &middot; plain static HTML &middot; no tracking</address></div>'
-                % (index, intro_panel(above, d), SIDE_BOXES, head, tree, below_sections(render_text(below, d)), written, planned))
+                '<address>%s &middot; plain static HTML &middot; no tracking</address></div>'
+                % (index, intro_panel(above, d), SIDE_BOXES, head, tree, below_sections(render_text(below, d)),
+                   ready_text(written, planned)))
         alternates = [("text/plain", BASE_URL + "/llms.txt", "Guide to this site for AI assistants")]
     about = first_sentence(d / "README.md").replace("`", "") or "The files in %s." % path_text
     title = "%s: %s" % (SITE_TITLE, about.rstrip(".")) if not depth else "%s: %s - %s" % (parts[-1], about, SITE_TITLE)

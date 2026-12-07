@@ -1,0 +1,253 @@
+# streaming-and-interrupt
+
+> Read an OpenAI-compatible streamed chat reply (server-sent events), show each text piece live,
+> stop on request, and return the same reply shape as the non-streamed client.
+> Independent reference code, not the source of any product. The Esc and Control-C interrupt keys
+> of Claude Code, Aider, opencode and pi are related user features; this file does not describe how
+> any of them is built.
+
+## Signatures
+
+    Python      read_stream(read, close, on_text=None, should_stop=None,
+                            max_bytes=10_000_000, max_chunks=100_000) -> dict
+                raises StreamError; errors raised by read, close or on_text propagate unchanged
+    TypeScript  readStream(reader: {read(): Promise<{done, value?}>, cancel(): Promise<void>},
+                           {onText?, shouldStop?, maxBytes = 10_000_000, maxChunks = 100_000} = {})
+                    -> Promise<Reply>
+                throws Error; errors from reader.read, reader.cancel or onText propagate unchanged
+    Rust        read_stream(reader: impl std::io::Read, on_text: &mut dyn FnMut(&str, &str),
+                            should_stop: &dyn Fn() -> bool, max_bytes: usize, max_chunks: usize)
+                    -> Result<Value, String>
+                an io::Error from reader.read becomes Err(error.to_string())
+
+The function name is `read_stream` (`readStream`); the directory and page are
+`streaming-and-interrupt`.
+
+## Inputs and outputs
+
+- `read()` (Python): returns the next bytes of the HTTP body; `b""` means the stream
+  ended. With urllib use `response.read1`, which returns whatever has arrived instead
+  of waiting for a fixed size. Each call counts as one chunk.
+- `close()` (Python): called exactly once on every way out (normal end, [DONE],
+  interruption, every error). With urllib use `response.close`.
+- `reader` (TypeScript): the shape of `response.body.getReader()` from `fetch`. `read()`
+  returning `done: true` ends the stream. `cancel()` is awaited exactly once on every
+  way out.
+- `reader` (Rust): any `Read`, for example ureq 2's `response.into_reader()`. It is
+  taken by value and dropped before the function returns, which closes the connection.
+  Each `read` call into a 16 KiB buffer counts as one chunk.
+- `on_text(kind, text)`: called for every non-empty text piece in arrival order. `kind`
+  is `"reasoning"` or `"content"`. Within one event, reasoning is passed before content.
+  Optional in Python and TypeScript; Rust takes `&mut |_, _| {}` for none.
+- `should_stop()`: called once after every read, before the chunk is used. Returning
+  true interrupts. Optional in Python and TypeScript; Rust takes `&|| false` for none.
+- `max_bytes`: the most body bytes read in total. Must be 1 or more.
+- `max_chunks`: the most `read` calls, including the final one that reports the end.
+  Must be 1 or more.
+- Returns `{"message", "usage", "finish_reason", "reasoning"}`, the same four keys as
+  `00-start-here/client`:
+  - `message`: `{"role": "assistant", "content": str}` plus `"tool_calls"` only when
+    non-empty; each call is `{"id", "type": "function", "function": {"name", "arguments"}}`
+    with `arguments` a JSON string (not checked; it may be malformed).
+  - `usage`: `{"prompt_tokens": int, "completion_tokens": int}` from the last event that
+    carried an integer `prompt_tokens`, or null.
+  - `finish_reason`: the server's last non-empty value, `"stop"` if none arrived before
+    [DONE], `"tool_calls"` when there are calls (unless `"length"`), or `"interrupted"`.
+  - `reasoning`: all reasoning pieces joined, `""` if none.
+
+## Behaviour
+
+1. Argument check: `max_bytes < 1` and `max_chunks < 1` raise before anything is read.
+   `close` is not called in that case (nothing was opened by this function).
+2. Loop at most `max_chunks` times. Each turn: read one chunk; then, if `should_stop` is
+   given and returns true, stop at once (rule 11) without using that chunk.
+3. Add the chunk's byte length to a running total; over `max_bytes` is an error.
+4. Line splitting is on the byte `\n`. The bytes after the last `\n` wait for the next
+   chunk. An empty chunk (end of stream) is treated as `\n`, so a last line without a
+   newline is still read. Each complete line is decoded as UTF-8 with replacement
+   characters for bad bytes, and one trailing `\r` is removed (CRLF streams). A
+   character split across chunks is decoded whole, because splitting happens on bytes.
+   A lone `\r` as a line ending (allowed by the SSE format) is not supported.
+5. A line that does not start with `data:` is skipped: blank lines, comments starting
+   with `:` (llama.cpp's `: ping` keep-alives), `event:`, `id:` and `retry:` fields.
+6. The text after `data:` is trimmed. `[DONE]` ends the read normally (rule 10). Text
+   that is not JSON, or JSON that is not an object, is skipped.
+7. A JSON object with an `error` key that is not null is an error. The message is
+   `error.message` when `error` is an object with a string `message`; `error` itself when
+   it is a string; otherwise `error` as compact JSON. Clipped to 500 code points.
+8. Merging a JSON object (an "event"):
+   - `usage`: taken when it is an object with an integer `prompt_tokens`;
+     `completion_tokens` is kept if an integer, else 0. A later usage replaces an earlier.
+   - `choices`: only the first element is used, and only if it is an object. A usage-only
+     event with `choices: []` is fine.
+   - `finish_reason`: a non-empty string replaces the stored value.
+   - `delta.reasoning_content` if it is a non-empty string, else `delta.reasoning`, is a
+     reasoning piece. `delta.content` is a content piece. Non-strings and `""` are ignored
+     (the first OpenAI chunk often has `"content": ""` and `role`).
+   - `delta.tool_calls`: each object element is merged:
+     - with an integer `index`, into the call first seen with that index (a new call is
+       appended the first time an index is seen);
+     - without an integer `index`, a piece with a non-empty string `id`, or the first
+       piece of all, starts a new call; any other piece continues the last call;
+     - `id` and `function.name` are set only while still empty, so a server that repeats
+       them does not produce `read_fileread_file`;
+     - `function.arguments` as a string is appended; any other non-null value (an object
+       sent whole) is appended as compact JSON.
+   - Each event that is a JSON object counts towards "events arrived" (rule 9).
+9. End of stream (an empty read) after the line work of that turn: if a finish reason
+   was stored, the reply is complete (no [DONE] needed). Otherwise it is an error:
+   "no server-sent events arrived" when no JSON object event was seen at all, else
+   "the stream ended before the reply was finished".
+10. Normal reply: content and reasoning joined. Calls in first-seen order; an empty id
+    becomes `call_<n>` (n = position from 1, unique within this reply only); empty
+    arguments become `"{}"`. With calls, `finish_reason` becomes `"tool_calls"` unless it
+    is `"length"` (then the last call's arguments are probably cut off; the agent loop in
+    `01-loop/agent-loop` already stops on `"length"`).
+11. Interrupted reply: content and reasoning received before the stopping read, `usage`
+    if one had arrived (usually null), `finish_reason` `"interrupted"`, and no
+    `tool_calls` key at all, whatever had arrived.
+12. Every way out after the argument check calls `close` (Python, try/finally), awaits
+    `reader.cancel()` (TypeScript, try/finally) or drops the reader (Rust).
+13. Running out of `max_chunks` reads without [DONE] or the end is an error.
+
+## Errors
+
+- `read_stream: max_bytes must be 1 or more`
+- `read_stream: max_chunks must be 1 or more`
+- `read_stream: the stream passed the limit of <max_bytes> bytes`
+- `read_stream: the stream passed the limit of <max_chunks> chunks`
+- `read_stream: the server sent an error: <message, at most 500 code points>`
+- `read_stream: no server-sent events arrived, so the server may not support streaming`
+- `read_stream: the stream ended before the reply was finished`
+- Errors from `read`/`reader.read`, `close`/`reader.cancel` and `on_text` propagate
+  unchanged (Rust: the `io::Error` text).
+
+On every error the text already passed to `on_text` stays shown; the caller decides
+whether to keep it.
+
+## Integration
+
+- The caller sends the request. Put `"stream": true` in the body (the client in
+  `00-start-here/client` sends `"stream": false`). Add
+  `"stream_options": {"include_usage": true}` if you want usage from servers that only
+  send it on request (OpenAI documents this; Ollama lists it as supported). Check the
+  HTTP status before calling `read_stream`: an error status has a JSON body, not a stream.
+- Using it as the `llm` function for `01-loop/agent-loop`: wrap request + `read_stream`
+  in a function with the client's signature. On `finish_reason == "interrupted"`, raise
+  an exception from the wrapper (or check after each turn) so the loop stops; otherwise
+  `agent_loop` treats the partial text as a final answer, or, if it is empty, nudges the
+  model and calls it again.
+- A stopped reply has no tool calls, so `messages.append(reply["message"])` always leaves
+  a valid conversation. The next user message can follow it directly. Aider documents
+  keeping the partial response in the conversation; Claude Code documents keeping "the
+  work done so far".
+- If you keep an interrupted reply, consider adding a short note to the next user
+  message such as "(I interrupted your last reply.)" so the model knows its text was cut.
+- `should_stop` is only checked when a read returns. During long prompt processing
+  nothing arrives except keep-alive pings (llama.cpp: every 30 s by default,
+  `--sse-ping-interval`), so a stop can wait that long. To stop at once in TypeScript,
+  set the flag and also call `reader.cancel()` from the key handler: a pending read then
+  reports done, `read_stream` sees `should_stop()` true and returns the interrupted
+  reply. In Python and Rust a flag cannot wake a blocked read; a socket read timeout
+  bounds the wait, but its error propagates and the partial reply is lost (the text
+  already shown through `on_text` is still on screen).
+- `<think>` tags inside `content` are not removed here. Apply `strip_think` from
+  `00-start-here/client` to the finished content if your server leaks them, and note
+  they were already shown live. Tool calls written as `<tool_call>` text are also not
+  recovered here; the client's `extract_text_tool_calls` does that.
+- Invented ids (`call_1`, ...) restart in every reply. If your server never sends ids,
+  and you need ids unique across a session, rename them before appending.
+- For a display, print `"content"` pieces normally and `"reasoning"` pieces dimmed or
+  hidden.
+
+## Design rationale
+
+**Same reply shape as the client.** Every other function in this project takes an
+`llm` that returns `{message, usage, finish_reason, reasoning}`. Returning exactly
+that lets a streaming agent reuse all of them unchanged. The only new value is
+`finish_reason: "interrupted"`, chosen over an extra boolean because code that already
+branches on `finish_reason` (such as `"length"`) sees it in the same place.
+
+**Drop every tool call on interrupt.** The call being built when the stop arrives may be
+cut off mid-arguments: `{"path":"backup/` is not a path, and a shell command cut short
+can mean something else entirely. Earlier calls are complete, and keeping them was
+considered, but (a) the user pressed stop, so running them would surprise the user, and
+(b) a kept call needs a tool result before the next request, or strict chat templates
+reject the conversation. Dropping all calls makes the interrupted message always safe to
+append. A call whose JSON happens to be complete could be detected by parsing, but
+completeness of JSON does not mean the model had finished deciding, so it is not used.
+
+**Interrupt wins even after a finish reason.** If the stop arrives after the final event
+but before [DONE], the reply is still marked interrupted and calls are dropped. The user
+asked for nothing more to run; honouring that is simpler and safer than special-casing.
+
+**Check after the read.** Checking before each read would let a chunk that arrived
+during a long wait be shown after the user pressed stop. Checking after means the
+chunk read when the stop arrived is discarded. Either way a blocked read cannot be
+interrupted by a flag alone (see Integration).
+
+**Line-based SSE.** The SSE format joins several `data:` lines of one event with `\n`
+and dispatches on a blank line. OpenAI-compatible chat servers send one `data:` line
+per event, so per-line parsing gives the same result, needs no event buffer, and still
+works for a server that omits the blank lines. A multi-line event would be read as
+separate lines, each failing JSON parsing and being skipped.
+
+**Skip non-JSON data.** Keep-alive variants (`data: ping`, `data: keep-alive`) exist in
+the wild. Failing on them would end long replies for nothing, while losing a real delta
+this way is unlikely because servers send deltas as JSON.
+
+**Errors for cut-off streams.** A stream that ends without a finish reason most often
+means the server crashed, ran out of context, or a proxy timed out. Returning the
+partial reply as if complete would let an agent loop treat half a sentence as the final
+answer, or run a half-built tool call. The caller already showed the text.
+
+**Explicit limits.** `max_bytes` (10 MB, the client's limit) and `max_chunks` (100,000
+reads) bound memory and time against a server that never ends its stream. Content and
+calls are held only within those bytes.
+
+**What was left out.** Retrying a dropped stream (Codex CLI documents a retry count for
+SSE streaming interruptions); an idle timeout (Codex CLI documents one, 300000 ms by
+default; here the caller's socket timeout plays that role); `n > 1` choices; the
+Responses API event format; Anthropic's event format; logprobs; `<think>` splitting
+across chunk boundaries.
+
+## Local-model notes
+
+- llama.cpp server documents SSE comment pings during silent periods, every 30 seconds
+  by default (`--sse-ping-interval`, `sse_ping_interval`). They are comment lines and are
+  skipped.
+- llama.cpp documents thinking in `reasoning_content` (`--reasoning-format deepseek`);
+  with `--reasoning-format none` thinking stays in the content as `<think>` text, which
+  this function passes through as content.
+- vLLM's current docs name the streamed thinking field `reasoning` (formerly
+  `reasoning_content`). Both are read; `reasoning_content` wins when both are non-empty.
+- Some servers send a whole tool call in one piece with no `index`, sometimes with
+  arguments as an object; some repeat `id` and `name` in every piece. Both are handled
+  (Behaviour rule 8) and covered by scripted cases.
+- A server or proxy that ignores `"stream": true` returns one JSON body; the
+  "no server-sent events arrived" error names that case.
+- No real model was run for this function. The one live case is written but has not
+  been run.
+
+## Tests
+
+`test/scenarios.json` has 20 scripted cases, run identically in Python, TypeScript and
+Rust. They do not use the fake model server: each case lists the stream as `chunks`
+(strings), optionally re-cut every `chunk_size` bytes (which splits lines and even
+characters), and the driver feeds them to `read_stream` one per read. The driver reports
+the reply, every `on_text` piece, the number of reads and whether the stream was closed.
+`stop_after: n` makes `should_stop` return true from the n-th read on; `fail_after: n`
+makes read n+1 raise `fake_stream: the connection was reset`.
+
+The live case (not run) sends a real request with `"stream": true` to `LLM_BASE_URL`
+and checks that the reply finished with `stop`, names Paris, that the content pieces
+shown live add up to the final content, and that the stream was closed.
+
+## Files
+
+- `streaming_and_interrupt.py`, `.ts`, `.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output) and one live case.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; with `request` in the input
+  they open a real streamed request instead of using scripted chunks.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.

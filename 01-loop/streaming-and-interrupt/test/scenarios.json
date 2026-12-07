@@ -1,0 +1,641 @@
+{
+  "function": "read_stream",
+  "scenarios": [
+    {
+      "name": "joins the text pieces and shows each one as it arrives",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hel\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"lo, \"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"world\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "Hello, world."
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "Hel"
+            ],
+            [
+              "content",
+              "lo, "
+            ],
+            [
+              "content",
+              "world"
+            ],
+            [
+              "content",
+              "."
+            ]
+          ],
+          "reads": 6,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "merges tool-call pieces by index, keeping the first id and name when a server repeats them",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"pa\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"th\\\":\\\"a.txt\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"add\",\"arguments\":\"{\\\"a\\\":2,\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"add\",\"arguments\":\"\\\"b\\\":3}\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_a",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_b",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":2,\"b\":3}"
+                  }
+                }
+              ]
+            },
+            "usage": null,
+            "finish_reason": "tool_calls",
+            "reasoning": ""
+          },
+          "pieces": [],
+          "reads": 7,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps reasoning apart from the answer and shows both live",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"The user wants \"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"a greeting.\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi!\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "Hi!"
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": "The user wants a greeting."
+          },
+          "pieces": [
+            [
+              "reasoning",
+              "The user wants "
+            ],
+            [
+              "reasoning",
+              "a greeting."
+            ],
+            [
+              "content",
+              "Hi!"
+            ]
+          ],
+          "reads": 5,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads usage from the last chunk, which has no choices",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Done.\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[],\"usage\":{\"prompt_tokens\":812,\"completion_tokens\":3,\"total_tokens\":815}}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "Done."
+            },
+            "usage": {
+              "prompt_tokens": 812,
+              "completion_tokens": 3
+            },
+            "finish_reason": "stop",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "Done."
+            ]
+          ],
+          "reads": 4,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "skips comments, keep-alive pings, other fields, blank lines and data that is not JSON",
+      "input": {
+        "chunks": [
+          ": ping - 2026-12-07 10:00:00\n\n",
+          "event: message\nid: 7\nretry: 1000\n",
+          "data: keep-alive\n\n\n",
+          "data: \"just a string\"\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ok\"},\"finish_reason\":null}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "ok"
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "ok"
+            ]
+          ],
+          "reads": 6,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "handles CRLF line endings and events split across chunks",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"line one\"},\"finish_reason\":null}]}\r\n\r\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" and two\"},\"finish_reason\":null}]}\r\n\r\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\r\n\r\ndata: [DONE]\r\n\r\n"
+        ],
+        "chunk_size": 17
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "line one and two"
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "line one"
+            ],
+            [
+              "content",
+              " and two"
+            ]
+          ],
+          "reads": 27,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "puts a character split between two chunks back together",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning\":\"naïve café\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"😀 日本語\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "chunk_size": 5
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "😀 日本語"
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": "naïve café"
+          },
+          "pieces": [
+            [
+              "reasoning",
+              "naïve café"
+            ],
+            [
+              "content",
+              "😀 日本語"
+            ]
+          ],
+          "reads": 91,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "accepts a stream that ends without [DONE] and without a last newline once a finish_reason arrived",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"short\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "short"
+            },
+            "usage": null,
+            "finish_reason": "stop",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "short"
+            ]
+          ],
+          "reads": 3,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "fails when the stream ends before the reply is finished",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The answer is\"},\"finish_reason\":null}]}\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: the stream ended before the reply was finished"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "explains a plain JSON reply from a server that ignored stream",
+      "input": {
+        "chunks": [
+          "{\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hi\"},\"finish_reason\":\"stop\"}]}"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: no server-sent events arrived, so the server may not support streaming"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "fails on an empty stream",
+      "input": {
+        "chunks": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: no server-sent events arrived, so the server may not support streaming"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops with the server's own message when an error arrives mid-stream",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Partial\"},\"finish_reason\":null}]}\n\n",
+          "event: error\ndata: {\"error\":{\"code\":500,\"message\":\"the request exceeds the available context size\",\"type\":\"server_error\"}}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: the server sent an error: the request exceeds the available context size"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops when asked, keeps the text so far and closes the stream",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"One, \"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"two, \"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"three\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "stop_after": 3
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "One, two, "
+            },
+            "usage": null,
+            "finish_reason": "interrupted",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "One, "
+            ],
+            [
+              "content",
+              "two, "
+            ]
+          ],
+          "reads": 3,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "drops every tool call when stopped, because the last one may be cut off",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Reading both files.\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a.txt\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"delete_file\",\"arguments\":\"{\\\"path\\\":\\\"b\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"ackup/\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "stop_after": 4
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "Reading both files."
+            },
+            "usage": null,
+            "finish_reason": "interrupted",
+            "reasoning": ""
+          },
+          "pieces": [
+            [
+              "content",
+              "Reading both files."
+            ]
+          ],
+          "reads": 4,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "starts a call for each id when a server leaves out the index, and invents a missing id",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":{\"path\":\"a.txt\"}}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_x\",\"function\":{\"name\":\"add\",\"arguments\":\"{\\\"a\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"1,\\\"b\\\":2}\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_x",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":1,\"b\":2}"
+                  }
+                }
+              ]
+            },
+            "usage": null,
+            "finish_reason": "tool_calls",
+            "reasoning": ""
+          },
+          "pieces": [],
+          "reads": 5,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps length as the finish reason when a reply with a tool call was cut off",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"write_file\",\"arguments\":\"{\\\"path\\\":\\\"a.txt\\\",\\\"text\\\":\\\"hel\"}}]},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "reply": {
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_a",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"a.txt\",\"text\":\"hel"
+                  }
+                }
+              ]
+            },
+            "usage": null,
+            "finish_reason": "length",
+            "reasoning": ""
+          },
+          "pieces": [],
+          "reads": 3,
+          "closed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "passes on an error from the reader unchanged",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" there\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "fail_after": 2
+      },
+      "replies": [],
+      "expect": {
+        "error": "fake_stream: the connection was reset"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a stream over max_bytes",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"finish_reason\":null}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "max_bytes": 150
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: the stream passed the limit of 150 bytes"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a stream over max_chunks",
+      "input": {
+        "chunks": [
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"a\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"b\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"c\"},\"finish_reason\":null}]}\n\n",
+          "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+          "data: [DONE]\n\n"
+        ],
+        "max_chunks": 3
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: the stream passed the limit of 3 chunks"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a zero max_bytes",
+      "input": {
+        "chunks": [
+          "data: [DONE]\n\n"
+        ],
+        "max_bytes": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_stream: max_bytes must be 1 or more"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "streams a short answer whose live pieces add up to the final text",
+      "input": {
+        "request": [
+          {
+            "role": "user",
+            "content": "What is the capital of France? Answer in one word."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.reply.finish_reason",
+          "op": "equals",
+          "value": "stop"
+        },
+        {
+          "path": "result.reply.message.content",
+          "op": "contains_i",
+          "value": "paris"
+        },
+        {
+          "path": "result.shown_matches",
+          "op": "equals",
+          "value": true
+        },
+        {
+          "path": "result.closed",
+          "op": "equals",
+          "value": true
+        }
+      ]
+    }
+  ]
+}
