@@ -1,0 +1,60 @@
+# Builds the site and publishes it to GitHub Pages on every push to main.
+# Nothing is published unless every scripted test passes in Python, TypeScript and Rust
+# and the coding rules and linters report no findings. If any step fails, the live site stays as it was.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the full history, so each page shows when its content last changed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@v6
+      - name: Rust and clippy
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - name: Ruff
+        run: uv tool install ruff
+      - name: Scripted tests, three languages
+        run: python3 tools/run_tests.py
+      - name: Type-check TypeScript
+        run: sh tools/typecheck_ts.sh
+      - name: Coding rules and linters
+        run: python3 tools/check_rules.py --lint
+      - name: Build the site
+        run: uv run tools/build_site.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
