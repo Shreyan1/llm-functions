@@ -203,6 +203,10 @@ Not implemented, to keep the function small.
 - Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language: both live cases passed every run (a fact carried from a
   reading step through a computing step to a passing check; a check that should fail stops the run
   before the last step).
+- gemma-4-E2B (Q4_K_M, same settings, 3 runs per case in each language) passed both live cases every run.
+- Llama-3.2-3B passed "a failing check stops the run" every run and failed the three-step case every run.
+  Its reading step called `read_file` correctly, then reported that it could not find the number in the
+  text it was given, so a later step failed. Llama-3.2-1B failed both every run.
 
 ## Files
 

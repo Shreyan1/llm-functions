@@ -1,0 +1,252 @@
+# working-dirs
+
+> Keep the list of folders an agent may work in (the project root plus folders the user adds), a
+> current folder inside them, and check every path a file tool wants against the list after
+> resolving `~`, relative paths, `..` and symbolic links. Independent reference code, not the source
+> of any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      start_dirs(root, home="", allow_broad=False) -> state
+                add_dir(state, path, allow_broad=False, max_dirs=8) -> {"state", "note"}
+                remove_dir(state, path) -> {"state", "note"}
+                change_dir(state, path) -> {"state", "note"}
+                check_path(state, path) -> {"allowed", "path", "folder", "reason"}
+                describe_dirs(state) -> {"root", "writable", "cwd", "prompt"}
+                all raise WorkingDirsError (check_path only for a broken state)
+    TypeScript  startDirs(root: string, {home = "", allowBroad = false} = {}): State
+                addDir(state: State, path: string, {allowBroad = false, maxDirs = 8} = {}): Change
+                removeDir(state: State, path: string): Change
+                changeDir(state: State, path: string): Change
+                checkPath(state: State, path: string): Verdict
+                describeDirs(state: State): {root, writable, cwd, prompt}
+                types State = {dirs: string[]; cwd: string; home: string}, Change = {state, note},
+                Verdict = {allowed: boolean; path: string; folder: string; reason: string}; throw Error
+    Rust        start_dirs(root: &str, home: &str, allow_broad: bool) -> Result<Value, String>
+                add_dir(state: &Value, path: &str, allow_broad: bool, max_dirs: usize) -> Result<Value, String>
+                remove_dir(state: &Value, path: &str) -> Result<Value, String>
+                change_dir(state: &Value, path: &str) -> Result<Value, String>
+                check_path(state: &Value, path: &str) -> Result<Value, String>
+                describe_dirs(state: &Value) -> Result<Value, String>
+                (std and serde_json only; POSIX paths)
+
+No model calls. The functions read the file system (realpath, lstat, stat) and never write to it.
+No environment variables are read: the caller passes the home folder.
+
+## Inputs and outputs
+
+- `state`: a JSON-shaped object `{"dirs": [str, ...], "cwd": str, "home": str}`, made by
+  `start_dirs` and returned (new, never mutated) by `add_dir`, `remove_dir` and `change_dir`.
+  - `dirs[0]` is the real path of the project root and never changes. `dirs[1:]` are the added
+    folders, in the order they were added. Every entry is a real absolute path (links resolved).
+  - `cwd` is the real path of the current folder, always inside one of `dirs`.
+  - `home` is the real path of the home folder, or `""` when none was given.
+  Store it as it is; it is plain data and can be saved with the session.
+- `root`: absolute path of the project folder. Not relative (there is no folder to resolve it against).
+- `home`: absolute path of the user's home folder (Python `os.path.expanduser("~")`, Node
+  `os.homedir()`, Rust `std::env::home_dir()` or `$HOME`), or `""`. Used to expand `~` and to refuse
+  broad folders. With `""`, `~` paths are refused and only `/` counts as broad.
+- `path`: the text the user (add, remove, cd) or the model (check) wrote. Absolute, relative to
+  `state.cwd`, `~` or `~/...`. At most 4096 code points, no NUL.
+- `allow_broad`: allow `/` or a folder that is or holds the home folder. Default false.
+- `max_dirs`: the most folders in the list, root included. Default 8. Below 1 is an error.
+- Change result: `{"state": new state, "note": one sentence for the user}`.
+- Verdict: `{"allowed": bool, "path": real path or "", "folder": the working folder that holds it or "",
+  "reason": "" when allowed, else one message for the model}`. `path` is `""` only when the text
+  could not be resolved at all.
+- Description: `{"root": dirs[0], "writable": copy of dirs, "cwd": cwd, "prompt": paragraph}`.
+
+## Behaviour
+
+Resolving a path (shared by every function; `cwd` and `home` come from the state):
+
+1. Empty path -> `empty`. NUL character or more than 4096 code points -> `text`.
+2. `~` or `~/...`: `home` must be set (else `no_home`); the `~` is replaced by `home`. Any other leading
+   `~` (`~bob`, `~+`) -> `tilde_user`. A `~` elsewhere in the path is an ordinary character.
+3. A path not starting with `/` is appended to `cwd` with a `/` between.
+4. The path is split at `/`; empty parts and `.` are dropped; `..` drops the previous part (at the top it
+   does nothing, so `/..` is `/`). This is done on the text, before any link is followed, the same as
+   `read-and-search` and Python's `os.path.normpath` (except that a leading `//` is not kept).
+5. For i from the number of parts down to 1: `head` = `/` + the first i parts. If `realpath(head)`
+   succeeds (strict: Python `os.path.realpath(head, strict=True)`, Node `fs.realpathSync`, Rust
+   `fs::canonicalize`), the result is that real path followed by the remaining parts, each after a `/`,
+   and "missing" is true when there were remaining parts. If it fails and `head` itself exists as
+   a directory entry (`lstat` succeeds), the path is refused with `unresolved` naming `head`: a broken
+   link, a link loop, or a folder that cannot be read. If it fails and `head` does not exist (or a
+   part of it is a file used as a folder), try the next shorter head.
+6. With no part existing (or no parts), the result is `/` + the parts, missing when there are any.
+7. Trailing slashes in a resolved real path are removed; the result for the root of the disk is `/`.
+
+Containment: path P is inside folder F when P == F or P starts with F (trailing `/` removed) + `/`.
+So `/a/app2` is not inside `/a/app`, and everything is inside `/`. A folder "holds" P when P is inside it.
+
+`start_dirs(root, home, allow_broad)`:
+1. `root` not a string starting with `/` -> `root`. `home` not a string, or non-empty and not starting with
+   `/` -> `home`.
+2. `home` is resolved (rules above; it need not exist).
+3. `root` is resolved as a folder (see FOLDER below), with the broad check unless `allow_broad`.
+4. Returns `{"dirs": [root], "cwd": root, "home": home}`.
+
+FOLDER (used by start, add and cd): resolve; any missing part -> `not_found`; not a directory (after
+following links) -> `not_dir`; then, unless broad folders are allowed, the real path being `/` or
+holding `home` (home set) -> `broad`. `change_dir` always allows broad folders here, because it can only
+move inside the list anyway.
+
+`add_dir(state, path, allow_broad, max_dirs)`:
+1. State checked (`state`), then `max_dirs < 1` -> `max_dirs`.
+2. FOLDER.
+3. If a folder in `dirs` (first match in order) holds the new folder: unchanged state, note
+   `<real> is already a working folder, so nothing changed.` when equal, else
+   `<real> is already inside the working folder <holder>, so nothing changed.`
+4. Otherwise the added folders (not the root) inside the new folder are dropped. If the remaining count is
+   `>= max_dirs` -> `too_many` (with that count). Else the new folder is appended. Note
+   `Added <real>.`, plus ` It holds <a>, <b>, so they were taken off the list.` when any were dropped.
+5. A new folder that holds the root is added after it; the root stays at `dirs[0]`.
+
+`remove_dir(state, path)`:
+1. State checked. The path is resolved (it need not exist, so a folder deleted from disk can still be
+   removed by its old path, unless a parent link changed).
+2. Equal to `dirs[0]` -> `remove_root`. Not equal to one of `dirs[1:]` -> `not_added`, whose second part is
+   `The added folders are <a>, <b>.` or `No folders were added.` Only exact matches count: a folder
+   inside an added one is not removed.
+3. The folder is taken out. If no remaining folder holds `cwd`, `cwd` becomes the root and the note says
+   so: `Removed <real>. The current folder was inside it, so it is now the project root <root>.`
+   Else `Removed <real>.`
+
+`change_dir(state, path)`:
+1. State checked; FOLDER (no broad check); not held by any folder -> `outside`.
+2. Returns the state with `cwd` = the real path; note `The current folder is now <real>.`
+
+`check_path(state, path)`:
+1. State checked (the only error it raises).
+2. Resolve. A refusal from resolving (`empty`, `text`, `no_home`, `tilde_user`, `unresolved`) is returned
+   as `{"allowed": false, "path": "", "folder": "", "reason": <that error text>}`.
+3. The first folder in `dirs` that holds the real path -> `{"allowed": true, "path": real, "folder": it,
+   "reason": ""}`. The path need not exist.
+4. Otherwise `{"allowed": false, "path": real, "folder": "", "reason": <outside text>}`.
+
+`describe_dirs(state)` prompt, exactly:
+`You may read and change files only inside these working folders, <list>. Relative paths start from the
+current folder, <cwd>. A path outside these folders is refused, so if the task needs one, ask the user to
+add it.` where `<list>` is `<root> (the project root)`, then `, <d>` for each middle folder, then
+` and <last>` when there are two or more.
+
+Model text quoted in messages is a JSON string (non-ASCII kept), cut to 200 code points plus `...`.
+Resolved real paths are written as they are.
+
+## Errors
+
+All start with `working_dirs: `. `<p>` is the quoted path text, `<real>` a resolved path.
+
+- `root`: `the project root must be an absolute path.`
+- `home`: `home must be an absolute path, or empty when there is none.`
+- `state`: `state must be the object that start_dirs returned.` (not an object; `dirs` missing, empty or
+  holding a non-string or a relative path; `cwd` not an absolute path; `home` not a string)
+- `max_dirs`: `max_dirs must be 1 or more.`
+- `empty`: `the path is empty.`
+- `text`: `the path has a NUL character or is longer than 4096 characters.`
+- `no_home`: `<p> starts with ~, but no home folder was given.`
+- `tilde_user`: `<p> starts with ~ but not ~/, and only your own home folder can be written as ~.`
+- `unresolved`: `<p> cannot be resolved, because <head> is a broken link, a link loop or a folder that cannot be read.`
+- `not_found`: `<p> does not exist.`
+- `not_dir`: `<p> is a file, not a folder.`
+- `broad`: `<real> is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway.`
+- `too_many`: `there are already <n> working folders, the most allowed. Remove one first.`
+- `remove_root`: `<p> is the project root, which cannot be removed.`
+- `not_added`: `<p> is not an added working folder. The added folders are <list>.` or `... No folders were added.`
+- `outside`: `<p> is outside the working folders, because it resolves to <real>. The working folders are <dirs joined with ", ">.`
+  (an error from `change_dir`; the `reason` of a refused `check_path`)
+
+Python raises `WorkingDirsError`, TypeScript throws `Error`, Rust returns `Err(String)`.
+
+## Integration
+
+- At start-up: `state = start_dirs(os.path.realpath(launch_folder), home=os.path.expanduser("~"))`.
+  Then apply saved extra folders (Claude Code's `additionalDirectories` idea) with `add_dir` each,
+  showing a failing one to the user rather than stopping.
+- Slash commands: `/add-dir <path>` -> `add_dir`, `/remove-dir <path>` -> `remove_dir`, `/cd <path>` ->
+  `change_dir`, `/dirs` -> `describe_dirs`. Show `note` or the error text to the user. These come from
+  the user, never from the model: do not give the model a tool that calls `add_dir`.
+- Before every file tool (read, write, edit, list, search) call `check_path` on each path argument.
+  If refused, send `reason` back as the tool result. If allowed, ==pass `verdict["path"]` to the tool,
+  not the model's text==. The two differ when the text has `link/..` (the text rule removes it; the
+  operating system would follow the link first) and when the cwd of the tool runner differs from
+  `state.cwd`.
+- For `read-and-search` (05-tools), which takes one `root`: either call it with
+  `root=verdict["folder"]` and the path made relative to that folder, or keep its root at `dirs[0]`
+  and route paths in other folders through `check_path` first.
+- `sandbox` (06-safety): `policy = {"writable": describe_dirs(state)["writable"] + [real tmp], ...}`.
+  Entries are real paths, which that function requires on macOS (`/private/var/...`, not `/var/...`).
+  The default cap of 8 stays well under its 32. A folder added with `allow_broad` as `/` is refused by
+  `sandbox`.
+- `permission-rules` (06-safety): pass `root=describe_dirs(state)["root"]`. Paths in added folders are
+  outside that root, so a bare allow rule turns into ask for them; write rules for the added folders
+  (`read_file(/abs/shared-lib/**)`) or decide "inside a working folder" with `check_path` first.
+- Put `describe_dirs(state)["prompt"]` in the system prompt, and update it after each change (it is
+  small, but it changes the prompt prefix, so a prompt cache is rebuilt).
+- Shell commands are not checked by this function. A command can `cd /` and write anywhere; use
+  `sandbox` with the writable list for that.
+- Time of check to time of use: a link can be changed between `check_path` and the tool's open. Use
+  the returned real path, and for strong guarantees rely on the sandbox.
+- Case-insensitive file systems (macOS default): containment compares text, so `/Users/Me/App` and
+  `/Users/me/app` differ. Checked on macOS 27 (APFS, December 2026): Python's `os.path.realpath` and
+  Node's `fs.realpathSync` keep the case as written, while Rust's `fs::canonicalize` (the C library's
+  `realpath`) returns the case stored on disk. A mismatch only causes a false refusal, never a false
+  allow. Pass the root, and tell the model the folders, as the system spells them.
+
+## Design rationale
+
+**One list, root first.** Claude Code documents a primary working directory plus additional ones; Cline
+documents the first folder of a multi-root workspace as primary. Other functions in this project take a
+single root (`permission-rules`, `read-and-search`), so the root keeps its own slot and cannot be removed;
+`change_dir` moves only the current folder, not the root. Claude Code's `/cd` moves the primary folder
+itself and reloads that folder's settings; that is a session-level operation outside this function.
+
+**`..` on the text, links on the longest existing prefix.** `read-and-search` removes `..` before
+following links and resolves links only when the whole path exists. That leaves a hole for writes:
+`link/new.txt`, where `link` points outside, does not exist, so it was compared as written. Here the
+longest existing prefix is resolved, so the new file is placed where the operating system would put it.
+A broken link at any level is refused, because writing to it creates its target, which could be
+anywhere.
+
+**Refuse, do not error, in `check_path`.** The caller does one thing with every refusal: send the reason
+to the model. Errors are kept for programming mistakes (a broken state).
+
+**Broad folders.** `/` and any folder that holds the home folder are refused unless `allow_broad`.
+Adding the home folder gives the agent `~/.ssh`, `~/.aws` and every other project. Claude Code
+documents asking the user to trust a newly added folder, and Gemini CLI caps the list at five; here a
+flag and a cap are the whole of it.
+
+**Duplicates and nesting.** A folder already covered changes nothing (the note says which folder
+covers it). A new parent replaces the added folders inside it. This keeps the prompt list and the
+sandbox argument list minimal, and makes `remove_dir` unambiguous. The root is never dropped, even
+when a new parent holds it.
+
+**Cap of 8.** Gemini CLI documents at most 5 include directories. A small model reads the list in every
+prompt; eight is generous for real work and keeps the paragraph short.
+
+**No trust prompt, no config loading.** Claude Code documents that added folders grant file access but
+load little configuration, and that it asks to trust a new folder. Loading instructions or settings
+from a folder is a separate decision; this function only does access.
+
+## Local-model notes
+
+- Invented absolute paths (`/home/user/project/...`, `/workspace/...`) can come from small models that
+  have not been told where they are. The refusal names the real folders; the prompt paragraph names them
+  up front.
+- `../sibling/file` attempts are refused with "outside", not "does not exist", so the model asks the
+  user instead of searching.
+- `~/...` is expanded when the caller gives `home`.
+- Trailing slashes, `./` and doubled slashes are tolerated (`./src//main.py/` is `src/main.py`).
+- Very long or NUL-containing text is refused before touching the file system.
+- No live cases: the function makes no model call, and its answers are fixed by the folder tree.
+
+## Files
+
+- `working_dirs.py`, `working_dirs.ts`, `working_dirs.rs`: the function, the same in three languages.
+- `test/scenarios.json`: 15 scripted cases, each a list of steps over a temporary tree with links
+  (`proj/out` -> `../secret`, `proj/key.txt` -> `../secret/key.txt`, `proj/inlink` -> `src`,
+  `proj/dangling` -> `../nothing`, `libl` -> `shared/lib`, `loop` -> `loop`).
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: run the steps (`start`, `add`, `remove`, `cd`,
+  `check`, `describe`), carrying the state from one to the next and recording each result or error.
+- `VERIFIED`: written by `tools/run_tests.py`.

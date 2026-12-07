@@ -1,0 +1,958 @@
+{
+  "function": "suggest_rules",
+  "scenarios": [
+    {
+      "name": "groups approved calls by tool and prefix, counts calls and sessions, and suggests those above both thresholds, most first",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- --watch\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status -s\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/util/io.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s3.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "a1",
+              "a2",
+              "a3",
+              "a4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "b1",
+              "b2",
+              "b3",
+              "b4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s3.jsonl",
+            "approved": [
+              "c1",
+              "c2",
+              "c3"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm test*)",
+              "count": 4,
+              "sessions": 3,
+              "example": "npm test"
+            },
+            {
+              "rule": "shell(git status*)",
+              "count": 3,
+              "sessions": 3,
+              "example": "git status"
+            },
+            {
+              "rule": "read_file(src/**)",
+              "count": 3,
+              "sessions": 3,
+              "example": "src/app.py"
+            }
+          ],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "takes the program and a subcommand-like second word, a third after run, and never a path or option",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run lint -- --fix\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo run --release\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"docker compose up -d\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"pytest tests/unit -q\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls src\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run test -- -u\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run lint\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo run\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"docker compose up\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"pytest -x\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls src/lib\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "u1",
+              "u2",
+              "u3",
+              "u4",
+              "u5",
+              "u6"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "v1",
+              "v2",
+              "v3",
+              "v4",
+              "v5",
+              "v6"
+            ]
+          }
+        ],
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm run test*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "npm run test"
+            },
+            {
+              "rule": "shell(npm run lint*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "npm run lint -- --fix"
+            },
+            {
+              "rule": "shell(cargo run*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "cargo run --release"
+            },
+            {
+              "rule": "shell(docker compose*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "docker compose up -d"
+            },
+            {
+              "rule": "shell(pytest*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "pytest tests/unit -q"
+            }
+          ],
+          "withheld": [],
+          "notes": []
+        }
+      },
+      "expect_files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run lint -- --fix\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo run --release\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"docker compose up -d\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"pytest tests/unit -q\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"u6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls src\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"u6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run test -- -u\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run lint\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo run\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"docker compose up\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"pytest -x\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"v6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls src/lib\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"v6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "counts only the calls the user approved by hand, not every call in the session",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- --watch\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status -s\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/util/io.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s3.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "a1"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "b1",
+              "b4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s3.jsonl",
+            "approved": []
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm test*)",
+              "count": 3,
+              "sessions": 2,
+              "example": "npm test"
+            }
+          ],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "skips calls an existing allow rule already covers, and withholds a group an existing deny rule blocks",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"d1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- -x\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"d2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"d3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"d4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"e1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"e1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"e2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- -y\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"e2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"e3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"e3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"e4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"e4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s3.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"f1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm run build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"f1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"f2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"f2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"f3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- -z\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"f3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "d1",
+              "d2",
+              "d3",
+              "d4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "e1",
+              "e2",
+              "e3",
+              "e4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s3.jsonl",
+            "approved": [
+              "f1",
+              "f2",
+              "f3"
+            ]
+          }
+        ],
+        "rules": {
+          "allow": [
+            "shell(git status*)",
+            "shell(npm test)"
+          ],
+          "deny": [
+            "shell(npm run build*)"
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm test*)",
+              "count": 3,
+              "sessions": 3,
+              "example": "npm test -- -x"
+            }
+          ],
+          "withheld": [
+            {
+              "subject": "shell(npm run build*)",
+              "count": 3,
+              "sessions": 3,
+              "example": "npm run build",
+              "reason": "Your current rules deny \"npm run build\", so a rule for this group is not suggested."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "never suggests a rule that would also allow a command on the never-suggest list, and says which",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"rm -rf build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git push origin main\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git -C app status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"python3 -m pytest\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"uv run python tool.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"sudo apt update\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"g7\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"time rm x\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"g7\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"rm -rf dist\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git push\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git -C lib status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"python3 -m pytest -q\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"uv run python other.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h6\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"sudo apt install jq\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"h7\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"time rm y\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"h7\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "g1",
+              "g2",
+              "g3",
+              "g4",
+              "g5",
+              "g6",
+              "g7"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6",
+              "h7"
+            ]
+          }
+        ],
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [],
+          "withheld": [
+            {
+              "subject": "shell(rm*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "rm -rf build",
+              "reason": "A rule for this would also allow \"rm\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(git push*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "git push origin main",
+              "reason": "A rule for this would also allow \"git push\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(git*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "git -C app status",
+              "reason": "A rule for this would also allow \"git push\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(python3*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "python3 -m pytest",
+              "reason": "A rule for this would also allow \"python3\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(uv run python*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "uv run python tool.py",
+              "reason": "A rule for this would also allow \"python\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(sudo apt*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "sudo apt update",
+              "reason": "A rule for this would also allow \"sudo\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            },
+            {
+              "subject": "shell(time rm*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "time rm x",
+              "reason": "A rule for this would also allow \"rm\", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "withholds commands that chain, pipe, redirect or use variables, grouped by their first word",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"i1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test 2>&1 | tail -5\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"i1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"i2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cd app && npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"i2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"i3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"echo $HOME\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"i3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"i4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls > out.txt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"i4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"j1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test 2>&1 | tail -20\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"j1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"j2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cd lib; make\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"j2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"j3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"echo $PATH\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"j3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"j4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls < in.txt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"j4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "i1",
+              "i2",
+              "i3",
+              "i4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "j1",
+              "j2",
+              "j3",
+              "j4"
+            ]
+          }
+        ],
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [],
+          "withheld": [
+            {
+              "subject": "shell(npm ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "npm test 2>&1 | tail -5",
+              "reason": "The command chains, pipes, redirects or uses variables, so a prefix rule cannot describe it safely."
+            },
+            {
+              "subject": "shell(cd ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "cd app && npm test",
+              "reason": "The command chains, pipes, redirects or uses variables, so a prefix rule cannot describe it safely."
+            },
+            {
+              "subject": "shell(echo ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "echo $HOME",
+              "reason": "The command chains, pipes, redirects or uses variables, so a prefix rule cannot describe it safely."
+            },
+            {
+              "subject": "shell(ls ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "ls > out.txt",
+              "reason": "The command chains, pipes, redirects or uses variables, so a prefix rule cannot describe it safely."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "never suggests a bare tool name, nor a pattern from a program given as a path or after an assignment",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"k1\",\"type\":\"function\",\"function\":{\"name\":\"web_fetch\",\"arguments\":\"{\\\"url\\\":\\\"https://example.com/a\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"k1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"k2\",\"type\":\"function\",\"function\":{\"name\":\"todo_list\",\"arguments\":\"\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"k2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"k3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"/usr/bin/make all\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"k3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"k4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"TOKEN=xyz789 npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"k4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"k5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"./gradlew build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"k5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"l1\",\"type\":\"function\",\"function\":{\"name\":\"web_fetch\",\"arguments\":\"{\\\"url\\\":\\\"https://example.com/b\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"l1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"l2\",\"type\":\"function\",\"function\":{\"name\":\"todo_list\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"l2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"l3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"/usr/bin/make\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"l3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"l4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"TOKEN=abc123 npm test -x\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"l4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"l5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"./gradlew build --info\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"l5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "k1",
+              "k2",
+              "k3",
+              "k4",
+              "k5"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "l1",
+              "l2",
+              "l3",
+              "l4",
+              "l5"
+            ]
+          }
+        ],
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(./gradlew build*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "./gradlew build"
+            }
+          ],
+          "withheld": [
+            {
+              "subject": "web_fetch",
+              "count": 2,
+              "sessions": 2,
+              "example": "{\"url\":\"https://example.com/a\"}",
+              "reason": "This tool has no argument a rule can name, so the only rule would be its bare name, which allows every call."
+            },
+            {
+              "subject": "todo_list",
+              "count": 2,
+              "sessions": 2,
+              "example": "",
+              "reason": "This tool has no argument a rule can name, so the only rule would be its bare name, which allows every call."
+            },
+            {
+              "subject": "shell(/usr/bin/make ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "/usr/bin/make all",
+              "reason": "It starts with a path, an assignment or unusual characters, so no safe pattern can be made from it."
+            },
+            {
+              "subject": "shell(TOKEN= ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "TOKEN=xyz789 npm test",
+              "reason": "It starts with a path, an assignment or unusual characters, so no safe pattern can be made from it."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "suggests path rules by top folder inside the project, and withholds paths outside it, secrets and odd names",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"/work/proj/docs/guide.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"/etc/hosts\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"../other/x.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m4\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"config/app.toml\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m5\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"README.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m6\",\"type\":\"function\",\"function\":{\"name\":\"edit_file\",\"arguments\":\"{\\\"path\\\":\\\"src (old)/a.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m7\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"./keys/server.pem\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m7\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"m8\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\".\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"m8\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"docs/../docs/api.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"/etc/passwd\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"../other/y.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n4\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"config/.env.local\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n5\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"./README.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n6\",\"type\":\"function\",\"function\":{\"name\":\"edit_file\",\"arguments\":\"{\\\"path\\\":\\\"src (old)/b.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n6\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n7\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"keys/id.pem\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n7\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"n8\",\"type\":\"function\",\"function\":{\"name\":\"list_files\",\"arguments\":\"{\\\"path\\\":\\\"./\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"n8\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "n1",
+              "n2",
+              "n3",
+              "n4",
+              "n5",
+              "n6",
+              "n7",
+              "n8"
+            ]
+          }
+        ],
+        "root": "/work/proj",
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "read_file(docs/**)",
+              "count": 2,
+              "sessions": 2,
+              "example": "/work/proj/docs/guide.md"
+            },
+            {
+              "rule": "read_file(README.md)",
+              "count": 2,
+              "sessions": 2,
+              "example": "README.md"
+            }
+          ],
+          "withheld": [
+            {
+              "subject": "read_file(outside the project)",
+              "count": 4,
+              "sessions": 2,
+              "example": "/etc/hosts",
+              "reason": "The path is outside the project, and rules are only suggested for paths inside it."
+            },
+            {
+              "subject": "read_file(config/**)",
+              "count": 2,
+              "sessions": 2,
+              "example": "config/app.toml",
+              "reason": "A rule for this would also allow \"config/.env.local\", which looks like a secret, a key or git internals."
+            },
+            {
+              "subject": "edit_file(src (old) ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "src (old)/a.py",
+              "reason": "It starts with a path, an assignment or unusual characters, so no safe pattern can be made from it."
+            },
+            {
+              "subject": "read_file(keys/**)",
+              "count": 2,
+              "sessions": 2,
+              "example": "./keys/server.pem",
+              "reason": "A rule for this would also allow \"keys/server.pem\", which looks like a secret, a key or git internals."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "suggests nothing when every approval comes from one session, under the default thresholds",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build --release\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo fmt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "o1",
+              "o2",
+              "o3",
+              "o4"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "lowered thresholds of one call in one session list every group, in first-seen order among equals",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build --release\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"o4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"cargo fmt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"o4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "o1",
+              "o2",
+              "o3",
+              "o4"
+            ]
+          }
+        ],
+        "min_count": 1,
+        "min_sessions": 1
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(cargo build*)",
+              "count": 3,
+              "sessions": 1,
+              "example": "cargo build"
+            },
+            {
+              "rule": "shell(cargo fmt*)",
+              "count": 1,
+              "sessions": 1,
+              "example": "cargo fmt"
+            }
+          ],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "reads only the first max_sessions sessions and says so",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- --watch\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status -s\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/util/io.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s3.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "a1",
+              "a2",
+              "a3",
+              "a4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "b1",
+              "b2",
+              "b3",
+              "b4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s3.jsonl",
+            "approved": [
+              "c1"
+            ]
+          }
+        ],
+        "max_sessions": 2,
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm test*)",
+              "count": 3,
+              "sessions": 2,
+              "example": "npm test"
+            },
+            {
+              "rule": "shell(git status*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "git status"
+            },
+            {
+              "rule": "read_file(src/**)",
+              "count": 2,
+              "sessions": 2,
+              "example": "src/app.py"
+            }
+          ],
+          "withheld": [],
+          "notes": [
+            "Read only the first 2 of 3 sessions."
+          ]
+        }
+      }
+    },
+    {
+      "name": "reads only the first max_bytes of a large file, drops the cut line, and says so",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test -- --watch\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status -s\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/util/io.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"b4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"b4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "a1",
+              "a2",
+              "a3",
+              "a4"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "b1",
+              "b2",
+              "b3",
+              "b4"
+            ]
+          }
+        ],
+        "max_bytes": 588,
+        "min_count": 1
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(npm test*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "npm test"
+            },
+            {
+              "rule": "shell(git status*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "git status"
+            }
+          ],
+          "withheld": [],
+          "notes": [
+            "Read only the start of $WORKDIR/s1.jsonl, because it is larger than 588 bytes.",
+            "Read only the start of $WORKDIR/s2.jsonl, because it is larger than 588 bytes."
+          ]
+        }
+      }
+    },
+    {
+      "name": "skips broken lines, compaction records, unknown ids and unusable arguments, and counts a repeated id once",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"p1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"make test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"p1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"p2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\": \\\"make\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"p2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"p3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"cmd\\\":\\\"make test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"p3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"p4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"   \\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"p4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"p5\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"[1,2]\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"p5\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\nthis line is not JSON\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"z9\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"make test\\\"}\"}}]}]}\n{\"type\":\"message\",\"mess",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"q1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"make  test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"q1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"q2\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"command\\\":\\\"make\\\\ttest -j4\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"q2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "p1",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "z9",
+              "missing"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "q1",
+              "q2"
+            ]
+          }
+        ],
+        "min_count": 1
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(make test*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "make test"
+            }
+          ],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "handles non-ASCII commands and paths, and clips a long example to 120 characters",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"r1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"echo naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 \\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"r1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"r2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"docs/日本語.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"r2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"r3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"café build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"r3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n",
+        "s2.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"t1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"echo naïve\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"t1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"t2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"docs/naïve café.md\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"t2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"t3\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"café build\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"t3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": [
+              "r1",
+              "r2",
+              "r3"
+            ]
+          },
+          {
+            "path": "$WORKDIR/s2.jsonl",
+            "approved": [
+              "t1",
+              "t2",
+              "t3"
+            ]
+          }
+        ],
+        "min_count": 2
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [
+            {
+              "rule": "shell(echo*)",
+              "count": 2,
+              "sessions": 2,
+              "example": "echo naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 日本語 naïve café 😀 ..."
+            },
+            {
+              "rule": "read_file(docs/**)",
+              "count": 2,
+              "sessions": 2,
+              "example": "docs/日本語.md"
+            }
+          ],
+          "withheld": [
+            {
+              "subject": "shell(café ...)",
+              "count": 2,
+              "sessions": 2,
+              "example": "café build",
+              "reason": "It starts with a path, an assignment or unusual characters, so no safe pattern can be made from it."
+            }
+          ],
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "a missing session file is an error that names it",
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/gone.jsonl",
+            "approved": [
+              "x"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "suggest_rules: cannot read the session file $WORKDIR/gone.jsonl"
+      }
+    },
+    {
+      "name": "sessions that are not a list of path and approved ids are an error",
+      "files": {
+        "s1.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Work on the project.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a1\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"npm test\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a2\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"git status\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a2\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a3\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"src/app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a3\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"a4\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"a4\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"}}\n"
+      },
+      "input": {
+        "sessions": [
+          {
+            "path": "$WORKDIR/s1.jsonl",
+            "approved": "a1"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "suggest_rules: sessions must be a list of {\"path\": text, \"approved\": [call ids as text]}"
+      }
+    },
+    {
+      "name": "a zero threshold or cap is an error",
+      "input": {
+        "sessions": [],
+        "min_sessions": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "suggest_rules: min_count, min_sessions, max_sessions and max_bytes must all be at least 1"
+      }
+    },
+    {
+      "name": "a negative cap is an error",
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "input": {
+        "sessions": [],
+        "max_bytes": -5
+      },
+      "replies": [],
+      "expect": {
+        "error": "suggest_rules: min_count, min_sessions, max_sessions and max_bytes must all be at least 1"
+      }
+    },
+    {
+      "name": "no sessions give empty lists",
+      "input": {
+        "sessions": []
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "suggestions": [],
+          "withheld": [],
+          "notes": []
+        }
+      }
+    }
+  ]
+}

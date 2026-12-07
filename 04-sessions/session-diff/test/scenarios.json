@@ -1,0 +1,733 @@
+{
+  "function": "session_diff",
+  "scenarios": [
+    {
+      "name": "a one-line change in the middle of a file shows three unchanged lines either side",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "app.py": "$WORKDIR/.store/copies/1"
+        }
+      },
+      "files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n",
+        "app.py": "line 1\nline 2\nline 3\nline 4\nline five\nline 6\nline 7\nline 8\nline 9\nline 10\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "app.py",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/app.py\n+++ b/app.py\n@@ -2,7 +2,7 @@\n line 2\n line 3\n line 4\n-line 5\n+line five\n line 6\n line 7\n line 8\n"
+            }
+          ],
+          "added": 1,
+          "removed": 1,
+          "summary": "changed app.py +1 -1\n1 file changed, +1 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n",
+        "app.py": "line 1\nline 2\nline 3\nline 4\nline five\nline 6\nline 7\nline 8\nline 9\nline 10\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "added, changed and deleted files are listed sorted by path, with a total",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "src/b.py": "$WORKDIR/.store/copies/1",
+          "a_new.md": null,
+          "old.txt": "$WORKDIR/.store/copies/2"
+        }
+      },
+      "files": {
+        ".store/copies/1": "x = 1\ny = 2\n",
+        ".store/copies/2": "gone\nfor good\n",
+        "src/b.py": "x = 1\ny = 3\n",
+        "a_new.md": "# Notes\nfirst\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "a_new.md",
+              "status": "added",
+              "added": 2,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/a_new.md\n@@ -0,0 +1,2 @@\n+# Notes\n+first\n"
+            },
+            {
+              "path": "old.txt",
+              "status": "deleted",
+              "added": 0,
+              "removed": 2,
+              "note": "",
+              "diff": "--- a/old.txt\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-gone\n-for good\n"
+            },
+            {
+              "path": "src/b.py",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/src/b.py\n+++ b/src/b.py\n@@ -1,2 +1,2 @@\n x = 1\n-y = 2\n+y = 3\n"
+            }
+          ],
+          "added": 3,
+          "removed": 3,
+          "summary": "added a_new.md +2 -0\ndeleted old.txt +0 -2\nchanged src/b.py +1 -1\n3 files changed, +3 -3"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "x = 1\ny = 2\n",
+        ".store/copies/2": "gone\nfor good\n",
+        "a_new.md": "# Notes\nfirst\n",
+        "src/b.py": "x = 1\ny = 3\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "changes up to six lines apart share a hunk, changes further apart get their own",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "long.txt": "$WORKDIR/.store/copies/1"
+        }
+      },
+      "files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n",
+        "long.txt": "line 1\nline 2\nline three\nline 4\nline 5\nline 6\nline 7\nline 8\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nnew line\nline 26\nline 27\nline 28\nline 29\nline 30\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "long.txt",
+              "status": "changed",
+              "added": 2,
+              "removed": 2,
+              "note": "",
+              "diff": "--- a/long.txt\n+++ b/long.txt\n@@ -1,12 +1,11 @@\n line 1\n line 2\n-line 3\n+line three\n line 4\n line 5\n line 6\n line 7\n line 8\n-line 9\n line 10\n line 11\n line 12\n@@ -23,6 +22,7 @@\n line 23\n line 24\n line 25\n+new line\n line 26\n line 27\n line 28\n"
+            }
+          ],
+          "added": 2,
+          "removed": 2,
+          "summary": "changed long.txt +2 -2\n1 file changed, +2 -2"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n",
+        "long.txt": "line 1\nline 2\nline three\nline 4\nline 5\nline 6\nline 7\nline 8\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nnew line\nline 26\nline 27\nline 28\nline 29\nline 30\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a replaced block lists the removed lines before the added ones",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "r.txt": "$WORKDIR/.store/copies/1"
+        }
+      },
+      "files": {
+        ".store/copies/1": "keep\nold one\nold two\nkeep too\n",
+        "r.txt": "keep\nnew one\nnew two\nnew three\nkeep too\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "r.txt",
+              "status": "changed",
+              "added": 3,
+              "removed": 2,
+              "note": "",
+              "diff": "--- a/r.txt\n+++ b/r.txt\n@@ -1,4 +1,5 @@\n keep\n-old one\n-old two\n+new one\n+new two\n+new three\n keep too\n"
+            }
+          ],
+          "added": 3,
+          "removed": 2,
+          "summary": "changed r.txt +3 -2\n1 file changed, +3 -2"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "keep\nold one\nold two\nkeep too\n",
+        "r.txt": "keep\nnew one\nnew two\nnew three\nkeep too\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing final newline is marked on the line that lacks it",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "grew.txt": "$WORKDIR/.store/copies/1",
+          "lost.txt": "$WORKDIR/.store/copies/2"
+        }
+      },
+      "files": {
+        ".store/copies/1": "a\nb",
+        "grew.txt": "a\nb\nc\n",
+        ".store/copies/2": "x\n",
+        "lost.txt": "x"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "grew.txt",
+              "status": "changed",
+              "added": 2,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/grew.txt\n+++ b/grew.txt\n@@ -1,2 +1,3 @@\n a\n-b\n\\ No newline at end of file\n+b\n+c\n"
+            },
+            {
+              "path": "lost.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/lost.txt\n+++ b/lost.txt\n@@ -1 +1 @@\n-x\n+x\n\\ No newline at end of file\n"
+            }
+          ],
+          "added": 3,
+          "removed": 2,
+          "summary": "changed grew.txt +2 -1\nchanged lost.txt +1 -1\n2 files changed, +3 -2"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "a\nb",
+        ".store/copies/2": "x\n",
+        "grew.txt": "a\nb\nc\n",
+        "lost.txt": "x"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "CRLF lines keep their carriage return, and a change of line endings alone is reported without a diff",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "crlf.txt": "$WORKDIR/.store/copies/1",
+          "endings.txt": "$WORKDIR/.store/copies/2"
+        }
+      },
+      "files": {
+        ".store/copies/1": "one\r\ntwo\r\nthree\r\n",
+        "crlf.txt": "one\r\n2\r\nthree\r\n",
+        ".store/copies/2": "a\r\nb\r\n",
+        "endings.txt": "a\nb\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "crlf.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/crlf.txt\n+++ b/crlf.txt\n@@ -1,3 +1,3 @@\n one\r\n-two\r\n+2\r\n three\r\n"
+            },
+            {
+              "path": "endings.txt",
+              "status": "changed",
+              "added": 0,
+              "removed": 0,
+              "note": "only line endings changed",
+              "diff": ""
+            }
+          ],
+          "added": 1,
+          "removed": 1,
+          "summary": "changed crlf.txt +1 -1\nchanged endings.txt (only line endings changed)\n2 files changed, +1 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "one\r\ntwo\r\nthree\r\n",
+        ".store/copies/2": "a\r\nb\r\n",
+        "crlf.txt": "one\r\n2\r\nthree\r\n",
+        "endings.txt": "a\nb\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "binary and non-UTF-8 content is reported, not diffed",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "logo.png": "$WORKDIR/.store/copies/1",
+          "latin1.txt": "$WORKDIR/.store/copies/2",
+          "new.bin": null
+        },
+        "bytes": {
+          ".store/copies/1": [
+            137,
+            80,
+            78,
+            71,
+            0,
+            1
+          ],
+          "logo.png": [
+            137,
+            80,
+            78,
+            71,
+            0,
+            2
+          ],
+          "latin1.txt": [
+            99,
+            97,
+            102,
+            233,
+            10
+          ],
+          "new.bin": [
+            0,
+            0,
+            7
+          ]
+        }
+      },
+      "files": {
+        ".store/copies/2": "cafe\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "latin1.txt",
+              "status": "changed",
+              "added": 0,
+              "removed": 0,
+              "note": "binary or not UTF-8, not diffed",
+              "diff": ""
+            },
+            {
+              "path": "logo.png",
+              "status": "changed",
+              "added": 0,
+              "removed": 0,
+              "note": "binary or not UTF-8, not diffed",
+              "diff": ""
+            },
+            {
+              "path": "new.bin",
+              "status": "added",
+              "added": 0,
+              "removed": 0,
+              "note": "binary or not UTF-8, not diffed",
+              "diff": ""
+            }
+          ],
+          "added": 0,
+          "removed": 0,
+          "summary": "changed latin1.txt (binary or not UTF-8, not diffed)\nchanged logo.png (binary or not UTF-8, not diffed)\nadded new.bin (binary or not UTF-8, not diffed)\n3 files changed, +0 -0"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "�PNG\u0000\u0001",
+        ".store/copies/2": "cafe\n",
+        "latin1.txt": "caf�\n",
+        "logo.png": "�PNG\u0000\u0002",
+        "new.bin": "\u0000\u0000\u0007"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file over max_bytes is reported as too large, without a diff",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "big.txt": "$WORKDIR/.store/copies/1",
+          "small.txt": "$WORKDIR/.store/copies/2"
+        },
+        "max_bytes": 30
+      },
+      "files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\n",
+        "big.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\n",
+        ".store/copies/2": "a\n",
+        "small.txt": "b\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "big.txt",
+              "status": "changed",
+              "added": 0,
+              "removed": 0,
+              "note": "too large to diff, over 30 bytes",
+              "diff": ""
+            },
+            {
+              "path": "small.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/small.txt\n+++ b/small.txt\n@@ -1 +1 @@\n-a\n+b\n"
+            }
+          ],
+          "added": 1,
+          "removed": 1,
+          "summary": "changed big.txt (too large to diff, over 30 bytes)\nchanged small.txt +1 -1\n2 files changed, +1 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "line 1\nline 2\nline 3\nline 4\nline 5\n",
+        ".store/copies/2": "a\n",
+        "big.txt": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\n",
+        "small.txt": "b\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an edit beyond max_changes is too large, while a smaller edit and a new file of any length are diffed",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "many.txt": "$WORKDIR/.store/copies/1",
+          "few.txt": "$WORKDIR/.store/copies/2",
+          "added.txt": null
+        },
+        "max_changes": 3
+      },
+      "files": {
+        ".store/copies/1": "a\nb\nc\nd\n",
+        "many.txt": "A\nB\nC\nD\n",
+        ".store/copies/2": "a\nb\n",
+        "few.txt": "a\nB\n",
+        "added.txt": "line 1\nline 2\nline 3\nline 4\nline 5\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "added.txt",
+              "status": "added",
+              "added": 5,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/added.txt\n@@ -0,0 +1,5 @@\n+line 1\n+line 2\n+line 3\n+line 4\n+line 5\n"
+            },
+            {
+              "path": "few.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/few.txt\n+++ b/few.txt\n@@ -1,2 +1,2 @@\n a\n-b\n+B\n"
+            },
+            {
+              "path": "many.txt",
+              "status": "changed",
+              "added": 0,
+              "removed": 0,
+              "note": "too large to diff, over 3 lines changed",
+              "diff": ""
+            }
+          ],
+          "added": 6,
+          "removed": 1,
+          "summary": "added added.txt +5 -0\nchanged few.txt +1 -1\nchanged many.txt (too large to diff, over 3 lines changed)\n3 files changed, +6 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "a\nb\nc\nd\n",
+        ".store/copies/2": "a\nb\n",
+        "added.txt": "line 1\nline 2\nline 3\nline 4\nline 5\n",
+        "few.txt": "a\nB\n",
+        "many.txt": "A\nB\nC\nD\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "files changed back, created then deleted, or not changed are left out",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "reverted.txt": "$WORKDIR/.store/copies/1",
+          "temp.txt": null,
+          "real.txt": "$WORKDIR/.store/copies/2"
+        }
+      },
+      "files": {
+        ".store/copies/1": "same\n",
+        "reverted.txt": "same\n",
+        ".store/copies/2": "old\n",
+        "real.txt": "new\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "real.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/real.txt\n+++ b/real.txt\n@@ -1 +1 @@\n-old\n+new\n"
+            }
+          ],
+          "added": 1,
+          "removed": 1,
+          "summary": "changed real.txt +1 -1\n1 file changed, +1 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "same\n",
+        ".store/copies/2": "old\n",
+        "real.txt": "new\n",
+        "reverted.txt": "same\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path that is now a folder counts as deleted",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "build": "$WORKDIR/.store/copies/1"
+        }
+      },
+      "files": {
+        ".store/copies/1": "was a file\n",
+        "build/out.txt": "now a folder\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "build",
+              "status": "deleted",
+              "added": 0,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/build\n+++ /dev/null\n@@ -1 +0,0 @@\n-was a file\n"
+            }
+          ],
+          "added": 0,
+          "removed": 1,
+          "summary": "deleted build +0 -1\n1 file changed, +0 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "was a file\n",
+        "build/out.txt": "now a folder\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an added empty file has no hunks, an emptied file loses every line, a filled one gains them",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "new.txt": null,
+          "emptied.txt": "$WORKDIR/.store/copies/1",
+          "filled.txt": "$WORKDIR/.store/copies/2"
+        }
+      },
+      "files": {
+        ".store/copies/1": "a\nb\n",
+        "emptied.txt": "",
+        ".store/copies/2": "",
+        "filled.txt": "x\n",
+        "new.txt": ""
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "emptied.txt",
+              "status": "changed",
+              "added": 0,
+              "removed": 2,
+              "note": "",
+              "diff": "--- a/emptied.txt\n+++ b/emptied.txt\n@@ -1,2 +0,0 @@\n-a\n-b\n"
+            },
+            {
+              "path": "filled.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 0,
+              "note": "",
+              "diff": "--- a/filled.txt\n+++ b/filled.txt\n@@ -0,0 +1 @@\n+x\n"
+            },
+            {
+              "path": "new.txt",
+              "status": "added",
+              "added": 0,
+              "removed": 0,
+              "note": "",
+              "diff": ""
+            }
+          ],
+          "added": 1,
+          "removed": 2,
+          "summary": "changed emptied.txt +0 -2\nchanged filled.txt +1 -0\nadded new.txt +0 -0\n3 files changed, +1 -2"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "a\nb\n",
+        ".store/copies/2": "",
+        "emptied.txt": "",
+        "filled.txt": "x\n",
+        "new.txt": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "no saved paths means no changes",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {}
+      },
+      "files": {},
+      "expect": {
+        "result": {
+          "files": [],
+          "added": 0,
+          "removed": 0,
+          "summary": "no files changed"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII paths sort by code point and non-ASCII text is diffed as text",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "é.txt": "$WORKDIR/.store/copies/1",
+          "ｆ.txt": null,
+          "😀.txt": null,
+          "Z.txt": null,
+          "a.txt": null
+        }
+      },
+      "files": {
+        ".store/copies/1": "naïve café\n",
+        "é.txt": "naïve café 😀 日本語\n",
+        "ｆ.txt": "f\n",
+        "😀.txt": "smile\n",
+        "Z.txt": "z\n",
+        "a.txt": "a\n"
+      },
+      "expect": {
+        "result": {
+          "files": [
+            {
+              "path": "Z.txt",
+              "status": "added",
+              "added": 1,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/Z.txt\n@@ -0,0 +1 @@\n+z\n"
+            },
+            {
+              "path": "a.txt",
+              "status": "added",
+              "added": 1,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1 @@\n+a\n"
+            },
+            {
+              "path": "é.txt",
+              "status": "changed",
+              "added": 1,
+              "removed": 1,
+              "note": "",
+              "diff": "--- a/é.txt\n+++ b/é.txt\n@@ -1 +1 @@\n-naïve café\n+naïve café 😀 日本語\n"
+            },
+            {
+              "path": "ｆ.txt",
+              "status": "added",
+              "added": 1,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/ｆ.txt\n@@ -0,0 +1 @@\n+f\n"
+            },
+            {
+              "path": "😀.txt",
+              "status": "added",
+              "added": 1,
+              "removed": 0,
+              "note": "",
+              "diff": "--- /dev/null\n+++ b/😀.txt\n@@ -0,0 +1 @@\n+smile\n"
+            }
+          ],
+          "added": 5,
+          "removed": 1,
+          "summary": "added Z.txt +1 -0\nadded a.txt +1 -0\nchanged é.txt +1 -1\nadded ｆ.txt +1 -0\nadded 😀.txt +1 -0\n5 files changed, +5 -1"
+        }
+      },
+      "expect_files": {
+        ".store/copies/1": "naïve café\n",
+        "Z.txt": "z\n",
+        "a.txt": "a\n",
+        "é.txt": "naïve café 😀 日本語\n",
+        "ｆ.txt": "f\n",
+        "😀.txt": "smile\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a saved copy that no longer exists is an error",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {
+          "a.txt": "$WORKDIR/.store/copies/9"
+        }
+      },
+      "files": {
+        "a.txt": "x\n"
+      },
+      "expect": {
+        "error": "session_diff: saved copy not found: $WORKDIR/.store/copies/9"
+      },
+      "expect_files": {
+        "a.txt": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a max_bytes of 0 is refused",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {},
+        "max_bytes": 0
+      },
+      "files": {},
+      "expect": {
+        "error": "session_diff: max_bytes must be at least 1"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a max_changes of 0 is refused",
+      "input": {
+        "root": "$WORKDIR",
+        "saved": {},
+        "max_changes": 0
+      },
+      "files": {},
+      "expect": {
+        "error": "session_diff: max_changes must be at least 1"
+      },
+      "expect_requests": []
+    }
+  ]
+}

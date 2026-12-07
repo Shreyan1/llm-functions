@@ -1,0 +1,239 @@
+# effort
+
+> Turn one effort level (off, fast, low, medium, high) into the extra request fields that control
+> thinking and the output limit on OpenAI, llama.cpp, vLLM, Ollama or LM Studio, and check the reply
+> for the ways a thinking model leaves no answer. Independent reference code, not the source of any
+> product. Known as `/effort` in Claude Code and `model_reasoning_effort` in Codex CLI; this file does
+> not describe how either is built.
+
+## Signatures
+
+    Python      effort(level, server, max_output, answer_tokens=1024, thinking_mode="optional") -> dict
+                check_reply(reply) -> None
+                raises EffortError
+    TypeScript  effort(level, server, maxOutput, {answerTokens = 1024, thinkingMode = "optional"} = {}) -> Settings
+                checkReply(reply) -> void
+                throws Error. Settings = {fields, thinking, thinking_budget, clamped} (exported type)
+    Rust        effort(level: &str, server: &str, max_output: u64, answer_tokens: u64, thinking_mode: &str)
+                    -> Result<Value, String>
+                check_reply(reply: &Value) -> Result<(), String>
+                Rust has no defaults: pass 1024 and "optional" for the Python defaults.
+
+No network code. Standard library only (Rust: serde_json).
+
+## Inputs and outputs
+
+- `level`: one of `off`, `fast`, `low`, `medium`, `high`. Exact, lower case.
+- `server`: one of `openai`, `llama.cpp`, `vllm`, `ollama`, `lmstudio`. Names the kind of server the
+  request goes to, not the model.
+- `max_output`: the whole output limit for the request, thinking plus answer, in tokens. Whole
+  number, at least 1. Sent as the output limit field unchanged.
+- `answer_tokens`: tokens kept free for the answer after the thinking. Whole number, at least 1,
+  at most `max_output`. Default 1024.
+- `thinking_mode`: what the model can do.
+  - `none`: the model has no thinking mode (a plain instruct model).
+  - `optional`: thinking can be switched on and off (Qwen3 and Qwen3.5 hybrids, gpt-5.1-style OpenAI
+    models that accept `reasoning_effort: "none"`). Default.
+  - `always`: the model always thinks (DeepSeek-R1 distills, OpenAI o-series, gpt-oss).
+- Result (a new object every call):
+
+      {
+        "fields": {...},            the keys to merge into the chat request body
+        "thinking": bool,           whether the request asks the model to think
+        "thinking_budget": int,     thinking tokens allowed (0 when not thinking); enforced only on
+                                    llama.cpp and vLLM
+        "clamped": bool             true when the level's budget was cut to the room left
+      }
+
+- `check_reply(reply)` takes the client's reply shape
+  `{"message": {"content", "tool_calls"?}, "finish_reason", "reasoning"}` (as returned by
+  `00-start-here/client` `llm(...)` or `normalise(...)`). It returns nothing and raises on failure.
+
+## Behaviour
+
+`effort`, in order:
+
+1. `level` not in the list: error. Then `server`, then `thinking_mode`, then `max_output` (not a
+   whole number or below 1), then `answer_tokens` (same), then `answer_tokens > max_output`.
+2. `level = "off"` and `thinking_mode = "always"`: error.
+3. `thinking` is true when `thinking_mode = "always"`, or when `thinking_mode = "optional"` and the
+   level is `low`, `medium` or `high`. It is false for `none` whatever the level.
+4. The named level is `low` for `off` and `fast`, else the level itself. It is only used when
+   `thinking` is true, so `fast` on an `always` model runs as `low`.
+5. When thinking: `room = max_output - answer_tokens`. `room < 1`: error. Otherwise
+   `thinking_budget = min(BUDGET[named], room)` with BUDGET low 1024, medium 4096, high 16384, and
+   `clamped = room < BUDGET[named]`. When not thinking: budget 0, clamped false.
+6. Fields, in this key order:
+   - `thinking_mode = "none"`: no thinking fields.
+   - `openai`, `ollama`, `lmstudio`: `reasoning_effort` = named level when thinking, `"none"` when not.
+   - `llama.cpp`: `chat_template_kwargs: {"enable_thinking": thinking}`, then `reasoning_effort`
+     (only when thinking), then `reasoning_budget_tokens` (the budget, 0 when not thinking).
+   - `vllm`: `chat_template_kwargs: {"enable_thinking": thinking}`, then `reasoning_effort` and
+     `thinking_token_budget` (both only when thinking).
+   - Last, always: `max_completion_tokens` (openai) or `max_tokens` (all others) = `max_output`.
+
+Full table (optional-mode model; `fast` = `off` here):
+
+    server     off / fast                                         low / medium / high
+    openai     reasoning_effort "none"                            reasoning_effort L
+    llama.cpp  chat_template_kwargs {enable_thinking false},      chat_template_kwargs {enable_thinking true},
+               reasoning_budget_tokens 0                          reasoning_effort L, reasoning_budget_tokens B
+    vllm       chat_template_kwargs {enable_thinking false}       chat_template_kwargs {enable_thinking true},
+                                                                  reasoning_effort L, thinking_token_budget B
+    ollama     reasoning_effort "none"                            reasoning_effort L
+    lmstudio   reasoning_effort "none"                            reasoning_effort L
+    + max_completion_tokens (openai) or max_tokens (others) = max_output
+
+`check_reply`, in order:
+
+1. `text` = content with surrounding whitespace removed. `unclosed` = text starts with `<think>` and
+   contains no `</think>` (a reply cut off mid-thought, with the tags in the content; the client
+   only strips complete tag pairs).
+2. `answered` = (text not empty and not `unclosed`) or `tool_calls` is a non-empty list.
+3. `thought` = `unclosed` or `reasoning` is not blank.
+4. `finish_reason = "length"` and not answered: error NO_ANSWER. This also fires when no reasoning
+   was returned, because OpenAI never returns reasoning text in chat completions and a hidden
+   thought looks exactly like this.
+5. `finish_reason = "length"` and thought (and answered): error CUT_SHORT.
+6. Not answered and thought (any other finish reason): error STOPPED.
+7. Otherwise return. An empty reply with no reasoning and a normal finish is not this function's
+   concern and passes.
+
+## Errors
+
+From `effort` (prefix `effort: `):
+
+- `effort: unknown level "<level>"; use off, fast, low, medium or high`
+- `effort: unknown server "<server>"; use openai, llama.cpp, vllm, ollama or lmstudio`
+- `effort: unknown thinking_mode "<mode>"; use none, optional or always`
+- `effort: max_output must be a whole number, 1 or more`
+- `effort: answer_tokens must be a whole number, 1 or more`
+- `effort: answer_tokens (<a>) is more than max_output (<m>), so the answer cannot fit`
+- `effort: this model always thinks, so "off" cannot be honoured; use "fast"`
+- `effort: no room to think, because max_output (<m>) leaves nothing after answer_tokens (<a>). Raise max_output, or use "off" or "fast"`
+
+From `check_reply` (prefix `check_reply: `):
+
+- NO_ANSWER: `check_reply: the reply reached the output limit before any answer was written. The model probably spent it all on thinking: use a lower level, "off" or "fast", or raise max_output`
+- CUT_SHORT: `check_reply: the answer was cut off at the output limit after the thinking. Raise max_output`
+- STOPPED: `check_reply: the model stopped after its thinking without writing an answer. Try again with "off"`
+
+Rust takes `u64`, so a negative `max_output` or `answer_tokens` cannot be expressed there; 0 gives
+the same error as in Python and TypeScript.
+
+## Integration
+
+- Merge `fields` into the request body after your own keys, so `max_tokens` or
+  `max_completion_tokens` from `effort` wins. If you already send `chat_template_kwargs` with other
+  keys, merge that object one level deep instead of replacing it.
+- The project client (`00-start-here/client`) builds a fixed body and has no way to add fields. Post
+  the request yourself and call `normalise(data, {"calls": 0})` on the parsed response, as in the
+  README example and `test/driver.py`, or add an extra-fields argument to your own copy of the
+  client.
+- Do not also set `LLM_MAX_TOKENS` or the client's `max_tokens` for these requests; `effort` owns
+  the output limit.
+- Pick `max_output` from what the context window leaves after the prompt (see `01-loop/token-count`).
+  A larger `max_output` gives thinking more room; `answer_tokens` stays reserved either way on
+  servers that enforce the budget.
+- Call `check_reply` on every reply made with thinking on, before using the content. On NO_ANSWER
+  or STOPPED, retry once with `fast` or `off`, or with a larger `max_output`.
+- When the user switches models (`01-loop/model-switch`), call `effort` again with the new
+  model's `thinking_mode` and server. A saved level carries over; only `off` on an `always` model
+  is refused.
+- On llama.cpp, per-request fields override the server flags: `chat_template_kwargs.enable_thinking`
+  replaces `--reasoning`, and `reasoning_budget_tokens` replaces `--reasoning-budget` unless it is -1
+  (read from `tools/server/server-common.cpp`; not run here).
+
+## Design rationale
+
+**Fields, not a client.** Every agent already has a request path (its own client, the OpenAI SDK's
+`extra_body`, a proxy). Returning a dict of keys to merge works with all of them and keeps this
+file free of network code. The cost is that the caller must merge `chat_template_kwargs` carefully.
+
+**One output limit, a reserved answer.** The output limit is always `max_output`; thinking gets at
+most `max_output - answer_tokens`. Making the limit `answer + budget` instead would only stop the
+reply earlier, never make room for the answer. Where the server enforces a budget (llama.cpp,
+vLLM), the answer always has its `answer_tokens`. Where it does not (OpenAI, Ollama, LM Studio),
+the budget is advisory and `check_reply` is the safety net. OpenAI's reasoning guide recommends
+reserving at least 25,000 tokens for reasoning and outputs when starting out.
+
+**Clamp, then error.** A budget that does not fit is cut to the room left (`clamped: true`) rather
+than refused, so `medium` and `high` stay usable in a 16,000-token window. When nothing is left
+(`max_output == answer_tokens`), thinking would run with a zero budget, which is the observed
+empty-answer failure, so it is an error that points to `off` or `fast` or a larger `max_output`.
+
+**Two switches for llama.cpp off.** `enable_thinking: false` changes the chat template so the model
+is not invited to think; `reasoning_budget_tokens: 0` ends any thought block the model opens anyway.
+Both, because the budget alone stopped gemma-4 with an empty answer, and the template switch alone
+leaves models that think regardless uncapped. This mirrors `--reasoning off --reasoning-budget 0`,
+which tools/run_live.sh uses for every live result on the site.
+
+**vLLM gets the template flag explicitly.** vLLM documents that `reasoning_effort` injects
+`enable_thinking`, and that an explicit `chat_template_kwargs.enable_thinking` wins. Sending the flag
+makes off work even on vLLM versions that predate the injection. `thinking_token_budget` is
+documented as needing the reasoning start and end strings, set by `--reasoning-config` or
+initialised from the reasoning parser; the docs do not say what happens when neither is available.
+Off sends no budget because there is nothing to cap.
+
+**reasoning_effort to llama.cpp.** llama.cpp passes `reasoning_effort` to the chat template (so
+gpt-oss-style templates see it) and returns HTTP 400 for a level the template is known to reject
+(`reasoning_effort_rejected` in `/props`). Only `low`, `medium` and `high` are ever sent; off uses the
+template switch instead of `reasoning_effort: "none"`, which llama.cpp also accepts.
+
+**`fast`.** Claude Code documents fast mode as the same model served faster at a higher price, and
+Codex CLI documents `service_tier = "fast"` as mapping to the request value `priority`. Local
+servers have no such tier, and silently spending more on hosted ones would surprise a user, so
+`fast` here means the least thinking the model allows: off where thinking can be switched off,
+`low` where it cannot. It never fails on its own (only on bad arguments or no room). To get a
+faster hosted tier, add `service_tier` yourself.
+
+**`off` is strict.** On an `always` model, `off` is an error rather than a quiet `low`. Callers who
+ask for `off` often rely on it (a small `max_output`, a latency budget), and a model that thinks
+anyway reproduces the empty-answer failure. Claude Code documents falling back to the highest
+supported level at or below the one set; this design falls back only for `fast`.
+
+**No thinking mode.** Any level is accepted and only the output limit is sent, so a user's saved
+level survives switching to a plain instruct model, and no reasoning field reaches a server that
+may reject it for that model. `thinking` is false in the result so the caller can show that the
+level had no effect.
+
+**Budget sizes.** 1024, 4096 and 16384 are this design's choice, not any server's default. 16384
+will be clamped in a 16,000-token window, which is intended: `high` means "as much as fits".
+
+**OpenAI `none`.** OpenAI documents `none` through `max` and says not every model takes every value
+(some reject `none` with HTTP 400). Mark those models `always`, so `off` errors here instead of at
+the server and `fast` sends `low`.
+
+**LM Studio values.** LM Studio 0.4.8's changelog adds `reasoning_effort` to `/v1/chat/completions`
+but documents no values; `"none"` for off is an assumption from the OpenAI value list. Ollama
+documents `"none"` as mapping to no thinking on models that only switch thinking on or off.
+
+**What is tested.** The scripted tests check every field of every request the fake model receives,
+including that unused fields are absent. No field has been sent to a real server by this project
+yet; the one live case (llama.cpp, `low`, per-request override of a server started with thinking
+off) has not been run.
+
+## Local-model notes
+
+- Observed on Qwen3.5 2B (llama.cpp, thinking on, output limit 2,048): all output went to
+  reasoning, empty content, `finish_reason: "length"`. `check_reply` raises NO_ANSWER.
+- Observed on gemma-4 (llama.cpp, budget 0 without the template switch, system message and tools):
+  the thought block opened and was closed at once, and no answer followed. `off` sends both
+  switches; `check_reply` raises STOPPED on the empty answer.
+- A server run with `--reasoning-format none` (or a template the parser does not know) leaves
+  `<think>` in the content. The client removes complete pairs; an unclosed tag at the start counts
+  as thinking here.
+- `chat_template_kwargs.enable_thinking` must be a JSON boolean; llama.cpp rejects the string
+  `"false"` with an error (from source). This file always sends a boolean.
+- A template that does not read `enable_thinking` ignores it, so on such a model only the budget
+  (llama.cpp, vLLM) or nothing (others) limits thinking.
+
+## Files
+
+- `effort.py`, `effort.ts`, `effort.rs`: the function and `check_reply`, one file per language.
+- `test/scenarios.json`: 29 scripted cases (28 in Rust, which cannot express a negative number) and
+  one live case.
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: call `effort`; when the input has
+  `messages`, post one request with the fields merged in to `LLM_BASE_URL`, normalise the reply with
+  the project client's `normalise`, and run `check_reply`.
+- `VERIFIED`: test results, written by tools/run_tests.py.

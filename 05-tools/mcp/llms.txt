@@ -1,0 +1,239 @@
+# mcp
+
+> A minimal Model Context Protocol (MCP) client over stdio: start a server as a subprocess, list its tools
+> as OpenAI-style tool definitions named `mcp__<server>__<tool>`, run the model's calls, stop the server.
+> Independent reference code, not the source of any product. It does not describe how Claude Code, Codex CLI,
+> Gemini CLI, opencode or Goose are built.
+
+## Signatures
+
+    Python      mcp_connect(name, command, env=None, timeout=60, max_line_bytes=1048576) -> dict   (the session)
+                mcp_call(session, name, arguments, max_chars=10000) -> str
+                mcp_close(session) -> "exited" | "terminated" | "killed"
+                raises McpError (connect and call)
+    TypeScript  mcpConnect(name, command, {env?, timeout?, maxLineBytes?}) -> Promise<McpSession>
+                mcpCall(session, name, args, maxChars = 10000) -> Promise<string>
+                mcpClose(session) -> Promise<string>
+                throws Error
+    Rust        mcp_connect(name: &str, command: &[&str], env: &[(&str, &str)], timeout: u64,
+                            max_line_bytes: usize) -> Result<Session, String>
+                mcp_call(session: &mut Session, name: &str, arguments: &str, max_chars: usize) -> Result<String, String>
+                mcp_close(session: &mut Session) -> String
+                pub const MAX_LINE_BYTES: usize = 1048576
+
+Python needs 3.11 or newer (`process_group`). TypeScript needs Node 24 (runs as plain `node file.ts`).
+Linux and macOS only (process groups and signals).
+
+## Inputs and outputs
+
+- `name`: the server's name, used in tool names and error messages. Must not be blank.
+- `command`: the program and its arguments as a list of non-empty strings, for example
+  `["npx", "-y", "@modelcontextprotocol/server-filesystem", "/my/project"]`. Run directly, never through a shell,
+  so no quoting, globbing or `$VAR` expansion happens.
+- `env`: extra environment variables, added to the inherited environment (servers usually also need PATH and
+  HOME). Python `None`, TypeScript `undefined`, Rust `&[]` mean "inherit only".
+- `timeout`: seconds to wait for each request's reply, at least 1. Default 60. The server/discover probe waits
+  `min(timeout, 5)`.
+- `max_line_bytes`: the longest single message read from the server, in bytes, not counting the newline. At
+  least 1. Default 1,048,576.
+- Session fields callers use: `name`, `version` (the protocol version in use), `tools` (OpenAI tool
+  definitions, put them in your `tools` list), `names` (prefixed name -> the server's tool name; Python dict,
+  TypeScript Map; private in Rust), `skipped` (texts naming tools that were left out). Everything else is
+  internal (process, line queue, stderr tail, next id, timeout, era flag, stopped flag).
+- `mcp_call` `name`: the tool name the model used (the prefixed one). `arguments`: the model's JSON string.
+  `max_chars`: the cap on the returned text, in Unicode code points, at least 1. Returns text for a `tool`
+  message.
+- `mcp_close` returns how the server ended: `exited` after stdin was closed, `terminated` after SIGTERM,
+  `killed` after SIGKILL.
+
+Each tool definition:
+
+    {"type": "function", "function": {"name": "mcp__<server>__<tool>", "description": "<= 2000 chars",
+                                      "parameters": {... "type": "object", "properties": {...} ...}}}
+
+## Behaviour
+
+Connect:
+
+1. Arguments are checked in this order: name, command, timeout, max_line_bytes.
+2. The command starts in a new process group with stdin, stdout and stderr piped. A start failure (program not
+   found, not executable) is an error.
+3. A background reader splits stdout into lines. A line longer than `max_line_bytes` is replaced by a TOO_LONG
+   marker and the rest of it, up to its newline, is skipped. A last line without a newline at end of output
+   counts as a line. At most 16 lines wait in the queue; when it is full the reader stops reading, so the
+   server blocks on its own writes instead of memory growing. End of output is marked once.
+4. A second reader keeps only the last 2,000 bytes of stderr, so the server never blocks on a full stderr pipe.
+5. Probe: `server/discover` is sent with `params._meta` =
+   `{"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {},
+   "io.modelcontextprotocol/clientInfo": {"name": "llm-functions-mcp", "version": "1.0.0"}}`,
+   waiting `min(timeout, 5)` seconds.
+   - A reply with a `result` key, or an error with code -32022 (UnsupportedProtocolVersionError), means a
+     current server. The version is "2026-07-28" if `result.supportedVersions` is a list containing it;
+     otherwise there is no version in common.
+   - Any other error, or no reply in time (a `notifications/cancelled` is sent for it), means an older server:
+     `initialize` is sent with `{"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo":
+     {"name": "llm-functions-mcp", "version": "1.0.0"}}` and no `_meta`. The reply's `protocolVersion` must be
+     one of 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25.
+   - No version in common is an error. An older server then gets `{"jsonrpc":"2.0","method":
+     "notifications/initialized"}`.
+6. Tools: only if the chosen reply's `capabilities` is an object with a `tools` key. `tools/list` is called
+   with `{}` and then `{"cursor": nextCursor}` while `nextCursor` is a non-empty string, at most 20 pages.
+   For each entry of `result.tools` (a non-list counts as empty):
+   - Not an object, or no non-empty string `name`: skipped as "a tool without a name".
+   - Name: `"mcp__" + clean(server name) + "__" + clean(tool name)`, then its first 64 code points.
+     `clean` turns every code point other than ASCII letters, digits, `_` and `-` into one `_`.
+   - A name already taken: skipped as "<tool name>: its name is the same as another tool's once cleaned".
+     The first tool with that name wins.
+   - Parameters: a copy of `inputSchema` if it is an object whose `type` is absent or "object"; otherwise `{}`.
+     Then `type` is set to "object" (a new key goes last, an existing one keeps its place) and `properties` is
+     set to `{}` if it is not an object. Nothing else is changed (`required`, `$schema`, `additionalProperties`
+     are kept).
+   - Description: `description` if it is a string, cut to 2,000 code points; otherwise "". `title` is ignored.
+7. Any error after the process starts closes the session (as `mcp_close`) before it is raised.
+8. With a current server, every request carries the `_meta` above, added last in `params`. With an older server,
+   no request carries `_meta`.
+
+Request (every call goes through it):
+
+9. Ids are integers from 1, one per request, never reused. One request at a time.
+10. While waiting, each line is handled in order:
+    - End of output: the session is marked stopped; waits up to 2 seconds for stderr to close; error.
+    - TOO_LONG: error.
+    - Not JSON (including invalid UTF-8) or not an object: skipped.
+    - Has `method` and `id`: a request from the server. `ping` gets `{"jsonrpc":"2.0","id":<id>,"result":{}}`;
+      anything else gets `{"jsonrpc":"2.0","id":<id>,"error":{"code":-32601,"message":"Method not found"}}`.
+      The id is echoed as received.
+    - Has no `method` and an integer `id` equal to ours: the reply. Anything else (notifications, replies with
+      other ids, late replies to timed-out requests) is skipped.
+11. At the deadline: `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":<id>,"reason":
+    "timeout"}}` is sent, then a timeout error (except for the probe, which falls back).
+12. A reply whose `error` is present and not null is a "refused" error. Otherwise `result` is used if it is an
+    object, else `{}`.
+13. Writes to a server that has gone are not errors in themselves; the end of its output is what reports it.
+14. Requests from the server are only read while a request of ours is waiting. Between calls they wait in the
+    pipe and are answered at the start of the next call.
+
+Call:
+
+15. The name is looked up in `names`. Unknown is an error. Then `max_chars` is checked.
+16. Arguments: blank (only whitespace) means `{}`. Otherwise parsed as JSON; anything but an object is an error.
+17. `tools/call` is sent with `{"name": <server's tool name>, "arguments": <object>}`.
+18. Each item of `result.content` (a non-list counts as empty) becomes one text, joined with "\n":
+    - `{"type":"text","text":s}` -> s
+    - `{"type":"resource","resource":{"text":s}}` -> s
+    - image or audio -> `[image <mimeType> not shown]`, `[audio <mimeType> not shown]`
+    - resource_link -> `[link to resource <uri>]`
+    - resource without text (a blob) -> `[binary resource <uri> not shown]`
+    - anything else -> `[content of type <type> not shown]`, or `unknown` when there is no string type.
+    Missing or non-string mimeType and uri print as "".
+19. No content items but a `structuredContent` key: its compact JSON is the text.
+20. No text at all: "(the tool returned no content)".
+21. Over `max_chars` code points: the first `max_chars`, then `\n[... <n> more characters not shown ...]`.
+22. `isError` exactly `true`: "The tool reported an error:\n" + the text. This is a return value, not an error.
+
+Close:
+
+23. stdin is closed. Wait up to 2 seconds for the server to exit ("exited"). Then SIGTERM to the process group,
+    wait 2 seconds ("terminated"). Then SIGKILL to the group, wait 2 seconds, and if need be until it exits
+    ("killed"). A group that has gone already is not an error. Closing twice returns "exited".
+24. TypeScript also destroys the stdout and stderr streams so Node can exit even if a grandchild holds a pipe.
+
+## Errors
+
+Every message starts with `mcp: ` and is the same in all three languages. `<s>` is the server name, `<m>` the
+JSON-RPC method.
+
+- `mcp: the server name is empty.`
+- `mcp: the command must be a list of strings, the program first.`
+- `mcp: timeout must be a whole number of seconds, at least 1.`
+- `mcp: max_line_bytes must be at least 1.`
+- `mcp: could not start server <s> with <program>.`
+- `mcp: server <s> speaks none of the protocol versions this client knows.`
+- `mcp: server <s> did not answer <m> within <n> seconds.` (`1 second` when n is 1)
+- `mcp: server <s> refused <m>: <error.message>` (or `no reason given` when there is no string message)
+- `mcp: server <s> stopped before it answered <m>.` then, if stderr had anything,
+  `\nThe end of its stderr:\n<last 2,000 bytes, decoded with replacement, trailing newlines removed>`
+- `mcp: server <s> sent a message too long to read while answering <m>, so it was dropped.`
+- `mcp: server <s> has stopped, so its tools cannot be used.` (any request after the output ended)
+- `mcp: server <s> has no tool called <name>.`
+- `mcp: max_chars must be at least 1.`
+- `mcp: the arguments for <name> must be a JSON object.`
+
+Errors from `mcp_call` are meant to be sent to the model as the tool result (see Integration). In Rust a
+negative size cannot be expressed; in Python a non-int timeout or size is rejected.
+
+## Integration
+
+- Connect once per server at start-up. Add `session["tools"]` to the tools you send with every request; the
+  list is fixed for the session (tool list changes are not followed).
+- For each tool call in the model's reply: if its name is in `session["names"]`, call `mcp_call` and put the
+  returned text, or `str(error)`, in a `tool` message with the call's id. Otherwise run your own tool.
+- Several servers: one session each. Names cannot clash across sessions as long as server names differ after
+  cleaning.
+- A session is not safe to use from two threads or two concurrent async calls at once; calls are serial.
+- After a timeout or a too-long message the session is still usable. After the server's output ends (a crash)
+  it is not: connect again to restart the server.
+- Always call `mcp_close` (for example in `finally`). The server runs in its own process group, so Ctrl-C in
+  the terminal does not reach it.
+- Check permissions before `mcp_call`, as for any tool: `check_permission` (06-safety/permission-rules) takes
+  rules by tool name, so write them for the prefixed names, such as `mcp__files__write_file`.
+- Many tools: pass only the ones you need, or use `deferred-tools` (02-context) to load them on demand.
+- Results can be large: `clear-tool-results` (02-context) can drop old ones from the conversation.
+- Python: the file is named `mcp.py`, which shadows the `mcp` package from PyPI if that is installed and this
+  directory comes first on `sys.path`. Rename the file if you need both.
+
+## Design rationale
+
+- Both protocol eras. The current specification (2026-07-28) removed the `initialize` handshake and puts the
+  protocol version in every request's `_meta`; servers built on 2025-11-25 or earlier still need the
+  handshake. The stdio transport page's "Backward Compatibility" section describes exactly this: probe with
+  server/discover, treat a DiscoverResult or a recognised modern error as modern, and anything else (an error
+  or silence) as legacy, without keying the fallback to one error code. The probe timeout is capped at 5
+  seconds so a silent older server costs little.
+- One legacy version sent (2025-11-25), four accepted, because the tools part (tools/list, tools/call, content
+  items, isError) did not change in ways this client depends on. structuredContent and resource_link arrived
+  in 2025-06-18 and are handled when present.
+- Naming `mcp__<server>__<tool>` follows the form Claude Code documents and keeps the server visible to the
+  model and to permission rules. The 64-character cut and the character set follow the OpenAI function name
+  rule (letters, digits, underscores, dashes, at most 64); MCP itself allows dots and up to 128. Clashes are
+  skipped, not renamed with a hash suffix, so a name never means a different tool from one run to the next.
+- Schema repair is minimal: make it an object with properties, because a non-object or missing schema cannot be
+  turned into arguments. No other keyword is removed, so validation hints stay.
+- isError as text, protocol failures as errors: the spec says tool execution errors should go to the model so it
+  can correct itself; protocol errors are about the connection, and their text is written for the model too,
+  so a simple agent can send either.
+- One request at a time with a reader thread and a bounded queue is the smallest design that has a timeout per
+  request, cannot block on a full pipe, and keeps memory bounded. TypeScript uses stream events with
+  pause/resume for the same effect.
+- Requests from the server are answered only while a request is waiting, which keeps everything on one thread.
+  A server that pings while idle is answered at the next call. Under the current spec servers must not send
+  requests over stdio at all.
+- stderr is not an error (the spec says so); it is kept only to explain a crash.
+- Shutdown order and signals follow the stdio transport page. Signalling the process group stops children that
+  wrappers such as npx or uvx start. Two seconds per step is our choice.
+- Left out on purpose, to stay small: resources, prompts, completion, logging control, sampling, elicitation,
+  roots, progress and its timeout reset, list_changed and subscriptions/listen, input_required multi round-trip
+  results, the Streamable HTTP transport, OAuth, Windows, automatic restart, parallel requests.
+
+## Local-model notes
+
+- Many tools hurt small models' choice and use context; filter `session["tools"]` or defer them.
+- Small models send `""` as arguments for tools without parameters; read as `{}`.
+- Malformed JSON, arrays and unprefixed names come back as errors that name the tool, so the model can retry.
+- A tool with no schema, or a schema without type or properties, still reaches the chat template as an object
+  schema with properties, the shape templates and grammar builders expect.
+- Text over 10,000 characters is cut with a note; images, audio and blobs are named only.
+- The live case in test/scenarios.json (pick the right tool of two and answer from its result) has not been run
+  yet.
+
+## Files
+
+- `mcp.py`, `mcp.ts`, `mcp.rs`: the client, one file per language, standard library only (Rust: serde_json).
+- `test/mcp_server.py`: a scripted MCP server (standard library) used by all three drivers. Its first argument
+  is a JSON plan: era (legacy, silent, modern), tools/list pages, tools/call results, lines to write before a
+  reply, crashes, stderr text, and whether to ignore stdin closing or SIGTERM. It can log every message it
+  receives to a file, which the scenarios check byte for byte.
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: run one scenario: connect, run the calls, close, and
+  report version, tools, skipped, results and how the server ended.
+- `test/scenarios.json`: 20 scripted cases and 1 live case.
+- `VERIFIED`: written by tools/run_tests.py.

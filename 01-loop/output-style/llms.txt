@@ -1,0 +1,197 @@
+# output-style
+
+> Turn a user's choice of reply style (a built-in name or a Markdown style file) into the one
+> style section of an agent's system prompt; list the styles available; swap the section
+> mid-session. Independent reference code, not the source of any product. Claude Code calls the
+> same idea `/output-style`; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      output_style(choice, max_bytes=4000) -> dict
+                list_styles(folder, max_bytes=4000) -> dict
+                switch_style(prompt, current, choice, max_bytes=4000) -> dict
+                raise OutputStyleError
+    TypeScript  outputStyle(choice: string, maxBytes = 4000): Style
+                listStyles(folder: string, maxBytes = 4000): {styles: Listed[], skipped: Skipped[]}
+                switchStyle(prompt: string, current: string, choice: string, maxBytes = 4000): Style & {prompt, changed}
+                throw Error. All synchronous (node:fs).
+    Rust        output_style(choice: &str, max_bytes: usize) -> Result<Value, String>
+                list_styles(folder: &str, max_bytes: usize) -> Result<Value, String>
+                switch_style(prompt: &str, current: &str, choice: &str, max_bytes: usize) -> Result<Value, String>
+
+No function calls a model, writes a file, or changes its input.
+
+## Inputs and outputs
+
+- `choice`: a built-in style name (`default`, `concise`, `explanatory`), matched after trimming
+  space, tab, CR and LF and lower-casing; or else the path of a style file, used exactly as given.
+- `max_bytes`: the largest style file read, in bytes, checked with a stat before the file is
+  opened. Default 4000 (about 1,000 tokens at 4 bytes per token). Must be 1 or more.
+- `folder`: a directory searched one level deep for `*.md` style files.
+- `prompt`: a whole system prompt that contains `current`.
+- `current`: the `section` string of the style now in use, exactly as returned earlier.
+
+`output_style` returns `{"name", "description", "path", "section"}`. `path` is `""` for a
+built-in, else the choice as given. `section` is `HEADING + text`, where
+
+    HEADING = "# How to write your replies\n\n"
+              "These rules change only how you write your replies. Every rule above still applies.\n\n"
+
+and `text` is the built-in text or the file body.
+
+`list_styles` returns `{"styles": [{"name", "description", "path"}], "skipped": [{"path", "reason"}]}`.
+The three built-ins come first, in the order default, concise, explanatory, with `path` `""`.
+Paths of files are `folder` joined with the file name by the platform's path join.
+
+`switch_style` returns the `output_style` fields plus `"prompt"` (the new system prompt) and
+`"changed"` (true when the new prompt differs from the old one in any byte).
+
+## Behaviour
+
+1. `max_bytes < 1` is an error in all three functions, checked before anything else.
+2. A blank choice (empty or only space, tab, CR, LF) is an error.
+3. If `lower(trim(choice))` equals a built-in name, that built-in is returned. This wins over a
+   file of the same name in the working directory.
+4. Otherwise, if nothing exists at the path `choice`, the error lists the built-in names.
+5. The file is read with these checks, in order. Each failure gives one reason:
+   - not a regular file (a directory, for example): `not a file`
+   - size over `max_bytes`: `the file is N bytes, over the limit of M`
+   - read failure: `cannot be read`
+   - invalid UTF-8: `not UTF-8 text`
+   - A leading U+FEFF byte order mark is removed. The text is split on `\n` and one trailing `\r`
+     is removed from each line.
+   - first line, trimmed, is not `---`: `no front matter: the first line must be "---"`
+   - no later line that trims to `---`: `the front matter is not closed with a "---" line`
+6. Front matter lines (between the first line and the closing `---`):
+   - blank lines and lines starting with `#` in column 1 are skipped;
+   - a line that starts with a space or tab, has no `:`, or has nothing before its first `:`:
+     `line N of the front matter is not "key: value"` (N counts file lines from 1, so the first
+     front matter line is line 2);
+   - the key is the text before the first `:`, trimmed; the value is the rest, trimmed, so values
+     may hold colons;
+   - keys other than `name` and `description`: `unknown key "K" on line N. The keys are name and description`;
+   - a key given twice: `"K" is given twice`;
+   - if the value is at least 2 characters and starts and ends with the same quote (`"` or `'`),
+     that one pair is removed and the inside trimmed. No escape sequences are processed.
+7. Field checks, in order: `no name in the front matter`; `the name is over 64 characters`
+   (Unicode code points); `the name "X" is already a built-in style` (compared in lower case);
+   `no description in the front matter`; `the description is over 200 characters`.
+8. The body is every line after the closing `---`, joined with `\n` and trimmed. Empty body:
+   `no instructions after the front matter`. Otherwise `section = HEADING + body`.
+9. `output_style` turns any reason from 5 to 8 into the error `output_style: <choice>: <reason>`.
+10. `list_styles`: if `folder` is not a directory, the result is the built-ins and no skips. If the
+    directory cannot be listed, `skipped` holds `{"path": folder, "reason": "cannot be read"}`.
+    Otherwise entries are sorted by name (code point order in Python and Rust; TypeScript's
+    default sort, which differs only for characters outside the Basic Multilingual Plane). Entries
+    whose name starts with `.` or does not end in `.md` are ignored without a skip entry.
+    Subfolders are not searched; a directory named `x.md` is skipped as `not a file`.
+11. Each remaining entry is read as in 5 to 8. A file whose name (lower case) was already taken by
+    an earlier file is skipped with `the name "X" is already used by <earlier path>`. Built-in
+    names are already refused by rule 7.
+12. `switch_style`: counts non-overlapping occurrences of `current` in `prompt` (0 when `current`
+    is empty). 0 and more than 1 are errors. Then `output_style(choice, max_bytes)` runs (its
+    errors pass through unchanged), and the one occurrence is replaced by the new section.
+    `changed` is `new_prompt != prompt`; choosing the style already in use gives `false` and the
+    prompt is byte for byte the same.
+
+## Errors
+
+    output_style: max_bytes must be 1 or more
+    output_style: choice must not be empty
+    output_style: no built-in style or style file named "<choice>". Built-in styles: default, concise, explanatory
+    output_style: <choice>: <reason>                 (reasons in Behaviour 5 to 8)
+    list_styles: max_bytes must be 1 or more
+    switch_style: the current style section is not in the system prompt
+    switch_style: the current style section is in the system prompt more than once
+
+`list_styles` never fails because of a bad file; it reports it in `skipped`.
+
+## Integration
+
+- Keep two pieces of text apart: your core rules (who the agent is, safety rules such as asking
+  before deleting files, how to call tools) and the style section. Build the role as
+  `core + "\n\n" + section` and pass it as `role` to `01-loop/system-prompt`'s
+  `build_system_prompt`. The role is placed first and never trimmed, so the section is always
+  there. HEADING's second line tells the model that everything above still applies.
+- Do not put "how to write" guidance in the core; the style section owns it. That way a switch
+  changes all of it and nothing contradicts it.
+- Store the user's choice (a built-in name or a path) in your settings, read it at session start,
+  and build the prompt once.
+- For a picker or a `/output-style` command, call `list_styles` on your style folder(s). With
+  more than one folder (user, project), call it once per folder and merge, deciding which folder
+  wins a name clash; show each `skipped` reason so the user can fix the file.
+- Mid-session switch: `switch_style(current_prompt, current_section, choice)` returns the new
+  prompt; put it in `messages[0]` and keep `section` for the next switch. When `changed` is true,
+  the next request no longer shares its start with the previous one, so the server's prompt cache
+  misses and the whole conversation is processed again (on hosted APIs it is also billed as
+  uncached input). `02-context/cache-friendly-prefix`'s `prefix_report` will report this as
+  `system_changed`. Either apply the choice from the next session or tell the user and accept one
+  slow turn.
+- Alternative that keeps the cache (not implemented): leave the system prompt alone and append a
+  user message holding the new section. Claude Code documents delivering a mid-session style
+  switch as a message in the conversation. The cost is that compaction can summarise the message
+  away; re-send it after compacting if you choose this route.
+- `03-memory/skills` reads Agent Skills front matter with more YAML support (block scalars,
+  JSON-style quoted strings). This function deliberately accepts only `key: value`.
+
+## Design rationale
+
+**Replace, not add.** A prompt with both default writing rules and a "concise" rule asks for two
+things that pull against each other ("give the supporting detail", "keep it short"). With exactly
+one style section, the active style is the whole of the writing guidance and each built-in text is
+written to stand alone (the explanatory text repeats "start with the answer" and the backticks
+rule from the default). Claude Code documents the other choice for built-ins (each keeps the
+default instructions and adds its own) and, for custom styles, drops its coding instructions
+unless `keep-coding-instructions: true`. Here coding and safety rules are never in the style
+section, so there is nothing for a style to keep or drop.
+
+**Default is a style.** Treating `default` as one more section means a switch is always "replace
+one section with another", never "insert" or "remove", and `switch_style` needs only one rule.
+
+**Strict file format.** No YAML library (standard library only), so only `key: value` lines.
+Unknown keys, indented continuation lines and duplicates are errors that name the line, because
+a silently ignored `descripton:` shows up later as a confusing "no description". Claude Code
+documents ignoring misspelt fields and loading a file whose YAML does not parse under its file
+name; Cline documents applying a rule whose YAML does not parse. This design prefers a clear
+error at load time. A Claude Code style file with `keep-coding-instructions` must have that line
+removed; the error names it.
+
+**Name and description required.** The list is meant for a picker, which needs both. Claude Code
+defaults the name to the file name; here a missing name is an error so a renamed file does not
+change the style's name.
+
+**Built-ins win and cannot be shadowed.** A name means one thing everywhere. A file named
+`concise.md` with `name: Concise` is refused.
+
+**Size cap before reading.** The section goes into every request for the whole session, and a
+small local model may have a 16,000-token window. 4,000 bytes is about 1,000 tokens. The size is
+taken from the file system before reading, so a huge file is never loaded.
+
+**Exactly-once replacement.** If the section text appeared twice (for example quoted in an
+instruction file) a blind replace could change the wrong copy or both, so that is an error.
+
+**`changed` flag.** The caller needs to know whether a switch costs a cache miss; re-selecting
+the current style must be free and is reported as `changed: false`.
+
+## Local-model notes
+
+- The llama.cpp server reuses the KV cache for the longest common prefix of consecutive requests
+  (`cache_prompt`, documented in tools/server/README.md). The style section sits in the system
+  prompt near the start, so a switch makes the server process the whole conversation again. On a
+  laptop with a long conversation that is a noticeably slow turn.
+- Built-in texts are three or four plain sentences, with no nested lists, so a small model has
+  little to lose track of. The explanatory style asks for one fixed marker ("Why:") so its effect
+  can be checked mechanically (see the live case).
+- No live results yet: the live case in test/scenarios.json has not been run.
+
+## Files
+
+- `output_style.py`, `output_style.ts`, `output_style.rs`: the three implementations, same steps
+  (numbered 1 to 8 in comments, matching the pseudocode in README.md).
+- `test/scenarios.json`: 20 scripted cases (built-ins, custom files, every error, BOM and CRLF,
+  non-ASCII, listing with each skip reason, switching, and a fake-model case that checks the
+  system prompt sent before and after a switch) and one live case.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. Input `op` selects `style`, `list`,
+  `switch` or `chat`; `write_bytes` writes raw bytes (for the non-UTF-8 case).
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

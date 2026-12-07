@@ -1,0 +1,228 @@
+# session-diff
+
+> Show every file an agent changed in a session as a unified diff between the copy
+> saved before its first edit and the file as it is now, with a summary line per file
+> and a total. No model calls, no git. Independent reference code, not the source of any
+> product. Known as `/diff` in Claude Code, Codex CLI and Aider; this file does not
+> describe how any of them is built.
+
+## Signatures
+
+    Python      session_diff(root, saved, max_bytes=1_000_000, max_changes=1_000) -> dict
+                raises SessionDiffError
+    TypeScript  sessionDiff(root: string, saved: Record<string, string | null>,
+                            maxBytes = 1_000_000, maxChanges = 1_000): SessionDiff
+                throws Error; synchronous (node:fs)
+                SessionDiff = {files: FileDiff[], added: number, removed: number, summary: string}
+                FileDiff = {path, status, added, removed, note, diff}
+    Rust        session_diff(root: &str, saved: &BTreeMap<String, Option<String>>,
+                             max_bytes: usize, max_changes: usize) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `root`: the project directory. The current file for a path is read from `root + "/" + path`
+  (plain string join, so `path` must be relative; `checkpoints` records paths that way).
+- `saved`: map from path (relative to `root`, POSIX) to the file that holds its bytes
+  from before the agent first changed it, or null/None if the path did not exist then.
+  The copy path is used as given (absolute, or relative to the current directory).
+  Not modified.
+- `max_bytes`: largest size in bytes, of either side, that is diffed. Default 1,000,000.
+  Below 1 is an error.
+- `max_changes`: largest number of lines added plus removed that the diff search looks
+  for. Default 1,000. Below 1 is an error.
+- Result: `{"files": [...], "added": int, "removed": int, "summary": str}`.
+  - `files`: one entry per path that differs, in code point order of path. Each entry is
+    `{"path", "status", "added", "removed", "note", "diff"}`:
+    - `status`: `"added"` (no saved copy, file exists now), `"deleted"` (saved copy, file
+      gone or no longer a regular file), `"changed"` (both exist, bytes differ).
+    - `added`, `removed`: lines with `+` and `-` in the diff. Both 0 when `note` is set.
+    - `note`: `""` when a diff was made, otherwise one of
+      `"too large to diff, over <max_bytes> bytes"`,
+      `"binary or not UTF-8, not diffed"`,
+      `"only line endings changed"`,
+      `"too large to diff, over <max_changes> lines changed"`.
+    - `diff`: the unified diff for the file, or `""` (when `note` is set, or when there
+      are no hunks, as for an added empty file).
+  - `added`, `removed`: sums over `files`.
+  - `summary`: lines joined with `"\n"`, no trailing newline. One per file:
+    `"<status> <path> +<added> -<removed>"`, or `"<status> <path> (<note>)"` when a note
+    is set. Then the total: `"<n> file changed, +<a> -<r>"` for one file,
+    `"<n> files changed, +<a> -<r>"` for more, or `"no files changed"` when `files` is
+    empty.
+
+## Behaviour
+
+1. Limits are checked first: `max_bytes < 1`, then `max_changes < 1`, each an error.
+2. Paths are taken in code point order (Python `sorted`, Rust `BTreeMap` order,
+   TypeScript sorts by UTF-8 bytes, which is the same order; plain JS sort is not,
+   for characters U+E000 to U+FFFF against characters above U+FFFF).
+3. For each path:
+   - `before`: if `saved[path]` is null, nothing. If it names something that is not a
+     regular file (missing, or a folder), error `saved copy not found`. Otherwise its
+     bytes. Symbolic links are followed.
+   - `after`: the bytes of `root/path` if it is a regular file (links followed),
+     otherwise nothing. A folder now at the path, a dangling link, or nothing at all
+     all count as "nothing", so the status is `deleted`.
+   - If `before` and `after` are equal (same bytes, or both nothing) the path is left
+     out entirely. This covers a file changed and changed back, a file created and
+     deleted again, and a recorded file that was never changed.
+4. Status: `added` if `before` is nothing, `deleted` if `after` is nothing, else
+   `changed`. A missing side is treated as empty bytes from here on.
+5. Checks in this order, the first that applies sets `note` and ends the file:
+   - either side longer than `max_bytes` bytes;
+   - either side contains a NUL byte or is not valid UTF-8 (strict decoding; a BOM is
+     kept as text, not stripped);
+   - status is `changed` and the two texts are equal after replacing every `"\r\n"`
+     with `"\n"`.
+6. Lines: the text is split after every `"\n"`, keeping it. The last line has no `"\n"`
+   if the file does not end with one. `"\r"` is not a line break; in a CRLF file each
+   line ends in `"\r\n"` and the `"\r"` appears in the diff. An empty text has no lines.
+7. Edit script:
+   - If either side has no lines, the script is every old line removed, then every new
+     line added. `max_changes` does not apply (the work is linear), so a new or
+     deleted file of any length up to `max_bytes` is diffed.
+   - Otherwise Myers' greedy forward search: for d = 0 .. min(n + m, max_changes), for
+     k = -d .. d step 2, go down (take a line of b) if k = -d or (k != d and
+     v[k-1] < v[k+1]), else right (drop a line of a); follow equal lines; stop when
+     x >= n and y >= m. A copy of v is kept per round and walked back to recover the
+     path. If no path is found within the limit, `note` is
+     `too large to diff, over <max_changes> lines changed`.
+   - The script is the shortest possible (fewest lines added plus removed).
+   - Within each run of consecutive changes, removed lines are put before added lines,
+     keeping their own order.
+8. Hunks: each change gets 3 unchanged lines of context before and after (fewer at the
+   start or end of the file). Two changes with 6 or fewer unchanged lines between them
+   share one hunk. Hunk header `@@ -<old> +<new> @@` where each range is GNU style:
+   `"<start>"` for one line, `"<start>,<count>"` otherwise, and for a count of 0 the
+   start is the line before (`-0,0` for an empty old side).
+9. Lines in hunks are the tag (`" "`, `"-"`, `"+"`) followed by the line. A line with
+   no final `"\n"` is followed by `"\n\\ No newline at end of file\n"`.
+10. Diff text: `"--- a/<path>\n"` or `"--- /dev/null\n"` (added), then
+    `"+++ b/<path>\n"` or `"+++ /dev/null\n"` (deleted), then the hunks. If there are no
+    hunks the diff is `""`.
+11. The concatenation of every `diff` is one patch. It applies with `git apply` from
+    `root`, and with `patch -p1 -E` (the `-E` removes deleted files).
+
+## Errors
+
+- `session_diff: max_bytes must be at least 1`
+- `session_diff: max_changes must be at least 1`
+- `session_diff: saved copy not found: <copy path as given>`
+- File read errors (permissions, I/O) propagate as the language's own error; their text
+  differs between languages.
+
+## Integration
+
+- Building `saved` from `04-sessions/checkpoints`: its store holds `index.json` with
+  `checkpoints[].files[] = {"path", "saved"}` and copies at `<store>/copies/<saved>`.
+  For the whole session, walk the checkpoints newest first and overwrite, so the
+  oldest record of each path wins (the same rule `rewind` uses):
+
+      saved = {}
+      for c in reversed(json.load(open(STORE + "/index.json"))["checkpoints"]):
+          for f in c["files"]:
+              saved[f["path"]] = f["saved"] and STORE + "/copies/" + f["saved"]
+
+  For one prompt only, use the files of that one checkpoint. For "since prompt X",
+  walk only from checkpoint X onwards.
+- `checkpoints` keeps 100 checkpoints by default and deletes the copies of older ones,
+  so in a very long session the start point is the oldest checkpoint still kept.
+  After `rewind`, the undone checkpoints are gone, and so are their paths here.
+- Only changes that went through the edit tool's `before_write` are listed. A file
+  changed only by a shell command, another program or the user is not listed. A file
+  the agent did change and that something else changed afterwards shows its current
+  state, so the diff includes the other change too; nothing marks which lines came
+  from whom.
+- Call it whenever the user asks what changed, at the end of a turn, or before a commit.
+  It writes nothing.
+- Showing the diff to a model: the output can be large. Send `summary` alone, or clip
+  the diff, especially on a 16k-token context.
+- To show one file, pass a `saved` with just that path.
+
+## Design rationale
+
+**Saved copies, not git.** The tools in "In real tools" mostly build their views from git
+(Claude Code's main view against `HEAD`, Codex CLI's staged, unstaged and untracked
+files, opencode's All/Committed/Uncommitted scopes, Cline's shadow git commits). Git
+mixes the agent's edits with the user's own uncommitted work and needs a repository.
+Comparing with the copies `checkpoints` saves before each first edit gives the agent's
+net change for exactly the files it touched, in any directory. Claude Code's per-turn
+views are documented as coming from Claude's file edits rather than git, which is the
+same idea at a different granularity.
+
+**Myers, written by hand.** The three languages must print the same bytes, so no
+library can be used: Python's `difflib` uses its own matching method and gives
+different (and not always shortest) alignments, and TypeScript and Rust have no
+standard-library diff. Two hand-written options were weighed:
+- Longest common subsequence by dynamic programming: about 15 lines, easy to explain,
+  but time and memory are n times m. Two 5,000-line files need 25 million cells even
+  for a one-line change.
+- Myers' O((n+m)·D) greedy algorithm (E. Myers, "An O(ND) Difference Algorithm and Its
+  Variations", Algorithmica 1986): the default of `git diff` (documented as "the basic
+  greedy diff algorithm"). Work grows with file length times
+  the number of changed lines D, so a typical agent edit (a few lines in a large file)
+  is cheap. It always finds a shortest edit script.
+Myers was chosen. The plain version (no heuristics, no linear-space refinement) keeps a
+copy of the diagonal array per round to walk back the path, which costs memory of
+about D times min(n + m, max_changes).
+
+**Two limits.** `max_changes` bounds D, which bounds both the rounds and the saved
+copies (memory grows with the square of the cap: 1,000 rounds of about 2,000 entries).
+`max_bytes` bounds n + m, which bounds the work per round and the size of the output.
+Without both, one huge or heavily rewritten file could stall the call. Past either
+limit the file is still listed, with a note, so the user knows it changed.
+
+**Deterministic tie-breaking.** The choice between going down and going right on equal
+values is fixed (go right unless the k+1 diagonal is strictly further), and runs of
+changes are reordered as removed-then-added, so the output is the same in all three
+languages and matches the familiar `diff -u` layout.
+
+**Three lines of context, GNU ranges.** This is the default of `diff -u` and
+`git diff` (`diff.context` or 3), so the patch looks familiar and applies with standard
+tools.
+
+**Binary detection.** A NUL byte or invalid UTF-8 is binary. Checking the whole
+content with one strict test is simple to keep identical across languages, and keeps non-UTF-8 text (Latin-1, UTF-16) out of a
+diff that would be garbage.
+
+**Line endings.** Lines keep their `"\r\n"`, so a CRLF file with one changed line
+shows one changed line, like git. A file whose only change is CRLF to LF (or back)
+would otherwise show every line removed and added; it gets a note instead.
+
+**Unchanged files left out.** The result describes changes. A path that was recorded but
+ended identical (changed back, or created then deleted) is not listed.
+
+**Missing copy is an error.** Without the before state any diff would be wrong, so this
+fails loudly rather than calling the file "added".
+
+**Measured.** During development the Python version printed hunks identical to
+`difflib.unified_diff` and to the system `diff -u` on 500 files of 200 lines with one to
+four random line edits each. On 4,000 random small inputs (alphabet of up to 5 lines,
+missing final newlines) each script rebuilt the new text from the old, its patch
+applied, and it was never longer than `difflib`'s. A joined patch with an added, a
+deleted, a changed and a CRLF file applied with `git apply` and `patch -p1 -E`.
+
+## Local-model notes
+
+- Whole-file rewrites: small models often rewrite a file with a write tool to change one
+  line. The diff compares content, so it shows only that line.
+- Missing final newline: small models often omit it. The hunk shows
+  `\ No newline at end of file` on the line that lacks it.
+- Line endings: a model rewriting a CRLF file usually writes LF. The note
+  `only line endings changed` reports it when that is the only change; if the model also
+  edited lines, every line shows as changed (the `"\r"` is visible in the diff).
+- Shell edits (`sed -i`, `echo > file`, `git checkout`) bypass `before_write`, so those
+  files are missing from `saved`. Give the model a write tool and tell it to use it.
+- No model calls are made, so model quirks do not affect the function itself. There are
+  no live cases.
+
+## Files
+
+- `session_diff.py`, `session_diff.ts`, `session_diff.rs`: the three implementations,
+  same steps (comments numbered 1 to 7).
+- `test/scenarios.json`: 17 scripted cases (exact expected output). Saved copies live
+  under `$WORKDIR/.store/copies/`; files that are not UTF-8 are created by the drivers
+  from the input field `bytes` (`{"name": [byte, ...]}`).
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

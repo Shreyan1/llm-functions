@@ -1,0 +1,260 @@
+# suggest-rules
+
+> Read past session files and the ids of the tool calls the user approved by hand, and suggest allow
+> rules in `permission-rules` syntax for the calls approved again and again. No model calls, never
+> writes anything, deterministic. Independent reference code, not the source of any product. Known as
+> `/fewer-permission-prompts` and "don't ask again" (Claude Code), `prefix_rule` (Codex CLI), "Allow
+> always" (opencode), "Allow for all future sessions" (Gemini CLI); this file does not describe how any
+> of them is built.
+
+## Signatures
+
+    Python      suggest_rules(sessions, check, root="", min_count=3, min_sessions=2, max_sessions=50,
+                              max_bytes=2000000) -> dict
+                raises SuggestRulesError
+    TypeScript  suggestRules(sessions: unknown, check: Check,
+                             {root?, minCount?, maxSessions?, minSessions?, maxBytes?} = {}) -> Found
+                throws Error
+                type Check = (name: string, args: string) => { decision?: unknown }
+    Rust        suggest_rules(sessions: &Value, check: Check, root: &str, min_count: usize,
+                              min_sessions: usize, max_sessions: usize, max_bytes: usize)
+                              -> Result<Value, String>
+                pub type Check<'a> = &'a dyn Fn(&str, &str) -> Result<Value, String>;
+
+Defaults in TypeScript are the same as in Python. Rust has no defaults; pass 3, 2, 50, 2_000_000.
+
+## Inputs and outputs
+
+- `sessions`: a list of `{"path": str, "approved": [str, ...]}`, one per saved session, in the order to
+  read them (newest first is a good choice, because of `max_sessions`). `path` is a session file in the
+  `04-sessions/session-resume` format. `approved` lists the tool call ids the user approved at a prompt
+  in that session. Extra keys are ignored.
+- `check(name, arguments)`: the user's current rules. Called once per approved call that generalises
+  (see Behaviour 6), with the call's `function.name` and its `function.arguments` string unchanged.
+  Must return an object whose `decision` is `"allow"`, `"ask"` or `"deny"`; any other value counts as
+  ask. Normally `lambda n, a: check_permission(n, a, rules, root=root)` from
+  `06-safety/permission-rules`. Errors it raises propagate unchanged.
+- `root`: the project directory. Absolute paths inside it are made relative to it before grouping.
+  Without it, every absolute path counts as outside the project.
+- `min_count`: a group needs at least this many approved calls. Default 3.
+- `min_sessions`: a group needs approvals in at least this many different sessions. Default 2.
+- `max_sessions`: only the first this many entries of `sessions` are read. Default 50.
+- `max_bytes`: only the first this many bytes of each file are read. Default 2,000,000.
+- Result:
+
+      {"suggestions": [{"rule": str, "count": int, "sessions": int, "example": str}, ...],
+       "withheld":    [{"subject": str, "count": int, "sessions": int, "example": str, "reason": str}, ...],
+       "notes":       [str, ...]}
+
+  `rule` is a valid `permission-rules` allow rule. `subject` is display text only and is often not a
+  valid rule (`shell(cd ...)`, `read_file(outside the project)`). `example` is the first approved call
+  in the group: the command or path as the model sent it, or the raw arguments string for other tools,
+  cut to 120 code points plus `...`. `notes` says what the caps left out.
+
+## Behaviour
+
+1. Validation, in this order. If any of `min_count`, `min_sessions`, `max_sessions`, `max_bytes` is
+   below 1: error. `sessions` not a list: error. Then, for each entry read (only the first
+   `max_sessions`): not an object, `path` not a string, `approved` not a list, or an `approved` item
+   not a string: error. Entries past `max_sessions` are not checked.
+2. If `sessions` has more than `max_sessions` entries, the note
+   `Read only the first <max_sessions> of <n> sessions.` is added first.
+3. Reading a file: open it and read at most `max_bytes + 1` bytes. Any failure to open or read (missing
+   file, a directory) is the error `cannot read the session file <path>`. If more than `max_bytes`
+   bytes came back, the data is cut after the last `\n` within the first `max_bytes` bytes (to nothing
+   if there is none) and the note `Read only the start of <path>, because it is larger than <max_bytes> bytes.`
+   is added.
+4. The data is decoded as UTF-8 with replacement characters and split on `\n`. Each line is parsed as
+   JSON; lines that do not parse are skipped silently. Only records `{"type": "message", "message":
+   {...}}` whose message has `role` `"assistant"` and a list `tool_calls` are used. Each tool call that
+   is an object with a string `id` is recorded as id -> its `function` value; the first call with a
+   given id wins. Compaction records and every other record type are ignored (the calls they hold also
+   appear in the earlier message records).
+5. Each id in `approved` is used once, in list order; repeats are ignored. An id that no recorded call
+   has is ignored. A call whose `function` is not an object, whose `name` is not a string, or whose
+   `arguments` is not a string is ignored.
+6. Generalising one call (name, arguments). Arguments that are empty after stripping spaces, tabs, CR
+   and LF count as `{}`; otherwise they must parse as JSON, or the call is ignored.
+   - Tools other than `shell`, `bash`, `read_file`, `write_file`, `edit_file`, `list_files`: if the
+     arguments are a JSON object, subject = the tool name, reason BARE; otherwise ignored.
+   - For the six tools, the designated argument (`command` for shell and bash, `path` for the rest)
+     must be an object field holding a string that is not blank, or the call is ignored.
+   - Shell: words = the command split on spaces and tabs, empty words dropped. If the command contains
+     any of `; & | < > $ ` ( ) { } \`, LF or CR anywhere (inside quotes too): subject =
+     `<tool>(<head> ...)`, reason CHAINED. `<head>` is the first word, cut after its first `=` if it
+     has one, so a `NAME=value` never shows its value.
+   - Shell: program = the first word without one leading `./`. If it is empty, starts with `.`, `_`,
+     `+` or `-`, or has a character outside `A-Z a-z 0-9 . _ + -`: subject `<tool>(<head> ...)`, reason
+     UNUSUAL. This catches `/usr/bin/x`, `~/x`, `NAME=value cmd`, quoted program names and non-ASCII.
+   - Shell: prefix = the first word (with its `./` if it had one); plus the second word if it is a
+     subcommand; and if the second word is exactly `run` and a third word exists and is a subcommand,
+     the third word too. A subcommand is 1 to 24 code points, starts with `a-z`, and has only
+     `a-z 0-9 - _ :`. Subject = `<tool>(<prefix joined by one space>*)`, reason = RISKY(prefix).
+   - RISKY(prefix): for each entry of NEVER in order, the first where `entry` starts with the prefix
+     text (so the rule `prefix*` would match it), or where some tail of the prefix words (words i..end,
+     joined by one space) equals the entry or starts with the entry plus a space. Reason:
+     `A rule for this would also allow "<entry>", which is on the never-suggest list of commands that delete, change permissions, run other code, reach the network or rewrite history.`
+     No match: reason "".
+   - NEVER: rm rmdir shred dd mkfs truncate chmod chown chgrp sudo su doas kill killall pkill shutdown
+     reboot sh bash zsh fish eval exec source env xargs nohup timeout nice command find npx python
+     python3 node ruby perl php curl wget ssh scp rsync nc, `git push`, `git reset`, `git clean`,
+     `git checkout`, `git restore`, `git rebase`, `npm publish`, `cargo publish`.
+   - Path: the path is normalised by text as in permission-rules (drop empty and `.` segments, `..`
+     removes the previous segment unless that is `..`, a relative path keeps leading `..`, `/..` is
+     `/`, empty is `.`), then an absolute path equal to or under the normalised `root` is made
+     relative (`root` itself becomes `.`). If the result is `..`, starts with `/` or starts with `../`:
+     subject `<tool>(outside the project)`, reason OUTSIDE.
+   - Path: if the first segment has a character outside `A-Z a-z 0-9 . _ + -`: subject
+     `<tool>(<first segment> ...)`, reason UNUSUAL.
+   - Path: rule = `<tool>(<first segment>/**)` if the path has more than one segment, else
+     `<tool>(<path>)` (a top-level file, or `.`). Then each segment, lower-cased, is checked in order;
+     the first that is one of `.git .ssh .aws .gnupg .netrc .npmrc .pypirc id_rsa id_ed25519`, starts
+     with `.env`, ends with `.pem .key .p12 .pfx`, or contains `secret`, `credential` or `password`
+     gives the reason `A rule for this would also allow "<path, clipped>", which looks like a secret, a key or git internals.`
+     Otherwise the reason is "".
+7. For a call that generalises, `check(name, arguments)` is called. `allow`: the call is skipped
+   entirely (it would not prompt again). `deny`: the reason becomes
+   `Your current rules deny "<example>", so a rule for this group is not suggested.`
+8. Grouping is by subject string, in first-seen order. Each call adds 1 to `count`; a session adds 1
+   to `sessions` the first time it adds to the group. The group's `example` is that of its first call.
+   The group's reason is the first non-empty reason of any of its calls, so one risky, sensitive or
+   denied call withholds the whole group.
+9. Groups with `count >= min_count` and `sessions >= min_sessions` are kept, sorted by count then
+   sessions, both descending; ties keep first-seen order (stable sort). Groups with reason "" become
+   suggestions (subject as `rule`), the others become withheld.
+
+Reason texts (exact):
+
+- BARE: `This tool has no argument a rule can name, so the only rule would be its bare name, which allows every call.`
+- CHAINED: `The command chains, pipes, redirects or uses variables, so a prefix rule cannot describe it safely.`
+- UNUSUAL: `It starts with a path, an assignment or unusual characters, so no safe pattern can be made from it.`
+- OUTSIDE: `The path is outside the project, and rules are only suggested for paths inside it.`
+
+Lengths are in Unicode code points in all three languages. Lower-casing uses each language's Unicode
+lower-case (`str.lower`, `toLowerCase`, `to_lowercase`).
+
+## Errors
+
+All start with `suggest_rules: `.
+
+- `min_count, min_sessions, max_sessions and max_bytes must all be at least 1`
+- `sessions must be a list of {"path": text, "approved": [call ids as text]}`
+- `cannot read the session file <path>`
+- Errors from `check` propagate unchanged.
+
+Python raises `SuggestRulesError`, TypeScript throws `Error`, Rust returns `Err(String)`. A negative
+limit cannot be written in Rust (`usize`).
+
+## Integration
+
+- Recording approvals: in your agent loop, when `permission-rules` (and `approval-modes`) say ask and
+  the user says yes, add the call's `id` to a list for the current session, and save it next to the
+  session file (for example `session.approved.json`). Do not add it to the session file itself:
+  `session-resume`'s loader reports unknown record types as repairs on every load.
+- Use the same `rules` and `root` in `check` as the agent uses at run time, so "already allowed" and
+  "denied" mean the same thing here as there.
+- Show the suggestions and let the user choose. Add the chosen `rule` strings to the `allow` list of
+  the rules passed to `check_permission`. The function writes nothing.
+- Deny beats allow in `permission-rules`, so an accepted suggestion can never undo a deny rule. A
+  suggestion such as `edit_file(src/**)` still allows `src/.env` unless a deny rule such as
+  `edit_file(.env)` exists; keep such deny rules.
+- `example` is the user's own call, verbatim apart from clipping. It can contain secrets from
+  arguments; show it locally only.
+- Run it occasionally (at start-up, or on a command), not on every turn: it reads files.
+- Tools not in the fixed table (MCP tools, web fetch, custom tools) are never suggested. To support
+  another tool with a command or path argument, add it to `FIELDS` in all three files and to the
+  `fields` you pass `check_permission`.
+
+Known limits:
+
+- A command is cut at the first two words (three after `run`), so `ls`, `ls src` and `ls src/lib`
+  give the groups `ls*`, `ls src*` and `ls*`. Fragmented counts mean fewer suggestions, never wider ones.
+- `prefix*` matches more than the prefix (`ls*` matches `lsof`, `git status*` matches `git statusx`);
+  the NEVER check runs against this widened form.
+- The NEVER list cannot be complete. Wrappers further down a command (`uv run npx x`, `make deploy`
+  running a script) are not looked into. Review suggestions before accepting them.
+- `2>&1`, pipes and `&&` withhold a call even when every part is harmless.
+- Operator characters inside quotes (`git commit -m "a; b"`) also withhold the call.
+- Each `sessions` entry counts as its own session; listing the same file twice counts it twice.
+- Python's `json.loads` accepts `NaN` and `Infinity` in a line; TypeScript and Rust do not. Such a
+  line is read by Python only. Session files written by `session-resume` never contain them.
+
+## Design rationale
+
+**Suggest, never write.** An allow rule removes a question for good. Claude Code's "don't ask again"
+writes the rule at the moment of approval, while the user is looking at the command; a batch of
+rules found later in old transcripts has no such moment, so the user must see them first. Returning
+data also keeps the function free of any settings format.
+
+**Ask the user's rules through a function.** Matching rules (the shell splitter, globbing, path
+normalisation) is all in `permission-rules`. A second copy would drift. Passing `check` in follows the
+project's rule that functions are passed in, never imported, and makes "already covered" and "already
+denied" exactly the run-time answer. It also means a call approved before the user added a rule for
+it no longer counts.
+
+**Prefix of program and subcommand.** This is what Codex CLI documents as a `prefix_rule` token list
+(`["gh", "pr", "view"]`) and what opencode documents as the proposed pattern (`git status *`). Arguments
+past the subcommand vary from call to call and are where paths, URLs and secrets live, so they never
+enter a rule. The subcommand test (short, lower case, no `.` `/` `=`) keeps paths and file names out.
+`run` gets one more word because `npm run*` would allow every script in `package.json`.
+
+**`prefix*`, not `prefix *`.** In `permission-rules` the star is literal about the space, so `npm test *`
+does not match `npm test`. Claude Code and opencode document a special case where a trailing ` *`
+also matches the bare command; this project chose literal patterns. `prefix*` covers both forms in
+one rule. The cost is the widening (`ls*` matches `lsof`), so the NEVER check asks whether any NEVER
+entry starts with the prefix, which is exactly what the widened rule would match.
+
+**Tails in the NEVER check.** `time rm x`, `sudo apt`, `uv run python x.py` put a NEVER command after
+the first word. Checking every tail of the prefix words catches these without a list of wrappers.
+
+**Chains withheld, not split.** Claude Code documents saving one rule per part of a compound command,
+and Codex documents splitting plain `&&`/`||`/`;`/`|` chains. Splitting needs a real shell splitter
+(quotes, escapes, substitution), which is the largest part of `permission-rules`. Withholding is safe:
+the parts still earn suggestions when they are approved on their own.
+
+**Paths by top folder.** `read_file(src/**)` is the smallest pattern that covers a habit such as
+reading the source tree. One folder deeper fragments the counts; the bare tool would include
+`.env` and everything else. A top-level file is suggested by name; in `permission-rules` a name
+without `/` matches at any depth, which is usually what people want for `README.md`.
+
+**One bad call withholds the group.** A group is one rule. If any call it would cover is risky,
+sensitive or denied, the rule would cover that too, so the group is shown as withheld with the
+reason of the first such call.
+
+**Two thresholds.** Twenty approvals in one session are often one task (a test loop). Approvals across
+sessions show a habit, which is what a lasting rule is for. Both default low (3 calls, 2 sessions)
+because the output is only a suggestion.
+
+**Caps.** Old sessions can be large and many. Reading at most `max_bytes` per file and `max_sessions`
+files bounds time and memory; notes say what was left out so a short result is not mistaken for a
+complete one.
+
+**Where the field differs.** Claude Code's `/fewer-permission-prompts` is documented as looking for
+read-only Bash and MCP calls in transcripts and writing an allowlist to `.claude/settings.json`; this
+function bases suggestions on what the user really approved, never suggests MCP or other bare tools,
+and writes nothing. Gemini CLI documents an opt-in "Allow for all future sessions" that saves a policy
+rule, and Cline documents category switches with the model flagging commands that need approval,
+rather than rules learned from history.
+
+## Local-model notes
+
+- Malformed or empty-string arguments: the call is ignored (not counted), since nothing can be
+  generalised from it. `""` for a tool without parameters counts as `{}`.
+- Wrong argument names (`cmd` instead of `command`): ignored, like permission-rules, which denies them.
+- Doubled spaces and tabs between words (`make  test`, `make\ttest`): split away, so they group with
+  `make test`.
+- `2>&1` appended to most commands: withheld as CHAINED. Approving the plain command produces the
+  suggestion.
+- Absolute paths inside the project and `./` prefixes: normalised, so they group with the short form.
+- Short reused ids (`call_1`): ids are looked up only within their own session file.
+
+## Files
+
+- `suggest_rules.py`, `suggest_rules.ts`, `suggest_rules.rs`: the three implementations, same steps
+  (numbered 1 to 5 in comments; steps 2 and 3 are in `read_calls`).
+- `test/scenarios.json`: scripted cases with small session files written to a temporary folder.
+  No live cases: the function calls no model.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; they build `check` from
+  `06-safety/permission-rules` with the scenario's `rules` and `root`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

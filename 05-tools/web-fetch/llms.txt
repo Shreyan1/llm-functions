@@ -267,6 +267,16 @@ a fact at the end). The quirks below are handled for less careful models, each c
 - JavaScript-only pages: an explicit "no readable text" reply instead of an empty string.
 - Following instructions inside a page: mitigated by wording only; see Integration.
 
+Also measured (Q4_K_M, same settings, 3 runs per case in each language):
+
+- Llama-3.2-3B passed both live cases every run.
+- gemma-4-E2B passed the short page every run but failed the long one every run. After the first 300
+  characters it told the user to "call the `web_fetch` tool again with the `start` parameter set to 300"
+  instead of making that call itself. The reply's instruction to read on was clear; the model handed it to
+  the user.
+- Llama-3.2-1B failed both every run. It did not call the tool, and on the long page it invented the
+  file's contents.
+
 ## Files
 
 - `web_fetch.py`, `web_fetch.ts`, `web_fetch.rs`: the three implementations, same steps, same texts.

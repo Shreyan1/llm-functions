@@ -1,0 +1,254 @@
+# model-switch
+
+> Wrap several named model functions into one `llm(messages, tools)`, so an agent
+> can switch model between turns and fall back to the next model when one fails.
+> Independent reference code, not the source of any product. Comparable to `/model`
+> and `--fallback-model` in Claude Code, `/model` in Codex CLI, Aider and Goose,
+> `/models` in opencode and router fallbacks in LiteLLM; this file does not
+> describe how any of them is built.
+
+## Signatures
+
+    Python      model_switch(models, session) -> llm                     raises ModelSwitchError
+                    llm(messages, tools=None) -> reply + {"model": name}   raises ModelSwitchError
+                                                                           or the model's own error
+                model_command(text, models, session) -> str or None
+                models = [(name, llm), ...]; session = dict
+    TypeScript  modelSwitch(models: [string, LLM][], session: Session): Switched   throws Error
+                    Switched = (messages, tools?) => Promise<Reply & {model: string}>
+                modelCommand(text, models, session): string | null
+                exported types: Session, Fallback
+    Rust        model_switch<'a>(models: &'a [(&'a str, Llm<'a>)], session: &'a RefCell<Value>)
+                    -> Result<Switched<'a>, String>
+                    Switched<'a> = Box<dyn Fn(&[Value], &[Value]) -> Result<Value, String> + 'a>
+                model_command(text: &str, models: &[(&str, Llm)], session: &RefCell<Value>) -> Option<String>
+                Llm<'a> = &'a dyn Fn(&[Value], &[Value]) -> Result<Value, String>   (empty tools slice = none)
+
+## Inputs and outputs
+
+- `models`: name and model function pairs, in fallback order. Each model
+  function has the client contract (`00-start-here/client`): it returns
+  `{"message", "usage", "finish_reason", "reasoning"}` and raises on failure.
+  Names must be unique and the list must not be empty.
+- `session`: a mutable object the caller owns. It is the only argument that is
+  changed, on purpose. Fields:
+  - `active` (string, required): the model each call tries first. The caller
+    changes it between calls to switch (directly or through `model_command`).
+  - `answered` (string, default `""`): the model that answered the last call.
+  - `owners` (list of `[start, name]`, default `[]`): position in the
+    conversation from which each model wrote the assistant messages, in
+    increasing order of `start`. A new entry is added only when the answering
+    model differs from the last entry's model, so it grows by at most one per call.
+  - `length` (int, default 0): the length of the message list sent on the last
+    answered call.
+  - `log` (list, default `[]`): the last 20 fallback records, newest last, each
+    `{"call": n, "model": name, "kind": kind, "error": text}`. `call` is the
+    value of `calls` for the call that fell back; `error` is the first 200 code
+    points of the error text.
+  - `calls` (int, default 0): calls made through the wrapper, counted from 1.
+  Missing fields are filled with their defaults when `model_switch` is called.
+  The whole session is JSON, so it can be saved with the conversation and
+  passed back in to resume.
+- The wrapped `llm(messages, tools)`: same arguments as any model. Returns the
+  answering model's reply as a new object with one extra key, `"model"`, the
+  name of the model that answered. The `message` inside is the model's own,
+  unchanged (any reasoning it holds stays, so the same model gets it back).
+- `model_command(text, models, session)`: returns the text to show the user, or
+  None / null when `text` is not a `/model` command.
+
+## Behaviour
+
+The wrapped `llm`, on every call:
+
+1. `session.active` must be one of the names, or the call fails (it is checked
+   on every call because the caller may change it between calls).
+2. Order: the active model, then the other models in the order given in
+   `models`. Each model is tried at most once per call.
+3. `session.calls` goes up by one.
+4. If `len(messages) < session.length`, the conversation was shortened since the
+   last answer (compaction, rewind, branch). `owners` becomes
+   `[[0, answered]]`, or `[]` if nothing has answered yet: everything left is
+   credited to the last model that answered.
+5. For each model in order, the request is built from `messages`:
+   - Walk the messages with an index `i`; the owner of position `i` is the name of
+     the last `owners` entry whose `start <= i`, or unknown if there is none.
+   - An `assistant` message whose owner is known and differs from the model
+     being called is replaced by a copy without the keys `reasoning_content`,
+     `reasoning`, `thinking` and `reasoning_details`, and with `<think>` text
+     removed from `content` (every `<think>...</think>` block, and everything
+     before a `</think>` that has no opening tag before it; if anything was
+     removed the content is trimmed). Other keys, such as `tool_calls`, stay.
+   - Every other message is sent as given. Messages before the first `owners`
+     entry (history given at the start, not written through this wrapper) are
+     sent as given unless the session already credits them.
+6. The model is called with that request and the same `tools`.
+7. If it raises, the error text (Python `str(e)`, TypeScript `e.message`,
+   Rust the `Err` string) is classified:
+   - starts with `cannot reach ` or `cannot read the response` ->
+     `unreachable` (connection refused, DNS failure, timeout, connection dropped
+     while reading; the second form is Rust only);
+   - does not start with `HTTP ` -> not retryable;
+   - contains, ignoring case, `does not support tools` (Ollama, HTTP 400) or
+     `tools param requires` (llama.cpp started without `--jinja`, HTTP 500) ->
+     `no_tools`;
+   - the three characters after `HTTP ` are `404` -> `not_found`;
+   - `408`, `429` or any status starting with `5` -> `overloaded`;
+   - anything else (400, 401, 403, 413, 422, other 4xx) -> not retryable.
+   Not retryable: the error is re-raised unchanged (same exception object in
+   Python and TypeScript, same string in Rust) and no other model is tried.
+   Retryable: a record is appended to `session.log` (oldest dropped past 20),
+   `"<name>: <first 200 code points>"` is noted for the final error, and the
+   next model is tried.
+8. If it answers: when `owners` is empty or its last entry's model is not this
+   model, `[len(messages), name]` is appended (the reply will sit at that
+   position if the caller appends it). `answered` becomes the name, `length`
+   becomes `len(messages)`, and the reply is returned with `"model"` added.
+   A reply is never judged: an empty answer or `finish_reason: "length"` is
+   returned as is, not retried elsewhere.
+9. If every model failed in a retryable way, the call fails with
+   `model_switch: every model failed: a: <error>; b: <error>`, in the order tried.
+
+`model_command(text, models, session)`:
+
+1. Split `text` on white space. If there are no words or the first is not
+   exactly `/model`, return None / null (`/models` and `please use /model b`
+   are not commands).
+2. `/model` alone: return `Active model: <active>. Available: a, b.`
+3. Otherwise the rest of the words joined by single spaces is the wanted name.
+   If it is not a model name, return `Unknown model <wanted>. Available: a, b.`
+   and change nothing.
+4. Else set `session.active` and return `Now using <name>. The conversation carries over.`
+   The switch applies from the next call of the wrapper.
+
+## Errors
+
+- `model_switch: no models given`: empty `models` (at construction).
+- `model_switch: model names must be unique` (at construction).
+- `model_switch: the active model must be one of a, b`: `session.active` is
+  missing, not a string, or not a name; at construction and on every call.
+- `model_switch: every model failed: <name>: <error>; ...`: every model raised a
+  retryable error during one call.
+- Any non-retryable error from a model is passed on unchanged, for example
+  `HTTP 400: {"error": "..."}` or an exception from the caller's own code.
+
+## Integration
+
+- Give the wrapper to `agent_loop` (01-loop/agent-loop) in place of `llm`; it
+  needs no change there. Pass the user's input to `model_command` first, and send
+  it to the agent only when the result is None.
+- Show `reply["model"]` or `session["answered"]` in the interface, and write
+  `session["log"]` to your logs. A model that appears in the log on every call
+  is worth switching away from.
+- Use one wrapper and one session per conversation. `owners` positions refer to
+  the message list the agent keeps; side requests that are not part of that list
+  (such as `side_question`) should use a plain model, not the wrapper, or the
+  positions they record will not match.
+- Set a short `timeout` on each local client (the client default is 600 s), or
+  a hung server holds the turn for ten minutes before the fallback starts.
+- After `compact` (02-context/compact) the list is shorter, so the session
+  credits the whole compacted list to the model that answered last (step 4).
+- Save the session with the conversation (04-sessions/session-resume) to keep
+  the active model and the owners across restarts. History from elsewhere can
+  be credited by passing `owners` in the session, e.g. `[[2, "a"]]`.
+- Retries of the same model (backoff after a 429) are not done here; wrap each
+  model in your own retry function if you want them. Effort levels are a
+  separate concern (01-loop/effort).
+
+## Design rationale
+
+- One wrapped `llm` rather than a new loop: every function in this project
+  takes `llm` as an argument, so a wrapper with the same contract works with all
+  of them, including the agent loop, without changes.
+- Classification by error text: the client turns every failure into one of a
+  few message shapes (`HTTP <status>: <body>`, `cannot reach <url>: <reason>`,
+  `the response from <url> is not JSON`, `response has no choices`, `... is over
+  10 MB`, and in Rust `cannot read the response from <url>: ...`). The text is
+  the same contract in all three languages, while exception types are not
+  (Rust has only strings), so the text is what is read. Errors raised by other
+  code (a bug in the caller's tool code, a fake model) do not match and pass on.
+- What counts as retryable: failures that belong to one model or server, which
+  another one may not share. Unreachable and timed-out servers, rate limits
+  (429), request timeouts (408), server errors (5xx), a model the server does
+  not have (404) and a model without tool support. Not retryable: anything about
+  the request itself (400, 413, 422), which every model would refuse, and
+  authentication (401, 403), which is a setup error that should be fixed, not
+  covered up by paying for another model on every turn. A malformed 2xx body
+  ("not JSON", "no choices") is also passed on, because it usually means a wrong
+  URL or proxy, which is a setup error too.
+- A context-size error (llama.cpp: HTTP 400 `exceed_context_size_error`) is not
+  retried. A bigger-context fallback could help, as LiteLLM's separate
+  `context_window_fallbacks` do, but most fallback models are smaller, and
+  compaction is the fix that keeps working.
+- The tool-support phrases are read from source: Ollama builds
+  `does not support tools` in server/images.go and answers 400; llama.cpp throws
+  `tools param requires --jinja flag` in tools/server/server-common.cpp, which
+  its generic handler answers with 500. vLLM only rejects a named `tool_choice`
+  without a parser, and the client never sends `tool_choice`, so it is not matched.
+- Fixed order, at most once each: predictable, bounded (a call makes at most
+  `len(models)` requests) and easy to read in the log. No cooldowns or retries of
+  the same model, which LiteLLM documents; they need a clock, and this code is
+  deterministic.
+- Fallback is per call, not sticky: Claude Code documents the same for its
+  fallback chain ("your next message tries the primary model first again"). The
+  cost is one failed request per call while the active model is down; a short
+  timeout keeps that small, and the log makes it visible so the user can switch.
+- Reasoning is stripped only for a different model. Qwen3's model card says
+  earlier turns should hold only the final answer, but DeepSeek's thinking-mode
+  docs say that with tools, `reasoning_content` must be passed back in all later
+  requests or the API returns 400. Stripping everything would break DeepSeek;
+  stripping nothing would show one model's private reasoning to another, which
+  reads it as part of the answer, and send fields the other server may reject.
+  Tracking who wrote what is the smallest thing that satisfies both.
+- Ownership as `[start, name]` segments, not a tag on each message: the message
+  contract allows no extra keys, and segments cost one entry per switch.
+  Positions are valid while the caller only appends; a shorter list is the
+  signal that they are not, and crediting what is left to the last model that
+  answered is right for the common case (compaction keeps the latest turns).
+  When the list is rewritten to the same length or longer, the positions may be
+  wrong; that is a known limit.
+- The client already moves `<think>` text and reasoning fields out of `message`
+  into `reply.reasoning`, so with this project's client nothing needs stripping.
+  The stripping matters when callers keep reasoning in messages (as DeepSeek's
+  API requires) or use another client.
+- The session belongs to the caller, so the interface can show and save it, and
+  so the wrapper stays a plain function (Python dict, TypeScript object, Rust
+  `RefCell<Value>` because the model contract is `Fn`).
+- Other model-specific parts of a conversation are not handled: tool-call id
+  formats some templates require (for example short alphanumeric ids), images
+  for a text-only model, and a system prompt written for one model. The
+  caller must handle those if its models need it.
+
+## Local-model notes
+
+- A llama.cpp server still loading a model answers every request with 503
+  `Loading model`: counted as overloaded, so the next model answers.
+- Ollama with a model whose template has no tool support answers 400
+  `... does not support tools`: counted as `no_tools`.
+- llama.cpp started without `--jinja` answers 500 `tools param requires --jinja flag`: counted as `no_tools`.
+- A model that accepts tools but whose template drops them (the client notes
+  this for DeepSeek-R1-Distill) gives no error and answers without calling
+  tools; nothing here can detect that.
+- Client timeouts become `cannot reach <url>: timed out` (Python), `cannot
+  reach <url>: ` plus fetch's timeout message (TypeScript), or `cannot reach`
+  plus a ureq transport error (Rust): all `unreachable`.
+- Node's fetch refuses some ports outright (`bad port`, for example 9); that
+  still reads as `cannot reach` and falls back.
+- Verified on this machine against the real client with a closed local port:
+  Python `[Errno 61] Connection refused`, TypeScript `connect ECONNREFUSED`, Rust
+  `Connection Failed: Connect error: Connection refused`, all prefixed `cannot
+  reach` and classified `unreachable`.
+
+## Files
+
+- `model_switch.py`, `model_switch.ts`, `model_switch.rs`: the three
+  implementations, same steps and same names.
+- `test/scenarios.json`: 19 scripted cases and one live case. The live case
+  puts an unreachable model (a closed port) before the real local model and
+  checks that the local model answers and the log says `unreachable`.
+- `test/driver.*`: build fake models over the scripted server (each can raise
+  scripted errors first, keep its reasoning in the message as a field or as
+  `<think>` text, or use the real client at a URL), then run a list of steps
+  (a user message, tool results, a `/model` command, setting the active model,
+  shortening the list) and return the turns, the messages and the session.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

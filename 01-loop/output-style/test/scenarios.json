@@ -1,0 +1,658 @@
+{
+  "function": "output_style",
+  "scenarios": [
+    {
+      "name": "a built-in name in any letter case and with spaces around it gives that style's fixed section",
+      "input": {
+        "op": "style",
+        "choice": "  Concise "
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "concise",
+          "description": "Short replies: the result first, no preamble or recap.",
+          "path": "",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the default style is a section like any other, so switching always swaps exactly one section",
+      "input": {
+        "op": "style",
+        "choice": "default"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "default",
+          "description": "Clear, complete replies: the result first, then the detail.",
+          "path": "",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, then give the detail that supports it. Use short paragraphs, and lists where there are several items. Put code, commands and file paths in backticks. After a change, say what you changed and how you checked it. If you are not sure of something, say so."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a custom style file gives its front matter name and description and its body as the section, with quotes, comments and colons handled",
+      "input": {
+        "op": "style",
+        "choice": "styles/reviewer.md"
+      },
+      "files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "Reviewer",
+          "description": "Lists problems by severity: blocking, then minor.",
+          "path": "styles/reviewer.md",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not."
+        }
+      },
+      "expect_files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file saved on Windows with a byte order mark and CRLF line endings, and non-ASCII text, reads the same as any other",
+      "input": {
+        "op": "style",
+        "choice": "styles/café.md"
+      },
+      "files": {
+        "styles/café.md": "﻿---\r\nname: naïve café\r\ndescription: Replies in plain words 😀 日本語\r\n---\r\nWrite like a friendly colleague. Explain naïve café 😀 日本語 terms.\r\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "naïve café",
+          "description": "Replies in plain words 😀 日本語",
+          "path": "styles/café.md",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nWrite like a friendly colleague. Explain naïve café 😀 日本語 terms."
+        }
+      },
+      "expect_files": {
+        "styles/café.md": "﻿---\r\nname: naïve café\r\ndescription: Replies in plain words 😀 日本語\r\n---\r\nWrite like a friendly colleague. Explain naïve café 😀 日本語 terms.\r\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown choice is an error that names the built-in styles",
+      "input": {
+        "op": "style",
+        "choice": "pirate"
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: no built-in style or style file named \"pirate\". Built-in styles: default, concise, explanatory"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty choice is an error",
+      "input": {
+        "op": "style",
+        "choice": "  "
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: choice must not be empty"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a size limit below 1 is an error",
+      "input": {
+        "op": "style",
+        "choice": "concise",
+        "max_bytes": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: max_bytes must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file over the size limit is an error naming its size, and it is never read",
+      "input": {
+        "op": "style",
+        "choice": "styles/reviewer.md",
+        "max_bytes": 100
+      },
+      "files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: styles/reviewer.md: the file is 245 bytes, over the limit of 100"
+      },
+      "expect_files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a front matter key from another tool is an error naming the key and its line, not silently ignored",
+      "input": {
+        "op": "style",
+        "choice": "styles/diagrams.md"
+      },
+      "files": {
+        "styles/diagrams.md": "---\nname: Diagrams first\ndescription: Lead every explanation with a diagram\nkeep-coding-instructions: true\n---\nStart with a Mermaid diagram.\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: styles/diagrams.md: unknown key \"keep-coding-instructions\" on line 4. The keys are name and description"
+      },
+      "expect_files": {
+        "styles/diagrams.md": "---\nname: Diagrams first\ndescription: Lead every explanation with a diagram\nkeep-coding-instructions: true\n---\nStart with a Mermaid diagram.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a custom file may not take a built-in name, so a name always means one style",
+      "input": {
+        "op": "style",
+        "choice": "styles/mine.md"
+      },
+      "files": {
+        "styles/mine.md": "---\nname: Concise\ndescription: My own concise style.\n---\nBe brief.\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: styles/mine.md: the name \"Concise\" is already a built-in style"
+      },
+      "expect_files": {
+        "styles/mine.md": "---\nname: Concise\ndescription: My own concise style.\n---\nBe brief.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder given as the choice is an error",
+      "input": {
+        "op": "style",
+        "choice": "styles"
+      },
+      "files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "output_style: styles: not a file"
+      },
+      "expect_files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "listing gives the built-ins, then each valid *.md file in name order, and skips each bad file with the reason, ignoring hidden files, other files and subfolders",
+      "input": {
+        "op": "list",
+        "folder": "styles",
+        "max_bytes": 300,
+        "write_bytes": {
+          "styles/o-latin1.md": [
+            45,
+            45,
+            45,
+            10,
+            110,
+            97,
+            109,
+            101,
+            58,
+            32,
+            99,
+            97,
+            102,
+            233,
+            10,
+            100,
+            101,
+            115,
+            99,
+            114,
+            105,
+            112,
+            116,
+            105,
+            111,
+            110,
+            58,
+            32,
+            76,
+            97,
+            116,
+            105,
+            110,
+            45,
+            49,
+            46,
+            10,
+            45,
+            45,
+            45,
+            10,
+            66,
+            101,
+            32,
+            98,
+            114,
+            105,
+            101,
+            102,
+            46,
+            10
+          ]
+        }
+      },
+      "files": {
+        "styles/a-reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n",
+        "styles/b-again.md": "---\nname: reviewer\ndescription: Same name in another letter case.\n---\nBe brief.\n",
+        "styles/c-no-front.md": "Be brief.\n",
+        "styles/d-open.md": "---\nname: open\ndescription: Never closed.\nBe brief.\n",
+        "styles/e-indented.md": "---\nname: indented\ndescription: A YAML block.\n  more text\n---\nBe brief.\n",
+        "styles/f-no-colon.md": "---\nname: nocolon\njust words\n---\nBe brief.\n",
+        "styles/g-twice.md": "---\nname: twice\nname: again\ndescription: Two names.\n---\nBe brief.\n",
+        "styles/h-no-name.md": "---\ndescription: No name.\n---\nBe brief.\n",
+        "styles/i-no-description.md": "---\nname: nodesc\ndescription: \"\"\n---\nBe brief.\n",
+        "styles/j-long-name.md": "---\nname: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\ndescription: Long name.\n---\nBe brief.\n",
+        "styles/k-long-description.md": "---\nname: longdesc\ndescription: ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n---\nBe brief.\n",
+        "styles/l-empty-body.md": "---\nname: empty\ndescription: Nothing below.\n---\n\n  \n",
+        "styles/m-built-in.md": "---\nname: Explanatory\ndescription: Clashes with a built-in.\n---\nExplain.\n",
+        "styles/n-teacher.md": "---\nname: teacher\ndescription: Explains each step for a beginner.\n---\nExplain each step in plain words.\n",
+        "styles/.backup.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n",
+        "styles/notes.txt": "not a style\n",
+        "styles/deeper/inner.md": "---\nname: inner\ndescription: Two levels down.\n---\nBe brief.\n",
+        "styles/z-big.md": "---\nname: big\ndescription: Too big.\n---\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "styles": [
+            {
+              "name": "default",
+              "description": "Clear, complete replies: the result first, then the detail.",
+              "path": ""
+            },
+            {
+              "name": "concise",
+              "description": "Short replies: the result first, no preamble or recap.",
+              "path": ""
+            },
+            {
+              "name": "explanatory",
+              "description": "Adds a short Why: note on the choices behind each change.",
+              "path": ""
+            },
+            {
+              "name": "Reviewer",
+              "description": "Lists problems by severity: blocking, then minor.",
+              "path": "styles/a-reviewer.md"
+            },
+            {
+              "name": "teacher",
+              "description": "Explains each step for a beginner.",
+              "path": "styles/n-teacher.md"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "styles/b-again.md",
+              "reason": "the name \"reviewer\" is already used by styles/a-reviewer.md"
+            },
+            {
+              "path": "styles/c-no-front.md",
+              "reason": "no front matter: the first line must be \"---\""
+            },
+            {
+              "path": "styles/d-open.md",
+              "reason": "the front matter is not closed with a \"---\" line"
+            },
+            {
+              "path": "styles/e-indented.md",
+              "reason": "line 4 of the front matter is not \"key: value\""
+            },
+            {
+              "path": "styles/f-no-colon.md",
+              "reason": "line 3 of the front matter is not \"key: value\""
+            },
+            {
+              "path": "styles/g-twice.md",
+              "reason": "\"name\" is given twice"
+            },
+            {
+              "path": "styles/h-no-name.md",
+              "reason": "no name in the front matter"
+            },
+            {
+              "path": "styles/i-no-description.md",
+              "reason": "no description in the front matter"
+            },
+            {
+              "path": "styles/j-long-name.md",
+              "reason": "the name is over 64 characters"
+            },
+            {
+              "path": "styles/k-long-description.md",
+              "reason": "the description is over 200 characters"
+            },
+            {
+              "path": "styles/l-empty-body.md",
+              "reason": "no instructions after the front matter"
+            },
+            {
+              "path": "styles/m-built-in.md",
+              "reason": "the name \"Explanatory\" is already a built-in style"
+            },
+            {
+              "path": "styles/o-latin1.md",
+              "reason": "not UTF-8 text"
+            },
+            {
+              "path": "styles/z-big.md",
+              "reason": "the file is 341 bytes, over the limit of 300"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "styles/.backup.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n",
+        "styles/a-reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n",
+        "styles/b-again.md": "---\nname: reviewer\ndescription: Same name in another letter case.\n---\nBe brief.\n",
+        "styles/c-no-front.md": "Be brief.\n",
+        "styles/d-open.md": "---\nname: open\ndescription: Never closed.\nBe brief.\n",
+        "styles/deeper/inner.md": "---\nname: inner\ndescription: Two levels down.\n---\nBe brief.\n",
+        "styles/e-indented.md": "---\nname: indented\ndescription: A YAML block.\n  more text\n---\nBe brief.\n",
+        "styles/f-no-colon.md": "---\nname: nocolon\njust words\n---\nBe brief.\n",
+        "styles/g-twice.md": "---\nname: twice\nname: again\ndescription: Two names.\n---\nBe brief.\n",
+        "styles/h-no-name.md": "---\ndescription: No name.\n---\nBe brief.\n",
+        "styles/i-no-description.md": "---\nname: nodesc\ndescription: \"\"\n---\nBe brief.\n",
+        "styles/j-long-name.md": "---\nname: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\ndescription: Long name.\n---\nBe brief.\n",
+        "styles/k-long-description.md": "---\nname: longdesc\ndescription: ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n---\nBe brief.\n",
+        "styles/l-empty-body.md": "---\nname: empty\ndescription: Nothing below.\n---\n\n  \n",
+        "styles/m-built-in.md": "---\nname: Explanatory\ndescription: Clashes with a built-in.\n---\nExplain.\n",
+        "styles/n-teacher.md": "---\nname: teacher\ndescription: Explains each step for a beginner.\n---\nExplain each step in plain words.\n",
+        "styles/notes.txt": "not a style\n",
+        "styles/o-latin1.md": "---\nname: caf�\ndescription: Latin-1.\n---\nBe brief.\n",
+        "styles/z-big.md": "---\nname: big\ndescription: Too big.\n---\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder that does not exist gives only the built-ins, because agents look in places that may not exist",
+      "input": {
+        "op": "list",
+        "folder": "nowhere"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "styles": [
+            {
+              "name": "default",
+              "description": "Clear, complete replies: the result first, then the detail.",
+              "path": ""
+            },
+            {
+              "name": "concise",
+              "description": "Short replies: the result first, no preamble or recap.",
+              "path": ""
+            },
+            {
+              "name": "explanatory",
+              "description": "Adds a short Why: note on the choices behind each change.",
+              "path": ""
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "listing with a size limit below 1 is an error",
+      "input": {
+        "op": "list",
+        "folder": "styles",
+        "max_bytes": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "list_styles: max_bytes must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "switching swaps the style section in place, keeps the rules around it, and reports that the prompt changed",
+      "input": {
+        "op": "switch",
+        "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.\n\n# Environment\n\nWorking folder: /home/ana/app",
+        "current": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+        "choice": "explanatory"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "explanatory",
+          "description": "Adds a short Why: note on the choices behind each change.",
+          "path": "",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers.",
+          "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers.\n\n# Environment\n\nWorking folder: /home/ana/app",
+          "changed": true
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "switching to the style already in use leaves the prompt byte for byte the same, so the cache is kept",
+      "input": {
+        "op": "switch",
+        "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.\n\n# Environment\n\nWorking folder: /home/ana/app",
+        "current": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+        "choice": "CONCISE"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "name": "concise",
+          "description": "Short replies: the result first, no preamble or recap.",
+          "path": "",
+          "section": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+          "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.\n\n# Environment\n\nWorking folder: /home/ana/app",
+          "changed": false
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a current section that is not in the prompt is an error",
+      "input": {
+        "op": "switch",
+        "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.",
+        "current": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+        "choice": "default"
+      },
+      "replies": [],
+      "expect": {
+        "error": "switch_style: the current style section is not in the system prompt"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a current section found twice is an error, because the swap could hit the wrong text",
+      "input": {
+        "op": "switch",
+        "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.\n\n# Environment\n\nWorking folder: /home/ana/app\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+        "current": "# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.",
+        "choice": "default"
+      },
+      "replies": [],
+      "expect": {
+        "error": "switch_style: the current style section is in the system prompt more than once"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty current section is an error",
+      "input": {
+        "op": "switch",
+        "prompt": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely.\n\n# Environment\n\nWorking folder: /home/ana/app",
+        "current": "",
+        "choice": "default"
+      },
+      "replies": [],
+      "expect": {
+        "error": "switch_style: the current style section is not in the system prompt"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a fake model sees the core rules then the style; a switch changes the system message of the next request, and choosing the same style again does not",
+      "input": {
+        "op": "chat",
+        "core": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.",
+        "turns": [
+          {
+            "choice": "concise",
+            "user": "Which file sets the port?"
+          },
+          {
+            "choice": "styles/reviewer.md",
+            "user": "Review my change to config.py."
+          },
+          {
+            "choice": "styles/reviewer.md",
+            "user": "And the tests?"
+          }
+        ]
+      },
+      "files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "replies": [
+        {
+          "content": "config.py sets it."
+        },
+        {
+          "content": "blocking, config.py:3, the port is a string."
+        },
+        {
+          "content": "minor, test_config.py:9, no test for 0."
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            "config.py sets it.",
+            "blocking, config.py:3, the port is a string.",
+            "minor, test_config.py:9, no test for 0."
+          ],
+          "changed": [
+            true,
+            false
+          ]
+        }
+      },
+      "expect_files": {
+        "styles/reviewer.md": "---\n# A style for code review replies\nname: \"Reviewer\"\ndescription: Lists problems by severity: blocking, then minor.\n---\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not.\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nKeep replies short. The first sentence gives the result or the answer, and a simple question gets one to three sentences. Leave out greetings, step-by-step narration and closing summaries. Still write in full whatever the user asks for, and any error, failing test or warning they need in order to act safely."
+            },
+            {
+              "role": "user",
+              "content": "Which file sets the port?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not."
+            },
+            {
+              "role": "user",
+              "content": "Which file sets the port?"
+            },
+            {
+              "role": "assistant",
+              "content": "config.py sets it."
+            },
+            {
+              "role": "user",
+              "content": "Review my change to config.py."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Never run commands that delete files without asking. Call tools only with valid JSON arguments.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\n## Replies\n\nList each problem as one line: severity, file:line, what is wrong.\nEnd with one line: ready to merge, or not."
+            },
+            {
+              "role": "user",
+              "content": "Which file sets the port?"
+            },
+            {
+              "role": "assistant",
+              "content": "config.py sets it."
+            },
+            {
+              "role": "user",
+              "content": "Review my change to config.py."
+            },
+            {
+              "role": "assistant",
+              "content": "blocking, config.py:3, the port is a string."
+            },
+            {
+              "role": "user",
+              "content": "And the tests?"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "in the explanatory style a small model adds a Why: note after the answer",
+      "input": {
+        "op": "chat",
+        "core": "You are a coding assistant.",
+        "turns": [
+          {
+            "choice": "explanatory",
+            "user": "Write a Python function that returns the largest of three numbers."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.replies.0",
+          "op": "contains",
+          "value": "def "
+        },
+        {
+          "path": "result.replies.0",
+          "op": "contains_i",
+          "value": "why:"
+        }
+      ]
+    }
+  ]
+}

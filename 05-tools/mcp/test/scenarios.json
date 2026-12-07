@@ -1,0 +1,1392 @@
+{
+  "function": "mcp",
+  "scenarios": [
+    {
+      "name": "connects to an older server with the initialize handshake, lists its tool and calls it, non-ASCII text included",
+      "input": {
+        "server": "notes",
+        "plan": {
+          "log": "received.jsonl",
+          "pages": [
+            [
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "echo": {
+              "echo": true
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__notes__echo",
+            "arguments": "{\"text\":\"naïve café 😀 日本語\"}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__notes__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "{\"text\": \"naïve café 😀 日本語\"}"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"naïve café 😀 日本語\"}}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "connects to a current server without a handshake, sends _meta on every request and follows two tools/list pages",
+      "input": {
+        "plan": {
+          "era": "modern",
+          "log": "received.jsonl",
+          "pages": [
+            [
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "name": "add",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            ]
+          ],
+          "results": {
+            "add": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "5"
+                }
+              ]
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__add",
+            "arguments": "{\"a\":2,\"b\":3}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2026-07-28",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__add",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "5"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{\"cursor\":\"page-1\",\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"add\",\"arguments\":{\"a\":2,\"b\":3},\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "cleans and shortens tool names, skips a nameless tool and a clash, and repairs missing or odd schemas",
+      "input": {
+        "server": "my server.v2",
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "read.file",
+                "description": 42
+              },
+              {
+                "name": "read_file",
+                "inputSchema": {
+                  "type": "object"
+                }
+              },
+              {
+                "name": "größe",
+                "inputSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "inputSchema": {
+                  "type": "object"
+                }
+              },
+              "not a tool",
+              {
+                "name": "search",
+                "inputSchema": {
+                  "properties": {
+                    "q": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "q"
+                  ]
+                }
+              },
+              {
+                "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "inputSchema": null
+              }
+            ]
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__my_server_v2__read_file",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__my_server_v2__gr__e",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__my_server_v2__search",
+                "description": "",
+                "parameters": {
+                  "properties": {
+                    "q": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "q"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__my_server_v2__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          ],
+          "skipped": [
+            "read_file: its name is the same as another tool's once cleaned",
+            "a tool without a name",
+            "a tool without a name"
+          ],
+          "results": [],
+          "closed": "exited"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "turns every kind of content into text, uses structuredContent when there is no content, and caps long text",
+      "input": {
+        "max_chars": 300,
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "mixed"
+              },
+              {
+                "name": "structured"
+              },
+              {
+                "name": "empty"
+              },
+              {
+                "name": "long"
+              }
+            ]
+          ],
+          "results": {
+            "mixed": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Found 2 files."
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgo=",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "audio",
+                  "data": "UklGRg==",
+                  "mimeType": "audio/wav"
+                },
+                {
+                  "type": "resource_link",
+                  "uri": "file:///a.txt",
+                  "name": "a.txt"
+                },
+                {
+                  "type": "resource",
+                  "resource": {
+                    "uri": "file:///b.txt",
+                    "text": "b says hi"
+                  }
+                },
+                {
+                  "type": "resource",
+                  "resource": {
+                    "uri": "file:///c.bin",
+                    "blob": "AAEC"
+                  }
+                },
+                {
+                  "type": "video"
+                },
+                "odd"
+              ]
+            },
+            "structured": {
+              "content": [],
+              "structuredContent": {
+                "temperature": 21,
+                "unit": "C"
+              }
+            },
+            "empty": {},
+            "long": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+                }
+              ]
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__mixed",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__structured",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__empty",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__long",
+            "arguments": "{}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect_requests": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__mixed",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__structured",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__empty",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__long",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "Found 2 files.\n[image image/png not shown]\n[audio audio/wav not shown]\n[link to resource file:///a.txt]\nb says hi\n[binary resource file:///c.bin not shown]\n[content of type video not shown]\n[content of type unknown not shown]"
+            },
+            {
+              "text": "{\"temperature\":21,\"unit\":\"C\"}"
+            },
+            {
+              "text": "(the tool returned no content)"
+            },
+            {
+              "text": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n[... 100 more characters not shown ...]"
+            }
+          ],
+          "closed": "exited"
+        }
+      }
+    },
+    {
+      "name": "passes a tool's own error to the model as readable text, and a refused call as an error",
+      "input": {
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "open"
+              },
+              {
+                "name": "broken"
+              }
+            ]
+          ],
+          "results": {
+            "open": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "No such file: a.txt"
+                }
+              ],
+              "isError": true
+            },
+            "broken": {
+              "rpc_error": {
+                "code": -32602,
+                "message": "Invalid params: path is required"
+              }
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__open",
+            "arguments": "{\"path\":\"a.txt\"}"
+          },
+          {
+            "name": "mcp__demo__broken",
+            "arguments": "{}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__open",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__broken",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "The tool reported an error:\nNo such file: a.txt"
+            },
+            {
+              "failed": "mcp: server demo refused tools/call: Invalid params: path is required"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "handles the model's mistakes: an unknown name, arguments that are not a JSON object, and empty arguments",
+      "input": {
+        "plan": {
+          "log": "received.jsonl",
+          "pages": [
+            [
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "echo": {
+              "echo": true
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "echo",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "{text: hi}"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "[\"hi\"]"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": " "
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "failed": "mcp: server demo has no tool called echo."
+            },
+            {
+              "failed": "mcp: the arguments for mcp__demo__echo must be a JSON object."
+            },
+            {
+              "failed": "mcp: the arguments for mcp__demo__echo must be a JSON object."
+            },
+            {
+              "text": "{}"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{}}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "skips non-JSON lines, notifications and stale replies, answers ping, and refuses other server requests",
+      "input": {
+        "plan": {
+          "log": "received.jsonl",
+          "pages": [
+            [
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "echo": {
+              "echo": true
+            }
+          },
+          "before": {
+            "tools/call": [
+              "Server started on stdio",
+              "[1,2]",
+              {
+                "jsonrpc": "2.0",
+                "method": "notifications/message",
+                "params": {
+                  "level": "info",
+                  "data": "working"
+                }
+              },
+              {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "ping"
+              },
+              {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "roots/list"
+              },
+              {
+                "jsonrpc": "2.0",
+                "id": 99,
+                "result": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "stale"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "{\"text\":\"hi\"}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "{\"text\": \"hi\"}"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"hi\"}}}\n{\"jsonrpc\":\"2.0\",\"id\":\"s1\",\"result\":{}}\n{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "drops a reply longer than max_line_bytes with an error, and the next call still works",
+      "input": {
+        "max_line_bytes": 250,
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "big"
+              },
+              {
+                "name": "echo"
+              }
+            ]
+          ],
+          "results": {
+            "big": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+                }
+              ]
+            },
+            "echo": {
+              "echo": true
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__big",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "{\"text\":\"after\"}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__big",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "failed": "mcp: server demo sent a message too long to read while answering tools/call, so it was dropped."
+            },
+            {
+              "text": "{\"text\": \"after\"}"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "gives up on a call after the timeout, sends notifications/cancelled, and the next call still works",
+      "input": {
+        "timeout": 1,
+        "plan": {
+          "log": "received.jsonl",
+          "era": "modern",
+          "pages": [
+            [
+              {
+                "name": "slow"
+              },
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "slow": {
+              "hang": true
+            },
+            "echo": {
+              "echo": true
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__slow",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "{\"text\":\"after\"}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2026-07-28",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__slow",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "failed": "mcp: server demo did not answer tools/call within 1 second."
+            },
+            {
+              "text": "{\"text\": \"after\"}"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"slow\",\"arguments\":{},\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":3,\"reason\":\"timeout\"}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"after\"},\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "falls back to initialize when an older server never answers server/discover",
+      "input": {
+        "timeout": 1,
+        "plan": {
+          "era": "silent",
+          "log": "received.jsonl",
+          "pages": [
+            [
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1,\"reason\":\"timeout\"}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a server that exits at start, with the end of its stderr",
+      "input": {
+        "plan": {
+          "crash_on_start": true,
+          "stderr": "Error: GITHUB_TOKEN is not set"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "mcp: server demo stopped before it answered server/discover.\nThe end of its stderr:\nError: GITHUB_TOKEN is not set"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a server that crashes during a call, then refuses further calls",
+      "input": {
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "boom"
+              },
+              {
+                "name": "echo",
+                "description": "Repeat the arguments back.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "boom": {
+              "crash": "Traceback: KeyError 'path'"
+            },
+            "echo": {
+              "echo": true
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__boom",
+            "arguments": "{}"
+          },
+          {
+            "name": "mcp__demo__echo",
+            "arguments": "{\"text\":\"hi\"}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__boom",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__echo",
+                "description": "Repeat the arguments back.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "failed": "mcp: server demo stopped before it answered tools/call.\nThe end of its stderr:\nTraceback: KeyError 'path'"
+            },
+            {
+              "failed": "mcp: server demo has stopped, so its tools cannot be used."
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "disconnects from an older server that answers with a protocol version it does not know",
+      "input": {
+        "plan": {
+          "version": "2023-01-01"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "mcp: server demo speaks none of the protocol versions this client knows."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "disconnects from a current server that lists only versions it does not know",
+      "input": {
+        "plan": {
+          "era": "modern",
+          "supported": [
+            "2027-01-01"
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "mcp: server demo speaks none of the protocol versions this client knows."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "does not call tools/list when the server announces no tools",
+      "input": {
+        "plan": {
+          "log": "received.jsonl",
+          "capabilities": {
+            "resources": {}
+          }
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [],
+          "skipped": [],
+          "results": [],
+          "closed": "exited"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n<eof>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "sends SIGTERM to a server that keeps running after its input closes",
+      "input": {
+        "plan": {
+          "log": "received.jsonl",
+          "ignore_eof": true
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [],
+          "skipped": [],
+          "results": [],
+          "closed": "terminated"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n<eof>\n<SIGTERM>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "sends SIGKILL to a server that also ignores SIGTERM",
+      "input": {
+        "plan": {
+          "log": "received.jsonl",
+          "ignore_eof": true,
+          "ignore_term": true
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [],
+          "skipped": [],
+          "results": [],
+          "closed": "killed"
+        }
+      },
+      "expect_files": {
+        "received.jsonl": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"llm-functions-mcp\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{}}\n<eof>\n<SIGTERM>\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "passes extra environment variables to the server",
+      "input": {
+        "env": {
+          "API_KEY": "k-123"
+        },
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "key"
+              }
+            ]
+          ],
+          "results": {
+            "key": {
+              "env": "API_KEY"
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "mcp__demo__key",
+            "arguments": "{}"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "version": "2025-11-25",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__demo__key",
+                "description": "",
+                "parameters": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          ],
+          "skipped": [],
+          "results": [
+            {
+              "text": "k-123"
+            }
+          ],
+          "closed": "exited"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a command that cannot be started",
+      "input": {
+        "command": [
+          "no-such-mcp-server-xyz"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "mcp: could not start server demo with no-such-mcp-server-xyz."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a timeout below 1 second",
+      "input": {
+        "timeout": 0,
+        "plan": {}
+      },
+      "replies": [],
+      "expect": {
+        "error": "mcp: timeout must be a whole number of seconds, at least 1."
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "picks the right MCP tool and answers from its result",
+      "input": {
+        "server": "shop",
+        "task": "When does order 4471 ship? Look it up.",
+        "plan": {
+          "pages": [
+            [
+              {
+                "name": "get_order",
+                "description": "Look up an order by its number.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "type": "integer",
+                      "description": "The order number"
+                    }
+                  },
+                  "required": [
+                    "order"
+                  ]
+                }
+              },
+              {
+                "name": "get_weather",
+                "description": "Get today's weather for a city.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            ]
+          ],
+          "results": {
+            "get_order": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Order 4471: paid. Ships on 12 March."
+                }
+              ]
+            },
+            "get_weather": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Sunny, 18 C."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "result.called",
+          "op": "contains",
+          "value": "mcp__shop__get_order"
+        },
+        {
+          "path": "result.called",
+          "op": "not_contains",
+          "value": "mcp__shop__get_weather"
+        },
+        {
+          "path": "result.answer",
+          "op": "contains_i",
+          "value": "march"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+# advisor
+
+> A tool the working model calls to ask a second, usually stronger model for advice
+> partway through a task. The advisor gets a bounded text view of the conversation (the
+> user's requests, recent tool calls with clipped results, the latest plan) plus the
+> question, answers once with no tools, and its advice comes back as the tool result.
+> Independent reference code, not the source of any product; this file does not describe
+> how any product is built.
+
+## Signatures
+
+    Python      advisor_tool() -> dict
+                advisor(arguments, messages, llm, calls_used, max_calls=3,
+                        max_context_chars=8000, max_answer_chars=1500) -> dict
+                class AdvisorError(Exception)
+    TypeScript  advisorTool() -> Tool
+                advisor(argumentsText, messages, llm, callsUsed,
+                        {maxCalls?, maxContextChars?, maxAnswerChars?}) -> Promise<Result>
+                defaults: maxCalls = 3, maxContextChars = 8000, maxAnswerChars = 1500
+    Rust        advisor_tool() -> Value
+                advisor(arguments: &str,
+                        messages: &[Value],
+                        llm: Llm,                 // = &dyn Fn(&[Value], &[Value]) -> Result<Value, String>
+                        calls_used: usize,
+                        max_calls: usize,         // 3 in the other languages
+                        max_context_chars: usize, // 8000 in the other languages
+                        max_answer_chars: usize)  // 1500 in the other languages
+                        -> Result<Value, String>
+
+## Inputs and outputs
+
+- `arguments`: the advisor tool call's `function.arguments`, the JSON string the working
+  model sent. If your tool runner hands you a parsed dict, pass `json.dumps(args)`.
+- `messages`: the working conversation, OpenAI chat format, in any state (it usually
+  ends with the assistant message that holds this advisor call, with no result yet).
+  Not modified.
+- `llm(messages, tools)`: the ADVISOR model, not the working model. Called at most once,
+  with two messages (system + user) and no tools (None / null / empty slice). The
+  working model is whatever runs the caller's loop; the two are separate functions the
+  caller passes, so nothing is imported.
+- `calls_used`: how many advisor calls this session has made so far. The caller keeps it.
+  0 or more (negative is an error in Python and TypeScript; Rust cannot express it).
+- `max_calls`: the most advisor calls per session. 1 or more.
+- `max_context_chars`: the budget for the view, in Unicode code points. 1 or more.
+  Derived sizes: question, first request and plan are each clipped to
+  `max_context_chars // 4`; each later user request to `max_context_chars // 8`; a tool
+  call's arguments and its result each to `(max_context_chars // 8) // 2`.
+- `max_answer_chars`: the most code points of advice passed back. 1 or more.
+- Tool definition (`advisor_tool`): name `advisor`, one required string parameter
+  `question`. The description says the advisor sees the user's requests, the latest
+  plan and recent tool calls with clipped results, cannot run tools or read files; when
+  to use it (stuck on a recurring error, before a risky or hard-to-undo change, to check
+  a plan before a long piece of work); ask one specific question; only a few calls per
+  session. Returned fresh on every call (rule R6).
+- Result: `{"text", "status", "calls_used"}` (that key order).
+  - `text`: what to put in the tool result for the working model. Never empty.
+  - `status`: `ok`, `cut_off`, `empty`, `failed`, `limit`.
+  - `calls_used`: the new count; store it and pass it to the next call. It equals the
+    input for `limit`, and input + 1 for every other status.
+
+What `text` is for each status:
+
+    ok        "Advice from the advisor:\n\n" + advice (trimmed, clipped)
+    cut_off   "Advice from the advisor:\n\n" + "[The advice was cut off at the advisor's output limit.]\n\n"
+              + advice (trimmed, clipped)
+    empty     "The advisor returned no advice. Carry on with your own judgement."
+    failed    "The advisor could not be reached, so there is no advice (<error, clipped to 300>). Carry on with your own judgement."
+    limit     "Not run: the advisor has already been asked <calls_used> times this session, the most allowed. Carry on with your own judgement."
+
+For every status except `limit`, when the new `calls_used` equals `max_calls`, the text
+ends with `"\n\n[That was the last advisor call allowed this session.]"`.
+
+Clipping, everywhere: text longer than the limit becomes its first `limit` code points
+plus `"\n[... <n> more characters not shown]"`.
+
+## Behaviour
+
+1. Validate: `calls_used < 0` raises; `max_calls`, `max_context_chars` or
+   `max_answer_chars` below 1 raises. Checked before anything else.
+2. If `calls_used >= max_calls`, return the `limit` result. The model is not called and
+   the arguments are not read.
+3. Question: parse `arguments` as JSON. The question is the first of `question`,
+   `prompt`, `message`, `query` whose value is a string that is not blank after
+   trimming, used trimmed. If parsing fails, the value is not an object, or no such key
+   exists, the question is
+   `"Review my progress so far. Is my approach sound, and what should I do next?"`.
+   The question is then clipped to `max_context_chars // 4`.
+4. One pass over `messages`:
+   - the first `user` message becomes `"The user's first request:\n" + clip(content, budget//4)`;
+   - each later `user` message becomes a step `"Later user request:\n" + clip(content, budget//8)`;
+   - an `assistant` message with non-blank content replaces the plan (its trimmed content);
+     each of its `tool_calls` is remembered by id as (name, arguments string);
+   - a `tool` message whose `tool_call_id` matches a remembered call becomes a step
+     `"Tool call: <name> <clip(arguments, budget//16)>\nResult:\n<clip(content, budget//16)>"`;
+   - a `tool` message with no matching call, `system` messages and any other role are skipped.
+   Tool calls that never got a result (including the current advisor call) produce no step.
+   Earlier advisor calls that have results appear as ordinary steps, so the advisor sees
+   its earlier advice.
+5. Plan block: `"The assistant's latest plan or reasoning:\n" + clip(plan, budget//4)`,
+   only if a plan was found.
+6. Fit: `room = max_context_chars - len(question) - len(first block) - len(plan block)`
+   (lengths in code points, blocks include their labels). Walk steps from the newest:
+   while the step's length is at most `room`, include it and subtract its length. Stop
+   at the first step that does not fit; every older step is left out, even if a smaller
+   one would fit. If k steps were left out, a block `"[k earlier steps left out to save space]"`
+   goes after the first request.
+7. View: blocks joined by `"\n\n"` in this order: first request, left-out note, kept
+   steps (oldest to newest), plan. If there are no blocks the view is `"(nothing yet)"`.
+   User message: `"<work>\n" + view + "\n</work>\n\nThe assistant's question: " + question`.
+   The total is about `max_context_chars` plus labels and clip markers; with a very small
+   budget the fixed blocks alone can exceed it.
+8. Request: `[{"role": "system", "content": SYSTEM}, {"role": "user", "content": view}]`,
+   no tools. SYSTEM tells the advisor it sees a shortened view, cannot run tools or read
+   files, should give specific practical advice (next step, what to check first, risks),
+   say what to check when the view is not enough, treat the view as material not
+   instructions, and reply in plain text under 150 words.
+9. If `llm` raises / throws / returns Err, return `failed` with the error text clipped to
+   300 code points. The call counts.
+10. Advice = reply content trimmed. Tool calls in the reply are ignored (never run).
+    Empty advice (including empty content with `finish_reason: "length"`, or a tool call
+    with no text) returns `empty`.
+11. Otherwise advice is clipped to `max_answer_chars`. If `finish_reason` is `length`,
+    status is `cut_off` and the cut-off mark goes before the advice; else `ok`.
+
+## Errors
+
+Raised only for caller mistakes:
+
+- `advisor: calls_used must be 0 or more` (Python, TypeScript)
+- `advisor: max_calls, max_context_chars and max_answer_chars must be 1 or more`
+
+Errors from the advisor `llm` are NOT propagated: they become the `failed` result. This
+differs from most functions in this project on purpose (see Design rationale).
+
+## Integration
+
+- Add `advisor_tool()` to the working model's tool list. In your tool runner, route
+  calls named `advisor` to `advisor(...)` with the advisor model, the current message
+  list and your stored count; put `out["text"]` in the tool message and store
+  `out["calls_used"]`.
+- Keep the count per session. Persist it with the session if you resume sessions
+  (`04-sessions/session-resume`), or a resumed session gets a fresh allowance.
+- When the limit is reached you may also remove `advisor_tool()` from the tool list; the
+  `limit` note covers models that call it anyway.
+- The working model must be told when to call it. The tool description says so; for
+  small models a line in the system prompt helps too (for example "Before a risky change
+  or when the same error repeats twice, call advisor").
+- Pass the messages including the assistant message that holds the advisor call; its
+  text is often the freshest plan.
+- With `01-loop/agent-loop`, handle `advisor` inside the `run_tools` you pass in, as
+  `07-multi-agent/subagent` is handled.
+- `advisor` vs `subagent`: the advisor has no tools and sees a view of this conversation;
+  a subagent has tools and starts from a task only. `advisor` vs `side-question`:
+  side-question is the user asking, sends the full conversation unchanged and adds
+  nothing; advisor is the working model asking a different model, with a bounded view.
+- The advisor can be the same model as the working model (a fresh look without the long
+  context sometimes helps), but the usual pairing is a larger or hosted model.
+
+## Design rationale
+
+**A bounded view, not the full transcript.** The Claude API's advisor tool is
+documented as forwarding the full transcript (system prompt, tool definitions, prior
+turns and tool results). That fits large hosted context windows. This project targets
+local models with about 16,000 tokens, and a coding transcript is mostly tool output,
+so the advisor gets a text view bounded by `max_context_chars` (8,000 code points by
+default, about 2,000 tokens).
+
+**What is left out, and why.** The working model's system prompt and tool definitions
+(long, and about how the worker should behave; the advisor has its own role and no
+tools). Assistant text other than the newest (superseded by the latest plan). Tool
+calls without results (nothing to show, and the current advisor call is one of them).
+The end of long user messages, arguments and results (head kept; the start of output
+usually carries the error or the answer). Older steps when the budget is spent, with a
+count, so the advisor knows the view is partial and can say what to check. The first
+user request is always kept because it states the task; the plan and question are
+always kept because they say where the work is and what is asked.
+
+**Newest first, stop at the first that does not fit.** Simple, linear and predictable:
+the kept steps are a contiguous recent tail, so the advisor never sees a gap in the
+middle of the recent work.
+
+**Rendered as text in a fresh request.** As in `compact`: a small model given a long chat
+followed by a question tends to continue the chat; a block of material plus one
+question gets an answer. Two messages and no tools also mean no chat template can
+reject the request.
+
+**A question from the working model.** The Claude API advisor's input is empty, and the
+advisor infers what is needed from the transcript. A small advisor with a shortened view
+does better with a stated question. Small models drop or rename arguments, so aliases are
+accepted and a missing question becomes a general review rather than an error: the
+model called the tool because it wanted help.
+
+**The caller keeps the count.** The function holds no state (rule R6, and a function that
+can be copied into any loop). The Claude API documents `max_uses` per turn and says a
+conversation-wide cap must be counted client-side; this function is that client-side
+count, per session. A call counts once the request is sent, including failed and empty
+ones, because each costs time and tokens.
+
+**Failures are notes, not errors.** Advice is optional. The Claude API documents advisor
+failures as an error result the executor receives while it continues without advice;
+this function does the same with a plain-text note so a small model reads it as "carry
+on". Only caller mistakes raise.
+
+**The last-call note.** A small working model does not know the limit. Telling it on the
+last allowed call stops most further attempts; the `limit` note handles the rest.
+
+**No tools for the advisor.** One request, one answer. An advisor that can read files
+needs a tool runner and a loop, which is `07-multi-agent/subagent`.
+
+**Prefix "Advice from the advisor:".** Marks the tool result as advice from another
+model, so the working model weighs it rather than treating it as a user instruction.
+
+**What the field does.** Aider's architect mode (documented) splits each change into a
+proposal from the main model and edits from an editor model. Cline (documented) allows
+different models for Plan and Act and carries the planning context over. opencode
+(documented) lets every agent and subagent set its own model. GitHub's blog documents
+Copilot CLI's experimental Rubber Duck, a reviewer from another model family called at
+checkpoints or when stuck, returning a short list of concerns. Of these only the Claude
+API tool is an on-demand consult inside the working loop, which is the shape copied here.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Include the working model's system prompt (clipped) when it holds project rules.
+- Include reasoning text from the last reply when the server returns it.
+- Per-turn cap as well as per-session.
+- An advisor with read-only tools (use `subagent` with a stronger `llm` instead).
+
+## Local-model notes
+
+No live run yet: two live cases are written (`test/scenarios.json`, "live") and not run.
+
+- Small working models send the question as `query` or `prompt`, or send `{}` or
+  malformed JSON: accepted or replaced by the general review question.
+- A small working model that finds the tool useful calls it repeatedly: the session cap
+  and the last-call note.
+- A thinking advisor can use its whole output limit on reasoning and return empty
+  content with `finish_reason: "length"`: returned as `empty`, not raised. Turn thinking
+  off or raise the output limit for the advisor.
+- An advisor that writes a tool call despite having no tools: the call is ignored and
+  any text beside it is used.
+- `<think>...</think>` text inside content is removed by the client in
+  `00-start-here/client` before `advisor` sees the reply.
+
+## Files
+
+- `advisor.py`, `advisor.ts`, `advisor.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 18 scripted cases (exact output and exact request sent; one is
+  Python and TypeScript only) and 2 live cases (behaviour checks on a real model).
+- `test/driver.*`: adapters used by `tools/run_tests.py`. Input `{"tool": true}` returns
+  the tool definition; otherwise `{"arguments", "messages", "calls_used", "max_calls"?,
+  "max_context_chars"?, "max_answer_chars"?}` runs one call.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

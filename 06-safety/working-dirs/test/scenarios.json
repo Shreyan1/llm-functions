@@ -1,0 +1,1539 @@
+{
+  "function": "working_dirs",
+  "scenarios": [
+    {
+      "name": "starts at the project root, allows a path inside it and refuses a sibling folder until it is added",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "describe"
+          },
+          {
+            "op": "check",
+            "path": "src/main.py"
+          },
+          {
+            "op": "check",
+            "path": "../shared/lib/util.py"
+          },
+          {
+            "op": "add",
+            "path": "../shared/lib"
+          },
+          {
+            "op": "check",
+            "path": "../shared/lib/util.py"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root). Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/shared/lib/util.py",
+            "folder": "",
+            "reason": "working_dirs: \"../shared/lib/util.py\" is outside the working folders, because it resolves to $WORKDIR/shared/lib/util.py. The working folders are $WORKDIR/proj."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/shared/lib/util.py",
+            "folder": "$WORKDIR/shared/lib",
+            "reason": ""
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj",
+              "$WORKDIR/shared/lib"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root) and $WORKDIR/shared/lib. Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder to add that is missing, a file, the home folder, a folder that holds it or the whole disk, and says why",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR/shared"
+          },
+          {
+            "op": "add",
+            "path": "missing"
+          },
+          {
+            "op": "add",
+            "path": "src/main.py"
+          },
+          {
+            "op": "add",
+            "path": "~"
+          },
+          {
+            "op": "add",
+            "path": ".."
+          },
+          {
+            "op": "add",
+            "path": "/"
+          },
+          {
+            "op": "add",
+            "path": "~bob/code"
+          },
+          {
+            "op": "add",
+            "path": ""
+          },
+          {
+            "op": "add",
+            "path": "a\u0000b"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR/shared"
+          },
+          {
+            "error": "working_dirs: \"missing\" does not exist."
+          },
+          {
+            "error": "working_dirs: \"src/main.py\" is a file, not a folder."
+          },
+          {
+            "error": "working_dirs: $WORKDIR/shared is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway."
+          },
+          {
+            "error": "working_dirs: $WORKDIR is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway."
+          },
+          {
+            "error": "working_dirs: / is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway."
+          },
+          {
+            "error": "working_dirs: \"~bob/code\" starts with ~ but not ~/, and only your own home folder can be written as ~."
+          },
+          {
+            "error": "working_dirs: the path is empty."
+          },
+          {
+            "error": "working_dirs: the path has a NUL character or is longer than 4096 characters."
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root). Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "adds the whole disk when allow_broad is given, and then allows any path",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "add",
+            "path": "/",
+            "allow_broad": true
+          },
+          {
+            "op": "check",
+            "path": "../secret/key.txt"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "/"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added /."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/secret/key.txt",
+            "folder": "/",
+            "reason": ""
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "ignores a duplicate or a folder already inside another, and drops added folders inside a new parent",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "add",
+            "path": "../shared/lib"
+          },
+          {
+            "op": "add",
+            "path": "~/shared/docs/"
+          },
+          {
+            "op": "add",
+            "path": "../shared/./lib"
+          },
+          {
+            "op": "add",
+            "path": "src"
+          },
+          {
+            "op": "add",
+            "path": "../shared"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/docs."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "$WORKDIR/shared/lib is already a working folder, so nothing changed."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "$WORKDIR/proj/src is already inside the working folder $WORKDIR/proj, so nothing changed."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared. It holds $WORKDIR/shared/lib, $WORKDIR/shared/docs, so they were taken off the list."
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj",
+              "$WORKDIR/shared"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root) and $WORKDIR/shared. Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "adding a folder through a link stores the real folder, so the link name and the target are the same folder",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "add",
+            "path": "../libl"
+          },
+          {
+            "op": "add",
+            "path": "../shared/lib"
+          },
+          {
+            "op": "check",
+            "path": "../libl/util.py"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "$WORKDIR/shared/lib is already a working folder, so nothing changed."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/shared/lib/util.py",
+            "folder": "$WORKDIR/shared/lib",
+            "reason": ""
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "caps the number of folders, and refuses a max_dirs below 1",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "add",
+            "path": "../shared/lib",
+            "max_dirs": 2
+          },
+          {
+            "op": "add",
+            "path": "../shared/docs",
+            "max_dirs": 2
+          },
+          {
+            "op": "add",
+            "path": "../shared/docs",
+            "max_dirs": 0
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "error": "working_dirs: there are already 2 working folders, the most allowed. Remove one first."
+          },
+          {
+            "error": "working_dirs: max_dirs must be 1 or more."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "follows links before deciding, so a link that leads outside is refused and one that stays inside is allowed",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "check",
+            "path": "out/passwords.txt"
+          },
+          {
+            "op": "check",
+            "path": "key.txt"
+          },
+          {
+            "op": "check",
+            "path": "inlink/main.py"
+          },
+          {
+            "op": "check",
+            "path": "dangling"
+          },
+          {
+            "op": "check",
+            "path": "dangling/new.txt"
+          },
+          {
+            "op": "check",
+            "path": "../loop"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/secret/passwords.txt",
+            "folder": "",
+            "reason": "working_dirs: \"out/passwords.txt\" is outside the working folders, because it resolves to $WORKDIR/secret/passwords.txt. The working folders are $WORKDIR/proj."
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/secret/key.txt",
+            "folder": "",
+            "reason": "working_dirs: \"key.txt\" is outside the working folders, because it resolves to $WORKDIR/secret/key.txt. The working folders are $WORKDIR/proj."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: \"dangling\" cannot be resolved, because $WORKDIR/proj/dangling is a broken link, a link loop or a folder that cannot be read."
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: \"dangling/new.txt\" cannot be resolved, because $WORKDIR/proj/dangling is a broken link, a link loop or a folder that cannot be read."
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: \"../loop\" cannot be resolved, because $WORKDIR/loop is a broken link, a link loop or a folder that cannot be read."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removes .. from the text first and allows a file that does not exist yet",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "check",
+            "path": "src/../../secret/key.txt"
+          },
+          {
+            "op": "check",
+            "path": "out/../src/main.py"
+          },
+          {
+            "op": "check",
+            "path": "src/new/deep/file.py"
+          },
+          {
+            "op": "check",
+            "path": "./src//main.py/"
+          },
+          {
+            "op": "check",
+            "path": "src/main.py/inner.txt"
+          },
+          {
+            "op": "check",
+            "path": "/"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/secret/key.txt",
+            "folder": "",
+            "reason": "working_dirs: \"src/../../secret/key.txt\" is outside the working folders, because it resolves to $WORKDIR/secret/key.txt. The working folders are $WORKDIR/proj."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/new/deep/file.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py/inner.txt",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": false,
+            "path": "/",
+            "folder": "",
+            "reason": "working_dirs: \"/\" is outside the working folders, because it resolves to /. The working folders are $WORKDIR/proj."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads relative paths from the current folder, which can move only inside the working folders",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "cd",
+            "path": "src"
+          },
+          {
+            "op": "check",
+            "path": "main.py"
+          },
+          {
+            "op": "add",
+            "path": "../../shared/lib"
+          },
+          {
+            "op": "cd",
+            "path": "../../secret"
+          },
+          {
+            "op": "cd",
+            "path": "missing"
+          },
+          {
+            "op": "cd",
+            "path": "main.py"
+          },
+          {
+            "op": "cd",
+            "path": "~/shared/lib"
+          },
+          {
+            "op": "check",
+            "path": "util.py"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj"
+              ],
+              "cwd": "$WORKDIR/proj/src",
+              "home": "$WORKDIR"
+            },
+            "note": "The current folder is now $WORKDIR/proj/src."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj/src",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "error": "working_dirs: \"../../secret\" is outside the working folders, because it resolves to $WORKDIR/secret. The working folders are $WORKDIR/proj, $WORKDIR/shared/lib."
+          },
+          {
+            "error": "working_dirs: \"missing\" does not exist."
+          },
+          {
+            "error": "working_dirs: \"main.py\" is a file, not a folder."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/shared/lib",
+              "home": "$WORKDIR"
+            },
+            "note": "The current folder is now $WORKDIR/shared/lib."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/shared/lib/util.py",
+            "folder": "$WORKDIR/shared/lib",
+            "reason": ""
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj",
+              "$WORKDIR/shared/lib"
+            ],
+            "cwd": "$WORKDIR/shared/lib",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root) and $WORKDIR/shared/lib. Relative paths start from the current folder, $WORKDIR/shared/lib. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removes an added folder, moves the current folder back to the root, and refuses to remove the root",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "add",
+            "path": "../shared/lib"
+          },
+          {
+            "op": "add",
+            "path": "../shared/docs"
+          },
+          {
+            "op": "cd",
+            "path": "../shared/lib"
+          },
+          {
+            "op": "remove",
+            "path": "."
+          },
+          {
+            "op": "check",
+            "path": "../lib/util.py"
+          },
+          {
+            "op": "remove",
+            "path": "~/proj"
+          },
+          {
+            "op": "remove",
+            "path": "../secret"
+          },
+          {
+            "op": "remove",
+            "path": "../shared/docs"
+          },
+          {
+            "op": "remove",
+            "path": "../shared/docs"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/lib."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Added $WORKDIR/shared/docs."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/lib",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/shared/lib",
+              "home": "$WORKDIR"
+            },
+            "note": "The current folder is now $WORKDIR/shared/lib."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj",
+                "$WORKDIR/shared/docs"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Removed $WORKDIR/shared/lib. The current folder was inside it, so it is now the project root $WORKDIR/proj."
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/lib/util.py",
+            "folder": "",
+            "reason": "working_dirs: \"../lib/util.py\" is outside the working folders, because it resolves to $WORKDIR/lib/util.py. The working folders are $WORKDIR/proj, $WORKDIR/shared/docs."
+          },
+          {
+            "error": "working_dirs: \"~/proj\" is the project root, which cannot be removed."
+          },
+          {
+            "error": "working_dirs: \"../secret\" is not an added working folder. The added folders are $WORKDIR/shared/docs."
+          },
+          {
+            "state": {
+              "dirs": [
+                "$WORKDIR/proj"
+              ],
+              "cwd": "$WORKDIR/proj",
+              "home": "$WORKDIR"
+            },
+            "note": "Removed $WORKDIR/shared/docs."
+          },
+          {
+            "error": "working_dirs: \"../shared/docs\" is not an added working folder. No folders were added."
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root). Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a project root that is relative, missing, a file or too broad, and a relative home",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "start",
+            "root": "$WORKDIR/nope",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj/README.md",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "start",
+            "root": "$WORKDIR",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "start",
+            "root": "/",
+            "home": ""
+          },
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "me"
+          },
+          {
+            "op": "start",
+            "root": "$WORKDIR",
+            "home": "$WORKDIR",
+            "allow_broad": true
+          },
+          {
+            "op": "check",
+            "path": "secret/key.txt"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "error": "working_dirs: the project root must be an absolute path."
+          },
+          {
+            "error": "working_dirs: \"$WORKDIR/nope\" does not exist."
+          },
+          {
+            "error": "working_dirs: \"$WORKDIR/proj/README.md\" is a file, not a folder."
+          },
+          {
+            "error": "working_dirs: $WORKDIR is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway."
+          },
+          {
+            "error": "working_dirs: / is the whole disk or holds the home folder, so it would open almost every file to the agent. Add a narrower folder, or pass allow_broad to add it anyway."
+          },
+          {
+            "error": "working_dirs: home must be an absolute path, or empty when there is none."
+          },
+          {
+            "dirs": [
+              "$WORKDIR"
+            ],
+            "cwd": "$WORKDIR",
+            "home": "$WORKDIR"
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/secret/key.txt",
+            "folder": "$WORKDIR",
+            "reason": ""
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "answers the paths a small model gets wrong with a reason it can act on",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "check",
+            "path": ""
+          },
+          {
+            "op": "check",
+            "path": "/no/such/project/src/main.py"
+          },
+          {
+            "op": "check",
+            "path": "~/proj/src/main.py"
+          },
+          {
+            "op": "check",
+            "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "op": "check",
+            "path": "../yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: the path is empty."
+          },
+          {
+            "allowed": false,
+            "path": "/no/such/project/src/main.py",
+            "folder": "",
+            "reason": "working_dirs: \"/no/such/project/src/main.py\" is outside the working folders, because it resolves to /no/such/project/src/main.py. The working folders are $WORKDIR/proj."
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/src/main.py",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: the path has a NUL character or is longer than 4096 characters."
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+            "folder": "",
+            "reason": "working_dirs: \"../yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy...\" is outside the working folders, because it resolves to $WORKDIR/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy. The working folders are $WORKDIR/proj."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "without a home folder, a path starting with ~ is refused with a reason",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj"
+          },
+          {
+            "op": "check",
+            "path": "~/proj/README.md"
+          },
+          {
+            "op": "describe"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": ""
+          },
+          {
+            "allowed": false,
+            "path": "",
+            "folder": "",
+            "reason": "working_dirs: \"~/proj/README.md\" starts with ~, but no home folder was given."
+          },
+          {
+            "root": "$WORKDIR/proj",
+            "writable": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "prompt": "You may read and change files only inside these working folders, $WORKDIR/proj (the project root). Relative paths start from the current folder, $WORKDIR/proj. A path outside these folders is refused, so if the task needs one, ask the user to add it."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps non-ASCII names as they are, in paths and reasons",
+      "input": {
+        "steps": [
+          {
+            "op": "start",
+            "root": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "op": "check",
+            "path": "naïve café 😀 日本語.md"
+          },
+          {
+            "op": "check",
+            "path": "../naïve café 😀 日本語.md"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "dirs": [
+              "$WORKDIR/proj"
+            ],
+            "cwd": "$WORKDIR/proj",
+            "home": "$WORKDIR"
+          },
+          {
+            "allowed": true,
+            "path": "$WORKDIR/proj/naïve café 😀 日本語.md",
+            "folder": "$WORKDIR/proj",
+            "reason": ""
+          },
+          {
+            "allowed": false,
+            "path": "$WORKDIR/naïve café 😀 日本語.md",
+            "folder": "",
+            "reason": "working_dirs: \"../naïve café 😀 日本語.md\" is outside the working folders, because it resolves to $WORKDIR/naïve café 😀 日本語.md. The working folders are $WORKDIR/proj."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a state that start_dirs did not return",
+      "input": {
+        "steps": [
+          {
+            "op": "check",
+            "path": "a.txt",
+            "state": {
+              "dirs": [],
+              "cwd": "/",
+              "home": ""
+            }
+          },
+          {
+            "op": "describe",
+            "state": {
+              "dirs": [
+                "relative"
+              ],
+              "cwd": "/",
+              "home": ""
+            }
+          },
+          {
+            "op": "add",
+            "path": "/tmp",
+            "state": null
+          }
+        ]
+      },
+      "files": {
+        "proj/src/main.py": "print('hi')\n",
+        "proj/README.md": "# app\n",
+        "shared/lib/util.py": "x = 1\n",
+        "shared/docs/guide.md": "guide\n",
+        "secret/key.txt": "s3cret\n"
+      },
+      "links": {
+        "proj/out": "../secret",
+        "proj/inlink": "src",
+        "proj/key.txt": "../secret/key.txt",
+        "proj/dangling": "../nothing",
+        "libl": "shared/lib",
+        "loop": "loop"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "error": "working_dirs: state must be the object that start_dirs returned."
+          },
+          {
+            "error": "working_dirs: state must be the object that start_dirs returned."
+          },
+          {
+            "error": "working_dirs: state must be the object that start_dirs returned."
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/README.md": "# app\n",
+        "proj/src/main.py": "print('hi')\n",
+        "secret/key.txt": "s3cret\n",
+        "shared/docs/guide.md": "guide\n",
+        "shared/lib/util.py": "x = 1\n"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

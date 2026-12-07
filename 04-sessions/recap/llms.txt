@@ -1,0 +1,184 @@
+# recap
+
+> Write a short recap of an agent session for the person returning to it (asked, done, left, waiting on), in one
+> model call, with the files changed, commands run and waiting calls collected in code from the tool calls.
+> Independent reference code, not the source of any product. Known as `/recap` and session recap in Claude Code;
+> this file does not describe how any product is built.
+
+## Signatures
+
+    Python      recap(messages, llm, max_words=30, max_input_chars=12000,
+                      edit_tools=("edit_file", "write_file"), shell_tools=("shell", "bash")) -> dict
+                raises RecapError
+                EDIT_TOOLS, SHELL_TOOLS: the default tuples
+    TypeScript  recap(messages, llm, {maxWords?, maxInputChars?, editTools?, shellTools?}) -> Promise<Recap>
+                throws Error
+                EDIT_TOOLS, SHELL_TOOLS: exported readonly arrays
+    Rust        recap(messages: &[Value], llm: Llm, max_words: usize, max_input_chars: usize,
+                      edit_tools: &[&str], shell_tools: &[&str]) -> Result<Value, String>
+                pub const EDIT_TOOLS, SHELL_TOOLS: &[&str]
+                pub type Llm<'a> = &'a dyn Fn(&[Value], &[Value]) -> Result<Value, String>;
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages (`system`, `user`, `assistant` with optional `tool_calls`, `tool` with
+  `tool_call_id`). Not modified.
+- `llm(messages, tools)`: returns `{"message": {"role": "assistant", "content": str}, "finish_reason": str, ...}`.
+  Called at most once, with two messages (system, user) and no tools.
+- `max_words`: the most words kept in each of the four lines. Default 30. Below 1 is an error.
+- `max_input_chars`: the most code points of rendered session text sent to the model (the first request, the
+  markers and the facts block come on top). Default 12000, about 3,000 to 4,000 tokens. Below 1 is an error.
+- `edit_tools`: names of tools that change files. The path is read from the JSON argument `path`.
+- `shell_tools`: names of tools that run commands. The command is read from the JSON argument `command`.
+- Returns, keys in this order:
+  - `recap`: the labelled lines that were found, in the order Asked, Done, Left, Waiting on, joined by `\n`,
+    each written as `"Asked: " + text` (likewise `"Done: "`, `"Left: "`, `"Waiting on: "`). Missing lines are left
+    out.
+  - `sections`: `{"asked", "done", "left", "waiting_on"}`, each the line's text without its label, or `""`.
+  - `files_changed`: paths from edit calls whose result came back, first-seen order, no repeats, at most 30.
+  - `commands`: commands from shell calls whose result came back, in order, the last 10 only, repeats kept.
+  - `pending_tools`: names of the tool calls in the last assistant message that have no result yet (for example a
+    call waiting for the user's approval). Empty when nothing is waiting.
+
+## Behaviour
+
+1. `max_words < 1` and `max_input_chars < 1` are errors, checked in that order. Then, if every message is a
+   `system` message (including an empty list), it is an error and the model is not called.
+2. Rendering, one pass over the messages:
+   - `system` messages are skipped (instructions to the agent, not events of the session).
+   - `user` and other non-tool roles: `[<role>]\n<content>`, content cut to 2,000 code points. Empty content
+     gives the `[<role>]` line alone.
+   - `assistant`: `[assistant]`, then the content line if non-empty, then one line per tool call:
+     `[called tool <name> with <arguments>]`, arguments cut to 400 code points.
+   - `tool`: `[result of tool <name>]\n<content>`, content cut to 400 code points. `<name>` comes from the call
+     with the same id in the most recent non-tool message, or `unknown`.
+   - A cut adds `\n[... <n> more characters not shown]`.
+   - Parts are joined by a blank line.
+3. Collection, in the same pass. Every non-tool message resets the set of waiting calls to its own `tool_calls`
+   (calls left unanswered by an earlier message were abandoned). A tool result removes its call from the set and:
+   - if the call's name is in `edit_tools`, its `path` argument is added to `files_changed` unless already there
+     or 30 paths are already listed;
+   - else if the name is in `shell_tools`, its `command` argument is added to `commands`.
+   Arguments that are not a JSON object, or a missing, empty or non-string value, add nothing. Paths and commands
+   have runs of whitespace (newlines included) turned into one space and are cut to 200 code points.
+   After the pass, the calls still in the set are `pending_tools`, and `commands` keeps its last 10 entries.
+4. The first `user` message with non-empty content is remembered as the first request.
+5. If the rendered text is longer than `max_input_chars` code points, it becomes:
+   `"[the session began with this request]\n" + <first request cut to 1,000 code points> + "\n\n"` (only if there
+   is a first request) `+ "[... earlier messages not shown]\n" + <last max_input_chars code points of the text>`.
+   The cut can fall in the middle of a word or message.
+6. The request: system message `RECAPPER`, then one user message:
+   `"<session>\n" + text + "\n</session>\n\n<facts>\n" + facts + "</facts>\n\n" + ASK + max_words + " words."`
+   where `facts` is three blocks, each `"<Title> (collected from the tool calls):\n"` followed by one
+   `"- <item>\n"` per item, or `"- none\n"`. The titles are `Files changed`, `Commands run, most recent last`,
+   `Tool calls still waiting for a result`. `ASK` asks for exactly four lines starting with `Asked:`, `Done:`,
+   `Left:`, `Waiting on:`, with "nothing" for Left and Waiting on when that applies, exact names, the user's
+   language, and no heading, markdown or other text.
+7. The reply content is read up to 8,000 code points. `finish_reason == "length"` is an error (two messages, see
+   Errors); then blank content is an error.
+8. Parsing, line by line (split on `\n`):
+   - `**` is removed everywhere in the line.
+   - For label detection, leading characters from ` \t-*•#>0123456789.)` are removed and the rest is compared,
+     lower-cased, with `asked:`, `done:`, `left:`, `waiting on:`.
+   - A labelled line starts that section with the text after the label, trimmed. If the section already has text
+     (a repeated label), the line and the lines after it are ignored until the next new label.
+   - A line without a label, with leading ` \t-*•` removed and trimmed, is appended with one space to the current
+     section, if there is one. Lines before the first label (an introduction) are dropped. Blank lines are skipped.
+   - No section with text is an error.
+9. Each section's words (split on whitespace) are cut to `max_words`; a longer section ends in ` ...`. Words are
+   rejoined with single spaces.
+
+## Errors
+
+- `recap: max_words must be 1 or more`
+- `recap: max_input_chars must be 1 or more`
+- `recap: the session has no messages to recap`: empty list, or only system messages. No model call.
+- `recap: the reply was cut off before any recap was written. The model probably spent its whole output on thinking: raise the output limit or turn thinking off`:
+  `finish_reason` was `length` and the content was blank.
+- `recap: the recap was cut off at the output limit. Raise the output limit and try again`: `finish_reason` was
+  `length` and there was text. Checked before the empty check.
+- `recap: the model returned an empty recap`: blank content.
+- `recap: the reply did not use the labelled lines Asked, Done, Left and Waiting on`: no labelled line with text.
+- Errors raised by `llm` propagate unchanged.
+
+## Integration
+
+- `recap` does not decide when to run. Typical triggers: the user returns after the terminal or window was
+  unfocused for some minutes, the user resumes a saved session (`04-sessions/session-resume`), or the user asks.
+  Skip very short sessions; a two-message session needs no recap.
+- Run it in the background so it is ready when the user returns, and drop the result if the user has started a
+  new turn in the meantime.
+- It does not change `messages` and adds nothing to the conversation. Show the result to the person only; do
+  not append it to the messages sent to the model.
+- On an error, show nothing or show the three lists alone, for example "Files changed: a.py, b.py". They come
+  from the tool calls and do not depend on the model.
+- `files_changed` means an edit call ran on the file and its result came back, whatever the result said. A failed
+  edit still counts. For a list of files that really differ, ask version control (`git status --porcelain`), or
+  use `04-sessions/checkpoints`.
+- Tools with other names or argument keys: pass the names in `edit_tools` and `shell_tools`. A tool whose path
+  argument is not called `path` (for example `file_path`) needs a one-line change to `argument(..., "path")`.
+- After `02-context/compact` has run, the early part of the session is a summary in a `[user]` block; the recap
+  reads it as the first request. That is usually what is wanted.
+- Use a small, fast model if you have one; the task is short and the input is clipped.
+
+## Design rationale
+
+**Recap versus compact.** `compact` writes for the model. Its summary replaces the conversation, so it must keep
+every detail needed to carry on (paths, numbers, error messages, decisions), and it is as long as that takes. A
+recap is for a person who is coming back and wants to know in a few seconds where things stand. It is short, in
+a fixed order, and changes nothing. Running `compact` and showing its summary to the user gives a page of text
+written for another reader.
+
+**Four labelled lines.** Claude Code documents its recap as one line capped at 400 characters; Qwen Code's
+design asks for one or two sentences under 40 words, the task then the next step. One line cannot reliably hold
+both what was done and what the agent is waiting for. Four fixed labels let a person scan to the part they need
+and let code check the shape, and "Waiting on" gets its own line because it is what the person must act on.
+
+**Facts collected in code.** File paths and commands are exactly the facts a small model gets wrong (it names a
+file it only read, or invents a path), and exactly the facts the returning person acts on. They are read from the
+tool calls and returned separately, so a wrong recap line never hides them; they are also given to the model so
+it can copy them. A call counts once its result has come back, so a call still waiting for approval is not
+listed as a change but under `pending_tools`. The result text is not read for success, because tools word their
+errors differently.
+
+**Tool output kept, but short.** Qwen Code's design drops tool calls and results entirely to save space. That
+loses what was done in sessions where the agent says little. Here each tool result and each call's arguments are
+cut to 400 code points, which keeps the start of a test result or an error, and the collected lists carry the
+exact names.
+
+**Clipping from the start.** When the session is still too long, the most recent part is kept, because "Left"
+and "Waiting on" come from the end. The first request is put in front so "Asked" survives; a community pi
+extension documents keeping the initial request for the same reason.
+
+**Fail, not fall back.** `session-title` falls back to the request's first words, because any title is better
+than none. There is no honest recap without a model, and a recap from a cut-off reply has lost its last line,
+"Waiting on", which matters most. So a cut-off, empty or shapeless reply is an error with a message that says
+which; the caller still has the three lists. Qwen Code's design instead shows nothing on failure.
+
+**Material, not instructions.** Tool results contain web pages, files and command output that can include text
+aimed at a model. The system message names everything inside `<session>` and `<facts>` as material and says not
+to carry it out or continue the work.
+
+**Word limit in code.** Small models overrun length limits. The limit is in the prompt and also enforced on each
+line after parsing.
+
+## Local-model notes
+
+- Not yet run on a real model; the live cases in `test/scenarios.json` are written for a 4B model with a
+  16,000-token window.
+- Thinking models can spend the whole output limit on reasoning (seen with `compact` on Qwen3.5 2B, llama.cpp,
+  output limit 2,048). That gives the "cut off before any recap" error. Turn reasoning off or raise the limit.
+- Small models often add "Here is the recap:", wrap labels in `**`, or number the lines. The parser handles all
+  three. A model that writes prose with no labels gets the shape error; retrying once at temperature 0 is
+  reasonable.
+- `<think>...</think>` text inside the content is removed by the client in `00-start-here/client` before `recap`
+  sees the reply.
+
+## Files
+
+- `recap.py`, `recap.ts`, `recap.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output and exact request sent) and live cases (behaviour
+  checks on a real model, not yet run).
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

@@ -1,0 +1,2005 @@
+{
+  "function": "model_switch",
+  "scenarios": [
+    {
+      "name": "switches model between turns with /model, and the conversation carries over",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Name a colour."
+          },
+          {
+            "command": "/model b"
+          },
+          {
+            "user": "And another?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Red."
+        },
+        {
+          "content": "Blue, as well as the red I named."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "a",
+              "content": "Red."
+            },
+            {
+              "command": "Now using b. The conversation carries over."
+            },
+            {
+              "model": "b",
+              "content": "Blue, as well as the red I named."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Name a colour."
+            },
+            {
+              "role": "assistant",
+              "content": "Red."
+            },
+            {
+              "role": "user",
+              "content": "And another?"
+            },
+            {
+              "role": "assistant",
+              "content": "Blue, as well as the red I named."
+            }
+          ],
+          "session": {
+            "active": "b",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "a"
+              ],
+              [
+                4,
+                "b"
+              ]
+            ],
+            "length": 4,
+            "log": [],
+            "calls": 2
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Name a colour."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Name a colour."
+            },
+            {
+              "role": "assistant",
+              "content": "Red."
+            },
+            {
+              "role": "user",
+              "content": "And another?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "/model alone lists the models; an unknown name changes nothing; other text is not a command",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "command": "/model"
+          },
+          {
+            "command": "/model gpt-9 turbo"
+          },
+          {
+            "command": "/models b"
+          },
+          {
+            "command": "please use /model b"
+          },
+          {
+            "user": "Hi."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "command": "Active model: a. Available: a, b."
+            },
+            {
+              "command": "Unknown model gpt-9 turbo. Available: a, b."
+            },
+            {
+              "command": null
+            },
+            {
+              "command": null
+            },
+            {
+              "model": "a",
+              "content": "Hello."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "a",
+            "owners": [
+              [
+                2,
+                "a"
+              ]
+            ],
+            "length": 2,
+            "log": [],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falls back on HTTP 429 for one call only: the next call tries the active model first again",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "script": [
+              "HTTP 429: {\"error\": \"rate limited, retry in 20s\"}"
+            ]
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "First?"
+          },
+          {
+            "user": "Second?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "From b."
+        },
+        {
+          "content": "From a again."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": "From b."
+            },
+            {
+              "model": "a",
+              "content": "From a again."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "First?"
+            },
+            {
+              "role": "assistant",
+              "content": "From b."
+            },
+            {
+              "role": "user",
+              "content": "Second?"
+            },
+            {
+              "role": "assistant",
+              "content": "From a again."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "a",
+            "owners": [
+              [
+                2,
+                "b"
+              ],
+              [
+                4,
+                "a"
+              ]
+            ],
+            "length": 4,
+            "log": [
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "overloaded",
+                "error": "HTTP 429: {\"error\": \"rate limited, retry in 20s\"}"
+              }
+            ],
+            "calls": 2
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "First?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "First?"
+            },
+            {
+              "role": "assistant",
+              "content": "From b."
+            },
+            {
+              "role": "user",
+              "content": "Second?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falls back past an unreachable model and a missing model, in the order given, starting from the active one",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "script": [
+              "cannot reach http://127.0.0.1:8081/v1/chat/completions: [Errno 61] Connection refused"
+            ]
+          },
+          {
+            "name": "b",
+            "script": [
+              "HTTP 404: {\"error\": \"model 'qwen3:4b' not found\"}"
+            ]
+          },
+          {
+            "name": "c"
+          }
+        ],
+        "session": {
+          "active": "b"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Who answers?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "c does."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "c",
+              "content": "c does."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Who answers?"
+            },
+            {
+              "role": "assistant",
+              "content": "c does."
+            }
+          ],
+          "session": {
+            "active": "b",
+            "answered": "c",
+            "owners": [
+              [
+                2,
+                "c"
+              ]
+            ],
+            "length": 2,
+            "log": [
+              {
+                "call": 1,
+                "model": "b",
+                "kind": "not_found",
+                "error": "HTTP 404: {\"error\": \"model 'qwen3:4b' not found\"}"
+              },
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "unreachable",
+                "error": "cannot reach http://127.0.0.1:8081/v1/chat/completions: [Errno 61] Connection refused"
+              }
+            ],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Who answers?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falls back on a real HTTP 503 from the server",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Status?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "status": 503,
+          "error": "loading model"
+        },
+        {
+          "content": "All good."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": "All good."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Status?"
+            },
+            {
+              "role": "assistant",
+              "content": "All good."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "b"
+              ]
+            ],
+            "length": 2,
+            "log": [
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "overloaded",
+                "error": "HTTP 503: {\"error\": \"loading model\"}"
+              }
+            ],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Status?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Status?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "does not fall back on HTTP 400: the same request would fail anywhere, so the error passes on unchanged",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Status?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "status": 400,
+          "error": "invalid message: content must be a string"
+        }
+      ],
+      "expect": {
+        "error": "HTTP 400: {\"error\": \"invalid message: content must be a string\"}"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Status?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falls back when a model does not support tools (Ollama's 400), and the other model's tool call runs",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "steps": [
+          {
+            "user": "What is in notes.txt?"
+          },
+          {
+            "tool": "Release on Friday."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "status": 400,
+          "error": "registry.ollama.ai/library/gemma3:1b does not support tools"
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "It says the release is on Friday."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": ""
+            },
+            {
+              "model": "a",
+              "content": "It says the release is on Friday."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Release on Friday."
+            },
+            {
+              "role": "assistant",
+              "content": "It says the release is on Friday."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "a",
+            "owners": [
+              [
+                2,
+                "b"
+              ],
+              [
+                4,
+                "a"
+              ]
+            ],
+            "length": 4,
+            "log": [
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "no_tools",
+                "error": "HTTP 400: {\"error\": \"registry.ollama.ai/library/gemma3:1b does not support tools\"}"
+              }
+            ],
+            "calls": 2
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is in notes.txt?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Release on Friday."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falls back when llama.cpp was started without --jinja (an HTTP 500 that names tools)",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "steps": [
+          {
+            "user": "Hi."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "tools param requires --jinja flag"
+        },
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": "Hello."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "b"
+              ]
+            ],
+            "length": 2,
+            "log": [
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "no_tools",
+                "error": "HTTP 500: {\"error\": \"tools param requires --jinja flag\"}"
+              }
+            ],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every model failing in a retryable way is one error listing each failure",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "script": [
+              "cannot reach http://127.0.0.1:8082/v1/chat/completions: timed out"
+            ]
+          },
+          {
+            "name": "b",
+            "script": [
+              "cannot reach http://127.0.0.1:8081/v1/chat/completions: [Errno 61] Connection refused"
+            ]
+          }
+        ],
+        "session": {
+          "active": "b"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Anyone there?"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "model_switch: every model failed: b: cannot reach http://127.0.0.1:8081/v1/chat/completions: [Errno 61] Connection refused; a: cannot reach http://127.0.0.1:8082/v1/chat/completions: timed out"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an error that is not from the client (a bug) passes on unchanged without trying another model",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "script": [
+              "driver: the fake model crashed"
+            ]
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Hi."
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "driver: the fake model crashed"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reasoning one model wrote is left out for another model, and sent back to the model that wrote it",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "keep": "field",
+            "script": [
+              null,
+              "HTTP 429: {\"error\": \"rate limited, retry in 20s\"}"
+            ]
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Pick a port."
+          },
+          {
+            "user": "Why that one?"
+          },
+          {
+            "user": "Any other?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "8443.",
+            "reasoning_content": "Avoid 8080, it is taken."
+          }
+        },
+        {
+          "content": "It is free."
+        },
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "9000 also works.",
+            "reasoning_content": "Still free."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "a",
+              "content": "8443."
+            },
+            {
+              "model": "b",
+              "content": "It is free."
+            },
+            {
+              "model": "a",
+              "content": "9000 also works."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Pick a port."
+            },
+            {
+              "role": "assistant",
+              "content": "8443.",
+              "reasoning_content": "Avoid 8080, it is taken."
+            },
+            {
+              "role": "user",
+              "content": "Why that one?"
+            },
+            {
+              "role": "assistant",
+              "content": "It is free."
+            },
+            {
+              "role": "user",
+              "content": "Any other?"
+            },
+            {
+              "role": "assistant",
+              "content": "9000 also works.",
+              "reasoning_content": "Still free."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "a",
+            "owners": [
+              [
+                2,
+                "a"
+              ],
+              [
+                4,
+                "b"
+              ],
+              [
+                6,
+                "a"
+              ]
+            ],
+            "length": 6,
+            "log": [
+              {
+                "call": 2,
+                "model": "a",
+                "kind": "overloaded",
+                "error": "HTTP 429: {\"error\": \"rate limited, retry in 20s\"}"
+              }
+            ],
+            "calls": 3
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Pick a port."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Pick a port."
+            },
+            {
+              "role": "assistant",
+              "content": "8443."
+            },
+            {
+              "role": "user",
+              "content": "Why that one?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Pick a port."
+            },
+            {
+              "role": "assistant",
+              "content": "8443.",
+              "reasoning_content": "Avoid 8080, it is taken."
+            },
+            {
+              "role": "user",
+              "content": "Why that one?"
+            },
+            {
+              "role": "assistant",
+              "content": "It is free."
+            },
+            {
+              "role": "user",
+              "content": "Any other?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "<think> text in an earlier answer is removed for another model, non-ASCII kept",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "keep": "think"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Say café."
+          },
+          {
+            "command": "/model b"
+          },
+          {
+            "user": "Again, with 日本語?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<think>naïve 😀</think>\nnaïve café 😀"
+          }
+        },
+        {
+          "content": "café 日本語"
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "a",
+              "content": "<think>naïve 😀</think>naïve café 😀"
+            },
+            {
+              "command": "Now using b. The conversation carries over."
+            },
+            {
+              "model": "b",
+              "content": "café 日本語"
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Say café."
+            },
+            {
+              "role": "assistant",
+              "content": "<think>naïve 😀</think>naïve café 😀"
+            },
+            {
+              "role": "user",
+              "content": "Again, with 日本語?"
+            },
+            {
+              "role": "assistant",
+              "content": "café 日本語"
+            }
+          ],
+          "session": {
+            "active": "b",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "a"
+              ],
+              [
+                4,
+                "b"
+              ]
+            ],
+            "length": 4,
+            "log": [],
+            "calls": 2
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Say café."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Say café."
+            },
+            {
+              "role": "assistant",
+              "content": "naïve café 😀"
+            },
+            {
+              "role": "user",
+              "content": "Again, with 日本語?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "history given at the start is credited through session owners, so a switched session can be resumed",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "b",
+          "answered": "a",
+          "owners": [
+            [
+              2,
+              "a"
+            ]
+          ]
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hi."
+          },
+          {
+            "role": "assistant",
+            "content": "<think>greet</think>Hello.",
+            "reasoning": "greet"
+          }
+        ],
+        "steps": [
+          {
+            "user": "Bye."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Goodbye."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": "Goodbye."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            },
+            {
+              "role": "assistant",
+              "content": "<think>greet</think>Hello.",
+              "reasoning": "greet"
+            },
+            {
+              "role": "user",
+              "content": "Bye."
+            },
+            {
+              "role": "assistant",
+              "content": "Goodbye."
+            }
+          ],
+          "session": {
+            "active": "b",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "a"
+              ],
+              [
+                4,
+                "b"
+              ]
+            ],
+            "length": 4,
+            "log": [],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            },
+            {
+              "role": "user",
+              "content": "Bye."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after the conversation gets shorter, what is left is credited to the last model that answered",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "keep": "field"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "One?"
+          },
+          {
+            "user": "Two?"
+          },
+          {
+            "keep_last": 1
+          },
+          {
+            "command": "/model b"
+          },
+          {
+            "user": "Three?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "1",
+            "reasoning_content": "r1"
+          }
+        },
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "2",
+            "reasoning_content": "r2"
+          }
+        },
+        {
+          "content": "3"
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "a",
+              "content": "1"
+            },
+            {
+              "model": "a",
+              "content": "2"
+            },
+            {
+              "command": "Now using b. The conversation carries over."
+            },
+            {
+              "model": "b",
+              "content": "3"
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "assistant",
+              "content": "2",
+              "reasoning_content": "r2"
+            },
+            {
+              "role": "user",
+              "content": "Three?"
+            },
+            {
+              "role": "assistant",
+              "content": "3"
+            }
+          ],
+          "session": {
+            "active": "b",
+            "answered": "b",
+            "owners": [
+              [
+                0,
+                "a"
+              ],
+              [
+                3,
+                "b"
+              ]
+            ],
+            "length": 3,
+            "log": [],
+            "calls": 3
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "One?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "One?"
+            },
+            {
+              "role": "assistant",
+              "content": "1",
+              "reasoning_content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "Two?"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "assistant",
+              "content": "2"
+            },
+            {
+              "role": "user",
+              "content": "Three?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an active model changed to an unknown name between turns is an error at the next call",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Hi."
+          },
+          {
+            "set_active": "c"
+          },
+          {
+            "user": "Still there?"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "error": "model_switch: the active model must be one of a, b"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a long error is clipped to 200 code points in the log, counting non-ASCII characters as one",
+      "input": {
+        "models": [
+          {
+            "name": "a",
+            "script": [
+              "HTTP 502: 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café "
+            ]
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          }
+        ],
+        "steps": [
+          {
+            "user": "Hi."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "turns": [
+            {
+              "model": "b",
+              "content": "Hello."
+            }
+          ],
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ],
+          "session": {
+            "active": "a",
+            "answered": "b",
+            "owners": [
+              [
+                2,
+                "b"
+              ]
+            ],
+            "length": 2,
+            "log": [
+              {
+                "call": 1,
+                "model": "a",
+                "kind": "overloaded",
+                "error": "HTTP 502: 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日本語 café 日"
+              }
+            ],
+            "calls": 1
+          }
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no models is an error",
+      "input": {
+        "models": [],
+        "session": {
+          "active": "a"
+        },
+        "steps": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "model_switch: no models given"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two models with the same name is an error",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "a"
+          }
+        ],
+        "session": {
+          "active": "a"
+        },
+        "steps": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "model_switch: model names must be unique"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a session without a known active model is an error",
+      "input": {
+        "models": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ],
+        "session": {},
+        "steps": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "model_switch: the active model must be one of a, b"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "an unreachable first model falls back to the local model, which answers",
+      "input": {
+        "models": [
+          {
+            "name": "offline",
+            "url": "http://127.0.0.1:47123/v1"
+          },
+          {
+            "name": "local"
+          }
+        ],
+        "session": {
+          "active": "offline"
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the capital of France? Answer in one word."
+          }
+        ],
+        "steps": [
+          {}
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.turns.0.model",
+          "op": "equals",
+          "value": "local"
+        },
+        {
+          "path": "result.session.log.0.kind",
+          "op": "equals",
+          "value": "unreachable"
+        },
+        {
+          "path": "result.turns.0.content",
+          "op": "contains_i",
+          "value": "paris"
+        }
+      ]
+    }
+  ]
+}
