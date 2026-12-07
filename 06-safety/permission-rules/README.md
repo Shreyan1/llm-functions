@@ -24,7 +24,7 @@ The obvious check compares the text the model sent with each rule. That is easy 
 - **Quotes and escapes:** A deny rule for `rm*` misses `r'm' x`, which the shell still runs as `rm`.
 - **Paths that climb out:** `edit_file(src/**)` matched as plain text also passes `src/../../etc/passwd`.
 
-This function splits commands as the shell would, and resolves `..` in paths, before matching. Even so, ==matching shell text is a convenience, not a security boundary==: `sh -c`, `eval` and `xargs` run commands no rule sees. Use a sandbox too.
+This function splits commands as the shell would, and resolves `..` in paths, before matching. Even so, ==matching shell text is a convenience, not a security boundary==, because `sh -c`, `eval` and `xargs` run commands no rule sees. Use a sandbox too.
 
 ## Flowchart
 
@@ -49,7 +49,7 @@ end: Return the strictest answer and its reason
 
 The same path in words. Steps 1 and 2 check the inputs, step 3 decides what is being checked, and steps 4 and 5 reach the answer.
 
-1. **Parse:** Parse every rule in all three lists, even rules for other tools. A malformed rule is an error: a rule that silently never matches is worse than none. {lines 1-3}
+1. **Parse:** Parse every rule in all three lists, even rules for other tools. A malformed rule is an error, because a rule that silently never matches is worse than none. {lines 1-3}
 2. **Read:** Parse the arguments as a JSON object, treating a blank string as `{}`. Anything else is denied with a reason asking for JSON, since the call could not run anyway. {lines 4-5}
 3. **Subjects:** A shell command is split into separate commands, with quotes and leading `NAME=value` assignments removed; a path is normalised. A tool with no designated argument gets one empty subject, which only bare rules can match. A missing or unusable argument is denied. {lines 6-11}
 4. **Match:** For each subject, one pass over the rules keeps the strictest one that matches; if none does, the default applies. It also notes whether any matching rule named a path, for step 5. {lines 12-19}
@@ -90,7 +90,7 @@ The helpers:
 
 - `SPLIT` cuts at `&&` `||` `;` `|` `&`, newlines and brackets, takes `$( )` contents out as commands of their own, and removes quotes, escaping backslashes and leading `NAME=value`.
 - `MATCH` covers the whole text, and a bare rule (no pattern) matches every subject. In paths `*` stops at `/` and `**` does not; in commands both match anything.
-- For paths, a relative pattern never matches a path outside the root: one that is `..` or starts with `/` or `../` once the root is removed. Without a `root`, every absolute path counts as outside.
+- For paths, a relative pattern never matches a path outside the root, meaning one that is `..` or starts with `/` or `../` once the root is removed. Without a `root`, every absolute path counts as outside.
 
 ## Key decisions
 
@@ -99,11 +99,11 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Which rule wins?** ==Deny beats ask beats allow==, whatever the order or how specific the pattern is (pseudocode line 17). No allow rule can undo a deny.
 - **What if no rule matches?** The default applies, which is `"ask"` unless you pass `"allow"` or `"deny"`.
 - **What about compound commands?** Every part must be allowed for the call to be allowed. One denied part denies the call; otherwise any part that needs asking makes the call ask.
-- **Is a deny list enough?** No: a shell deny list cannot be complete. Wrappers (`timeout 5 rm`), `sh -c` and interpreters get past it. Use default `"ask"` with an allow list.
-- **What about parts the rules cannot see?** A redirect with `<` or `>`, `$( )`, `<( )`, backticks, leading `NAME=value`, or an unclosed quote or bracket: the call is at most ask, even when every visible part is allowed or the default is allow (pseudocode line 21). A deny or ask is returned as it is, so a denied command inside `$( )` is still denied. `2>&1` only copies a descriptor, so it does not count.
-- **Does a star after a space match the bare command?** No, the space is literal: `npm test *` misses bare `npm test`.
+- **Is a deny list enough?** No, a shell deny list cannot be complete. Wrappers (`timeout 5 rm`), `sh -c` and interpreters get past it. Use default `"ask"` with an allow list.
+- **What about parts the rules cannot see?** A redirect with `<` or `>`, `$( )`, `<( )`, backticks, leading `NAME=value`, or an unclosed quote or bracket makes the call at most ask, even when every visible part is allowed or the default is allow (pseudocode line 21). A deny or ask is returned as it is, so a denied command inside `$( )` is still denied. `2>&1` only copies a descriptor, so it does not count.
+- **Does a star after a space match the bare command?** No, the space is literal, so `npm test *` misses bare `npm test`.
 - **How do path patterns match?** `edit_file(.env)` matches `.env` at any depth inside the root, as in `.gitignore`; a pattern with `/` is anchored at the root. A relative pattern never matches a path outside the root, so there only bare rules and patterns starting with `/` or `../` apply.
-- **Can a bare rule allow a path outside the project?** No. `allow: edit_file` was written with the project in mind, so for a path outside the root the answer is at most ask (pseudocode line 19). Only a rule that names the outside path, such as `read_file(/tmp/**)`, can allow it. This matters with a deny like `edit_file(.env)`: it only covers the project, so without this `/etc/.env` would be allowed. Without a `root`, every absolute path is outside, so pass one.
+- **Can a bare rule allow a path outside the project?** No. `allow: edit_file` was written with the project in mind, so for a path outside the root the answer is at most ask (pseudocode line 19). Only a rule that names the outside path, such as `read_file(/tmp/**)`, can allow it. This matters with a deny like `edit_file(.env)`, because it only covers the project, so without this `/etc/.env` would be allowed. Without a `root`, every absolute path is outside, so pass one.
 - **What about symlinks?** The function never reads the file system. Call it with the path as given and with the resolved path, and take the stricter answer.
 - **Why so much code?** The shell splitter is most of it.
 

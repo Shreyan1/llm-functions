@@ -112,6 +112,7 @@ table.ls.plain .t, table.ls.nosize .s { display: none; }
   table.ls td.t::before { content: "Tested: "; color: #444; }
   table.ls tr { padding: 7px 0; border-bottom: 1px dotted #999; } table.ls td { padding: 0; white-space: normal; } }
 table.tree td { padding-top: 3px; padding-bottom: 3px; } table.tree .s { display: none; } table.ls td.t { white-space: nowrap; } table.tree tr.g td { padding-top: 9px; }
+table.tree tr.grp td.n a, table.tree tr.grp td.n a:visited { color: #c0c; }
 table.tree .cnt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #555; }
 table.tree tr.f td.d { font-size: 16.5px; } table.tree .tw { color: #888; }
 table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #555; }
@@ -982,7 +983,7 @@ def root_tree(entries):
         planned = planned_names(p)
         count = (' <span class="cnt">(%d ready%s)</span>' % (len(inside), ", %d planned" % len(planned) if planned else "")
                  if planned or inside else "")
-        rows.append(row("g", "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name), content_date(p), "-", "",
+        rows.append(row("g grp", "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name), content_date(p), "-", "",
                            inline(first_sentence(p / "README.md")) + count))
         for n, c in enumerate(inside):
             last = n == len(inside) - 1 and not planned

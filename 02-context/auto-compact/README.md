@@ -24,7 +24,7 @@ Every request has to fit the context window, and an agent's conversation grows w
 
 ## Flowchart
 
-The whole function at a glance. The common path is the first exit: under the trigger, nothing happens.
+The whole function at a glance. The common path is the first exit. Under the trigger, nothing happens.
 
 ```flowchart
 start: AUTO-COMPACT(messages, compact, window)
@@ -90,18 +90,18 @@ AUTO-COMPACT(messages, COMPACT, window, reserve, trigger, usage, sent)
 Two inputs need a word:
 
 - `sent` is how many messages the request behind `usage` held. More than exist now means the count is stale, and it is ignored (line 7).
-- `hidden` is what the estimate cannot see: tool definitions and the chat template. They remain after compacting, so line 23 adds them back.
+- `hidden` is what the estimate cannot see, namely tool definitions and the chat template. They remain after compacting, so line 23 adds them back.
 
 ## Key decisions
 
 Each of these could have gone another way. This is the choice made here, and why.
 
-- **Fraction or token count?** Tokens; default 90% of the room, as in Codex. What must stay free is really an amount: the next tool result and the reply.
+- **Fraction or token count?** Tokens; default 90% of the room, as in Codex. What must stay free is really an amount, namely the next tool result and the reply.
 - **Whose count to trust?** The server's `prompt_tokens` for the messages it saw, plus an estimate of newer messages, as in pi and opencode. The byte estimate can under-count, the dangerous direction.
 - **How much to keep word for word?** From the last user message on, capped at a quarter of the trigger. The cap stops one huge tool result filling the window, and leaves the result well under the trigger.
 - **How many tries?** ==Two, and the second keeps nothing==, which is the smallest result `compact` can make. If that still does not fit, compacting again would only summarise a summary.
 - **Measure after compacting?** Yes, because `compact` promises no length. The measure is an estimate, not a model call.
-- **How much output room?** The summary request needs output room too: a summary cut off at the output limit makes `compact` raise. A 2,048-token reserve suits 8K to 32K windows; pi reserves 16,384, the Cline SDK 8,192.
+- **How much output room?** The summary request needs output room too, because a summary cut off at the output limit makes `compact` raise. A 2,048-token reserve suits 8K to 32K windows; pi reserves 16,384, the Cline SDK 8,192.
 
 ## Use it
 
@@ -122,7 +122,7 @@ while True:
     messages.append(reply["message"])    # ... run tools, stop when done
 ```
 
-On the "still too big" error, the caller decides: start a new session, use a bigger window, or shorten the system prompt.
+On the "still too big" error, the caller decides what to do, such as starting a new session, using a bigger window or shortening the system prompt.
 
 ## Code
 

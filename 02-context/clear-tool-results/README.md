@@ -6,7 +6,7 @@ Known as: `clear_tool_uses_20250919` (Anthropic context editing), `prune` (openc
 
 ## What it does
 
-`clear-tool-results` finds old tool results and replaces the `content` of each with a one-line note saying which tool produced it, with which arguments, and how long it was. ==Nothing is removed, added or reordered==: every message stays in place, and only the text of old `tool` messages changes.
+`clear-tool-results` finds old tool results and replaces the `content` of each with a one-line note saying which tool produced it, with which arguments, and how long it was. ==Nothing is removed, added or reordered==. Every message stays in place, and only the text of old `tool` messages changes.
 
 It also returns how many results it cleared and the characters freed. The list you pass in is not changed. For example:
 
@@ -15,11 +15,11 @@ before   tool (read_file, 4,210 chars)
 after    tool "[Old output of read_file (arguments {"path":"a.py"}) cleared ... 4,210 characters. ...]"
 ```
 
-It sits beside `compact` as the cheaper step: clearing first often frees enough that no summary is needed, and if the conversation is still too large afterwards, run `compact`.
+It sits beside `compact` as the cheaper step, because clearing first often frees enough that no summary is needed, and if the conversation is still too large afterwards, run `compact`.
 
 ## The problem
 
-In a coding session, most tokens are old tool output: file contents, command output and search results the model has already acted on. There are two obvious ways to deal with them, and both have a cost:
+In a coding session, most tokens are old tool output, such as file contents, command output and search results the model has already acted on. There are two obvious ways to deal with them, and both have a cost:
 
 - **Summarising is expensive:** `compact` frees the space, but costs a model call and loses detail.
 - **Editing old messages a little at a time is slow:** A server reuses its work on the last prompt only up to the first change. Editing one old message makes it process everything after it again, so clearing a little each turn costs more than it saves.

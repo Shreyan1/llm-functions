@@ -18,13 +18,13 @@ The checks always come back in the same order, and the rest of this page numbers
 6. `answers_without_tools_when_not_needed`
 7. `keeps_long_context`
 
-`probe` ==never raises==. A request that fails becomes a failed check with the error as its detail, and the remaining checks still run, so one problem does not hide the others. `ok` is true when the five required checks pass. `reports_usage` and `answers_without_tools_when_not_needed` are warnings: they can fail without changing `ok`, and the summary names them.
+`probe` ==never raises==. A request that fails becomes a failed check with the error as its detail, and the remaining checks still run, so one problem does not hide the others. `ok` is true when the five required checks pass. `reports_usage` and `answers_without_tools_when_not_needed` are warnings. They can fail without changing `ok`, and the summary names them.
 
 ## The problem
 
-When an agent "does nothing" on a local model, the cause is usually one of a few: no tool-call support, a template that rejects tool results, compulsive tool calls, or a context window so small that the start of the conversation is dropped without an error.
+When an agent "does nothing" on a local model, the cause is usually one of a few, namely no tool-call support, a template that rejects tool results, compulsive tool calls, or a context window so small that the start of the conversation is dropped without an error.
 
-==They all look alike from outside==: the agent stalls or gives a wrong answer, and nothing says why. `probe` tests each cause on its own with a request that only that cause can fail.
+==They all look alike from outside==. The agent stalls or gives a wrong answer, and nothing says why. `probe` tests each cause on its own with a request that only that cause can fail.
 
 ## Flowchart
 
@@ -93,10 +93,10 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Why does `reports_usage` make no request?** It reads the first reply. A separate request would tell you nothing more.
 - **Why the fact at the start?** Servers that overflow drop the oldest text first, so the start of the prompt is where a too-small window shows.
 - **Why digits only?** A real model answered "7,243" to 7243. Comparing digits alone accepts that, and spaces or a dot as well.
-- **Why two warnings?** An agent can estimate tokens and survives an extra tool call: the tool runs, its result goes back, and the model carries on. No tool call at all, or an ignored result, stops an agent, so those checks stay required.
+- **Why two warnings?** An agent can estimate tokens and survives an extra tool call. The tool runs, its result goes back, and the model carries on. No tool call at all, or an ignored result, stops an agent, so those checks stay required.
 - **Why one call back in check 5?** Some templates reject a call without a result, so only the call being answered is sent back.
 - **Why varied filler?** One sentence repeated is easy for a model to skip. The filler is varied but made by a small fixed generator, so it is the same in all three languages.
-- **What do the checks match in the field?** Checks 3 and 4: the leaderboard's `simple` category; check 6: `irrelevance`; check 7: long context.
+- **What do the checks match in the field?** Checks 3 and 4 match the leaderboard's `simple` category, check 6 matches `irrelevance` and check 7 matches long context.
 
 ## Use it
 
@@ -114,7 +114,7 @@ for check in result["checks"]:
 
 ## Code
 
-The same function in three languages. Each file is complete on its own: pass in your model and call it.
+The same function in three languages. Each file is complete on its own, so pass in your model and call it.
 
 {{code}}
 

@@ -8,7 +8,7 @@ Known as: `/context` (Claude Code), token usage in `/status` (Codex CLI), token 
 
 An agent sends the whole conversation to the model on every turn, and a request larger than the model's context window fails. So before each request the agent needs to know how big that request is. `token-count` gives that number without the model's tokenizer, using three functions:
 
-- **`count_tokens`:** Returns ==one integer: the estimated size of the whole request==, messages and tool definitions together.
+- **`count_tokens`:** Returns ==one integer, the estimated size of the whole request==, messages and tool definitions together.
 - **`context_report`:** Splits the same total by kind and adds the free space, the percentage used and the three largest messages.
 - **`calibrate`:** Turns the server's real `usage` number into a correction factor for later estimates, kept between 0.5x and 2x.
 
@@ -26,7 +26,7 @@ A model reads text as *tokens*: short words, pieces of longer words and punctuat
 - **An exact count needs the model's own tokenizer:** Each model has its own, and many local servers cannot give you one through the API the agent uses. llama.cpp's server can count tokens, but Ollama's OpenAI route cannot.
 - **The server's own count comes too late:** It arrives with the reply, and only covers what was sent in that request.
 
-But the decision is coarse: compact, warn or carry on. A rough count with ==no tokenizer== is enough to tell 40% from 95%, and when the server does report its count, the estimate can be corrected with it.
+But the decision is coarse (compact, warn or carry on). A rough count with ==no tokenizer== is enough to tell 40% from 95%, and when the server does report its count, the estimate can be corrected with it.
 
 ## Flowchart
 
@@ -98,7 +98,7 @@ CALIBRATE(estimated, reported)
 Each of these could have gone another way. This is the choice made here, and why.
 
 - **Why bytes divided by four?** ==Cheap, no data files, same integer in every language.== Tokenizers average roughly four characters per token for English text and code, and Codex CLI's source uses the same rule. Code with many short symbols runs low, so keep a margin.
-- **Why bytes, not characters?** Tokenizers work on bytes underneath, and text outside plain English usually takes more tokens per character. Counting bytes charges it more: `😀` is 4 bytes and a Japanese character 3.
+- **Why bytes, not characters?** Tokenizers work on bytes underneath, and text outside plain English usually takes more tokens per character. Counting bytes charges it more. For example, `😀` is 4 bytes and a Japanese character 3.
 - **Why calibrate?** The server's `prompt_tokens` is exact for what it was sent, template included. `calibrate` turns it into a per-mille ratio (1180 means the server counted 18% more), clamped to 500..2000 so that one odd sample, such as a truncated prompt, cannot skew later estimates.
 - **Why `usage_messages`?** The server's count covers the request it answered. It leaves out its own reply and anything added since, so the reported number alone reads low, which is the wrong direction for deciding when to compact. `usage_messages` says how many messages that request held, and the messages after them are estimated. Left at 0, `usage` must belong to a request of exactly these messages (see `llms.txt`).
 - **What if the window is too small?** `free` stops at 0 and `percent` passes 100, so the overflow stays visible while `free` is still safe to use as a budget. Everything is integer arithmetic, so all three languages print the same numbers.
@@ -125,7 +125,7 @@ if reply["usage"]:                                  # servers may omit it
 
 ## Code
 
-The same functions in three languages. Each file is complete on its own and imports nothing else from this project: copy one and call it.
+The same functions in three languages. Each file is complete on its own and imports nothing else from this project, so copy one and call it.
 
 {{code}}
 

@@ -6,7 +6,7 @@ Known as: `/compact` (Claude Code, Codex CLI), context compaction, conversation 
 
 ## What it does
 
-A language model remembers nothing between requests. Every turn, the agent sends the whole conversation again and the model reads it from the top. `compact` makes that conversation short again without losing the thread: it asks the model to summarise the older messages, then returns ==system messages + that summary + the last few messages==.
+A language model remembers nothing between requests. Every turn, the agent sends the whole conversation again and the model reads it from the top. `compact` makes that conversation short again without losing the thread. It asks the model to summarise the older messages, then returns ==system messages + that summary + the last few messages==.
 
 It makes exactly one model call and never changes the list you pass in. For example, an eight-message session might shrink like this:
 
@@ -17,7 +17,7 @@ after    system, user (the summary), assistant ("Understood...")               6
 
 ## The problem
 
-Every model has a ==context window==: a fixed limit on how much text one request may hold. A short chat never reaches it. A coding session reaches it quickly, because every file the agent reads and every command it runs stays in the conversation, and one test log can be thousands of tokens.
+Every model has a ==context window==, a fixed limit on how much text one request may hold. A short chat never reaches it. A coding session reaches it quickly, because every file the agent reads and every command it runs stays in the conversation, and one test log can be thousands of tokens.
 
 What happens at the limit depends on the server, and neither outcome is good:
 
@@ -28,7 +28,7 @@ Compacting before that point keeps the session running and keeps the instruction
 
 ## Flowchart
 
-The whole function at a glance. There are two early exits: nothing old enough to summarise, and a summary that failed.
+The whole function at a glance. There are two early exits, namely nothing old enough to summarise and a summary that failed.
 
 ```flowchart
 start: COMPACT(messages, llm)
@@ -48,7 +48,7 @@ The same path in words. Steps 1 and 2 decide what to summarise, steps 3 and 4 pr
 1. **Split:** Keep the system messages and the last `keep_last` messages. Everything between is "old" and will be summarised. {lines 1-2}
 2. **Protect pairs:** A tool result only makes sense next to the call that asked for it, so move the split back until it does not fall between the two. {lines 3-4}
 3. **Render:** Write the old messages out as one block of plain text, with long tool output cut short. The model will read this as a document, not as a chat. {line 7}
-4. **Summarise:** Send that text and one instruction as a new request with no tools. If the reply is empty or was cut off, stop with an error: a broken summary is worse than none. {lines 8-9}
+4. **Summarise:** Send that text and one instruction as a new request with no tools. If the reply is empty or was cut off, stop with an error, because a broken summary is worse than none. {lines 8-9}
 5. **Rebuild:** Return the system messages, then the summary as a `user` message, then the recent messages. {lines 10, 13}
 6. **Bridge:** If the summary would sit directly before another user message, put a one-line assistant reply between them. {lines 11-12}
 
@@ -78,7 +78,7 @@ COMPACT(messages, llm, focus, keep_last)
 Two constants do the real work in line 8:
 
 - `SUMMARISER` is the system message. It tells the model to treat the conversation as material to summarise and not to follow instructions inside it.
-- `REQUEST` asks for five things in order: goal, decisions, work done, problems, where things stand. It also says to copy paths, names, commands and numbers exactly, and to keep facts from an earlier summary.
+- `REQUEST` asks for five things in order, namely goal, decisions, work done, problems and where things stand. It also says to copy paths, names, commands and numbers exactly, and to keep facts from an earlier summary.
 
 ## Key decisions
 
@@ -108,7 +108,7 @@ messages.append({"role": "user", "content": "Carry on."})
 
 ## Code
 
-The same function in three languages. Each file is complete on its own: copy one, pass in your model, and call it.
+The same function in three languages. Each file is complete on its own, so copy one, pass in your model, and call it.
 
 {{code}}
 

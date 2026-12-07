@@ -6,7 +6,7 @@ Known as: agent loop, tool-use loop.
 
 ## What it does
 
-A language model on its own can only write text. It cannot open a file or run a command. What it can do is reply with a *tool call*: a request such as "run `read_file` with the path `settings.txt`". Your program runs it, adds the result to the conversation as a `tool` message, and calls the model again. The model reads the result and either asks for another tool or writes its answer. `agent-loop` is that cycle, written once, with the exits it needs.
+A language model on its own can only write text. It cannot open a file or run a command. What it can do is reply with a *tool call*, a request such as "run `read_file` with the path `settings.txt`". Your program runs it, adds the result to the conversation as a `tool` message, and calls the model again. The model reads the result and either asks for another tool or writes its answer. `agent-loop` is that cycle, written once, with the exits it needs.
 
 You give it the conversation so far, a model, the tool definitions and `run_tools`, a function that runs the tool calls of one reply. It returns the new conversation, the number of model calls it made (*turns*) and a `stop_reason` that says why it stopped. Whatever the reason, ==the returned conversation is valid to send again==, so you can add a user message and carry on.
 
@@ -60,7 +60,7 @@ The same path in words, for one pass of the loop. Steps 1 and 2 make the call, s
 2. **Call:** Call the model and count one turn. If the call itself fails, the error goes to the caller, who still has their messages. {line 4}
 3. **Cut off:** If the reply hit the output limit, keep only its text and stop with `length`, because its tool calls may be incomplete. {lines 5-6}
 4. **Empty:** If the reply is empty, ask the model once to continue. If the next reply is empty too, stop with `empty`. {lines 7-12}
-5. **Answer:** Add the reply. If it asks for no tools, it is the final answer: stop with `done`. {lines 13-14}
+5. **Answer:** Add the reply. If it asks for no tools, it is the final answer, so stop with `done`. {lines 13-14}
 6. **Repeat:** If the reply makes exactly the same calls as last turn, answer each with a note instead of running it. A third turn running stops with `stuck`. {lines 15-21}
 7. **Run:** Run the tools and add the results. If the runner fails, answer every call with the error and stop with `tool_error`. {lines 22-25}
 
@@ -105,7 +105,7 @@ AGENT-LOOP(messages, llm, tools, run_tools, max_turns, before_turn)
 Each of these could have gone another way. This is the choice made here, and why.
 
 - **What counts as a turn?** One model call, empty and repeated ones too, so the limit also bounds the cost of a model that keeps misbehaving. The default is 20.
-- **What counts as stuck?** An exact repeat of the previous turn's calls: same names, same argument text. The first repeat gets a note, not a stop, because small models often recover when told plainly. Gemini CLI and opencode also watch for repeats.
+- **What counts as stuck?** An exact repeat of the previous turn's calls, with the same names and the same argument text. The first repeat gets a note, not a stop, because small models often recover when told plainly. Gemini CLI and opencode also watch for repeats.
 - **Why are the notes tool results?** Every call needs a result; many servers reject a call without one.
 - **What happens to a cut-off reply?** Half an argument list is worse than none, so the loop keeps the text and stops. Others answer each cut call with an error and go on ([pi](https://github.com/badlogic/pi-mono/blob/main/packages/agent/src/agent-loop.ts)), or continue at most twice ([opencode](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/session/runner/llm.ts)).
 - **What if the tool runner fails?** A single tool's error, such as a missing file, should be an ordinary result. An exception from `run_tools` means the runner is broken, so the loop answers each call and stops rather than lose every turn so far.
@@ -131,7 +131,7 @@ print(out["stop_reason"], out["messages"][-1]["content"])
 
 ## Code
 
-The same function in three languages. Each file is complete on its own: copy one, pass in your model and your tool runner, and call it.
+The same function in three languages. Each file is complete on its own, so copy one, pass in your model and your tool runner, and call it.
 
 {{code}}
 

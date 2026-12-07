@@ -27,9 +27,9 @@ Every function works on the same two things.
 
 ## In this directory
 
-- `client`: the only code that talks to a model. Speaks the OpenAI-compatible chat endpoint and repairs the ways local servers differ.
-- `fake-server`: a model that says exactly what you tell it to. Used by every test.
-- `probe`: checks in under a minute whether your model and server are fit for agent work. ==Run it first.==
+- `client`: The only code that talks to a model. Speaks the OpenAI-compatible chat endpoint and repairs the ways local servers differ.
+- `fake-server`: A model that says exactly what you tell it to. Used by every test.
+- `probe`: Checks in under a minute whether your model and server are fit for agent work. ==Run it first.==
 
 ## Try it without a model
 

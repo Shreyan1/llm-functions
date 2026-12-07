@@ -8,7 +8,7 @@ Known as: tool calling, function calling, tool execution.
 
 When a model wants to use a tool, it does not run anything itself. Its reply holds one or more *tool calls*, each a tool name and its arguments written as JSON text. `tool-calling` is the step that runs them and sends the results back.
 
-You give it the assistant message, the tool definitions you sent to the model and *handlers*: one plain function per tool name, which receives the arguments and returns a string. It checks each call against its definition, makes a few safe repairs, runs the handler and returns one `tool` message per call, in order. ==A bad call never raises==: whatever went wrong becomes that call's content, written for the model to read.
+You give it the assistant message, the tool definitions you sent to the model and *handlers* (one plain function per tool name, which receives the arguments and returns a string). It checks each call against its definition, makes a few safe repairs, runs the handler and returns one `tool` message per call, in order. ==A bad call never raises==, because whatever went wrong becomes that call's content, written for the model to read.
 
 Here are three calls from one reply. The second sent `"40"` as a string where the schema asks for an integer, so it is repaired and runs. The third gets an error the model can act on:
 
@@ -113,7 +113,7 @@ REPAIR-STRINGS(text)                                ▷ changes string literals 
  6      else write c
 ```
 
-Every argument error ends with the parameter list, for example `path (string, required)`, so the model can rebuild the whole call. The check is a small subset of JSON Schema: top-level `type`, `required`, `enum` and `properties`. The rest is ignored.
+Every argument error ends with the parameter list, for example `path (string, required)`, so the model can rebuild the whole call. The check is a small subset of JSON Schema, namely top-level `type`, `required`, `enum` and `properties`. The rest is ignored.
 
 ## Key decisions
 
@@ -122,9 +122,9 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Raise or report?** ==Report, always.== Every failure, including a bug in your own handler, becomes a tool result, so the loop goes on and the model gets a chance to recover. The cost is that your own bugs look like tool errors, not stack traces.
 - **What about unknown parameters?** They are rejected, not ignored. A model that writes `max_line` for `max_lines` meant something. Dropped silently, the tool would run with the default and the model would believe its setting was applied.
 - **One problem or all?** All at once, so the model can fix them in one turn instead of one per turn.
-- **Which repairs?** Only those with one obvious meaning: empty arguments, arguments encoded twice, quoted numbers and booleans, `null` for an optional parameter, and broken string literals. A missing brace, a near-miss tool name or a missing parameter is not repaired, because any fix would be a guess.
+- **Which repairs?** Only those with one obvious meaning, namely empty arguments, arguments encoded twice, quoted numbers and booleans, `null` for an optional parameter, and broken string literals. A missing brace, a near-miss tool name or a missing parameter is not repaired, because any fix would be a guess.
 - **What if `max_result_chars` is below 1?** It is an error, raised before any call runs, because zero would keep only the note. Nothing else is ever raised.
-- **How much output to keep?** 8,000 characters by default, about an eighth of a 16,000-token window. The start and the end are kept: a file starts with what matters, while compiler errors and test summaries come last.
+- **How much output to keep?** 8,000 characters by default, about an eighth of a 16,000-token window. The start and the end are kept, because a file starts with what matters, while compiler errors and test summaries come last.
 
 ## Use it
 
@@ -146,7 +146,7 @@ messages += [reply["message"]] + run_tool_calls(reply["message"], tools, handler
 
 ## Code
 
-The same function in three languages. Each file is complete on its own: copy one, pass in your tools and handlers, and call it. In TypeScript a handler may return a promise; in Rust it returns `Result<String, String>`.
+The same function in three languages. Each file is complete on its own, so copy one, pass in your tools and handlers, and call it. In TypeScript a handler may return a promise; in Rust it returns `Result<String, String>`.
 
 {{code}}
 

@@ -6,7 +6,7 @@ Known as: Edit tool (Claude Code), exact string replacement, search-and-replace 
 
 ## What it does
 
-A model can only change a file by calling a tool. `edit-file` is that tool in two parts: `edit_file_tool()` returns the ==tool definition the model reads==, and `edit_file` is the handler that runs each call.
+A model can only change a file by calling a tool. `edit-file` is that tool in two parts. `edit_file_tool()` returns the ==tool definition the model reads==, and `edit_file` is the handler that runs each call.
 
 The model names a file, copies a short piece of its text into `old_text`, and gives the `new_text` to put in its place. The handler replies with a short confirmation or an error, both written for the model. An empty `old_text` creates a new file. No model calls. For example:
 
@@ -22,7 +22,7 @@ There are three common ways to let a model change a file, and each fails differe
 - **Sending a diff:** A diff needs exact line numbers and counts in its headers, which models often get wrong.
 - **Exact replacement:** The model sends only the lines that change, with no numbers to get wrong. But ==models copy whitespace slightly wrong==, so the text they send often does not quite match the file.
 
-This function uses exact replacement. Most of its code handles that weakness: a near miss is repaired safely or explained.
+This function uses exact replacement. Most of its code handles that weakness, so a near miss is repaired safely or explained.
 
 ## Flowchart
 
@@ -49,7 +49,7 @@ The same path in words. Steps 1 to 3 check the call and prepare the text, steps 
 3. **Read:** Decode the file as UTF-8, or refuse it, since re-encoding a binary file would damage it. Give `old` and `new` the file's line endings, because the model almost always sends `\n`. {lines 8-11}
 4. **Exact match:** If `old` appears once, replace it. If it appears several times, replace every copy only when `replace_all` is set; otherwise say how many there are. {lines 12-14}
 5. **One repair:** Compare whole lines with trailing whitespace ignored. If exactly one place matches, replace those lines and say so in the reply; more than one is an error. {lines 15-20}
-6. **Explain the miss:** Nothing is written. Name the likely mistake: the edit was already made, line numbers were copied, the indentation differs, or a similar line exists. Otherwise just say it was not found. {lines 21-28}
+6. **Explain the miss:** Nothing is written. Name the likely mistake, such as the edit already being made, line numbers being copied, the indentation differing, or a similar line existing. Otherwise just say it was not found. {lines 21-28}
 
 ## Pseudocode
 
@@ -98,7 +98,7 @@ Each of these could have gone another way. This is the choice made here, and why
 
 - **Which near misses to repair?** Only ==line endings and trailing whitespace, at exactly one place==. A refused edit costs one more turn; an edit in the wrong place breaks the program, and nobody may notice until later.
 - **Why no more fuzzy matching?** Loose matches have deleted large parts of files. opencode removed its nine loose matchers after such reports.
-- **What about indentation and line numbers?** They are explained, never repaired. A wrong guess writes garbage: other indentation breaks Python, and a prefix like `3: ` can be real content.
+- **What about indentation and line numbers?** They are explained, never repaired. A wrong guess writes garbage, because other indentation breaks Python and a prefix like `3: ` can be real content.
 - **What about zero or many matches?** They get different errors, because the fixes differ. Zero means copy again from the file; many means add surrounding lines or set `replace_all`.
 - **What does an empty `old_text` do?** It creates a file, and never overwrites one.
 - **How are paths checked?** After following links, even to a file that does not exist yet, so a path that is or passes through a link leading outside the project is refused, for editing and for creating.

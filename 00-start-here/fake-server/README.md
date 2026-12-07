@@ -1,6 +1,6 @@
 # fake-server
 
-`fake-server` is a scripted OpenAI-compatible model server for tests: it returns preset replies in order and records every request it receives.
+`fake-server` is a scripted OpenAI-compatible model server for tests. It returns preset replies in order and records every request it receives.
 
 Known as: mock LLM server, scripted model, test double.
 
@@ -14,7 +14,7 @@ A test against a real model is slow and gives a slightly different answer each t
 
 ## How it works
 
-Everything the server does for one chat request: log it, take the next reply, and turn that reply into a response.
+For one chat request, the server logs it, takes the next reply and turns that reply into a response.
 
 ### Flowchart
 
@@ -76,10 +76,10 @@ BUILD(reply, index)
 
 ## Endpoints
 
-The server has one endpoint for the code under test and two for the test itself: one to load a script and one to read back what happened.
+The server has one endpoint for the code under test and two for the test itself, one to load a script and one to read back what happened.
 
-- `POST /v1/chat/completions`: returns the next reply as a `chat.completion` body. No replies left: HTTP 500. Any POST path ending in `/chat/completions` is treated the same way.
-- `POST /__script` with `{"replies": [...]}`: loads a new script and clears the log. The request counter used in tool-call ids starts again too.
+- `POST /v1/chat/completions`: Returns the next reply as a `chat.completion` body. When no replies are left, it returns HTTP 500. Any POST path ending in `/chat/completions` is treated the same way.
+- `POST /__script` with `{"replies": [...]}`: Loads a new script and clears the log. The request counter used in tool-call ids starts again too.
 - `GET /__log`: `{"requests": [...], "remaining": n}`, where `n` is the number of replies not yet used.
 - Any other path gets HTTP 404 with `{"error": "not found"}`.
 
@@ -111,4 +111,4 @@ python3 00-start-here/fake-server/fake_server.py --port 8089 --script replies.js
 
 - `--script` is a JSON file holding a list of replies; leave it out and load one later with `POST /__script`. `--port` defaults to 8089.
 - The server listens on 127.0.0.1 and prints its base URL; point `LLM_BASE_URL` at it. Stop it with Ctrl-C.
-- In Python: `server, state, base_url = start(replies=[...])` serves on a background thread; port 0 picks a free one.
+- In Python, `server, state, base_url = start(replies=[...])` serves on a background thread; port 0 picks a free one.

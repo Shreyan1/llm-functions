@@ -15,7 +15,7 @@ server   content "<think>2+2</think>The answer is 4.", finish_reason "stop"
 reply    content "The answer is 4.", reasoning "2+2", finish_reason "stop", usage null
 ```
 
-The reply always has the same four fields: `message` (role, content and, when there are any, tool calls), `usage` (token counts, or null), `finish_reason` and `reasoning`. When the request itself fails (an HTTP error status, no connection, or a body that is not JSON or is over 10 MB), `llm` raises an error instead.
+The reply always has the same four fields, namely `message` (role, content and, when there are any, tool calls), `usage` (token counts, or null), `finish_reason` and `reasoning`. When the request itself fails (an HTTP error status, no connection, or a body that is not JSON or is over 10 MB), `llm` raises an error instead.
 
 ## The problem
 

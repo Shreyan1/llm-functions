@@ -102,7 +102,7 @@ LOAD-SESSION(path)
 
 Three details:
 
-- In the code, a record must also have the right shape to count: a message record needs an object `message`, and a compaction record a list `messages`. Anything else goes to line 10.
+- In the code, a record must also have the right shape to count, since a message record needs an object `message`, and a compaction record a list `messages`. Anything else goes to line 10.
 - A compaction record holds the full new list (line 9), so the last one in the file wins.
 - Lines 17 and 18 run for every gap, not only at the end. `load_session` never changes the file.
 
@@ -112,11 +112,11 @@ Each of these could have gone another way. This is the choice made here, and why
 
 - **Append, or rewrite each turn?** ==Append.== A crash mid-rewrite can destroy the old copy too, and rewrites cost more as the conversation grows. An append damages at most one line.
 - **How is a compaction stored?** As a record with the full new list. It stands alone, and the file is never rewritten.
-- **A bad line: fail or skip?** Skip and report it, wherever it is. Failing loses a session over one torn line.
-- **What does an interrupted call get?** Outcome unknown, check first. Not "failed": it may have run.
-- **Which repairs?** Adding a result for an unanswered call and dropping a result with no call: the same two Codex CLI and pi make.
+- **Fail or skip a bad line?** Skip and report it, wherever it is. Failing loses a session over one torn line.
+- **What does an interrupted call get?** Outcome unknown, check first. Not "failed", because it may have run.
+- **Which repairs?** Adding a result for an unanswered call and dropping a result with no call, the same two Codex CLI and pi make.
 - **What after a checkpoint rewind?** Record the cut conversation with `append_compaction`; the latest compaction wins on load.
-- **What about two processes?** One process writes a session file at a time. No locking here: two writers can interleave or lose messages.
+- **What about two processes?** One process writes a session file at a time. No locking here, so two writers can interleave or lose messages.
 
 ## Use it
 

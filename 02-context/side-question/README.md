@@ -6,9 +6,9 @@ Known as: `/btw` (Claude Code, Codex CLI), `/side` (Codex CLI), side question, s
 
 ## What it does
 
-While an agent works, you often want to ask something small: which file it changed, what port the server used. `side-question` sends the conversation plus your question to the model once, with no tools to run, and returns the answer as a string.
+While an agent works, you often want to ask something small, such as which file it changed or what port the server used. `side-question` sends the conversation plus your question to the model once, with no tools to run, and returns the answer as a string.
 
-==The conversation is not changed==: nothing is appended to it. Because it only reads, it works mid-turn, even while a tool is running. For example:
+==The conversation is not changed==. Nothing is appended to it. Because it only reads, it works mid-turn, even while a tool is running. For example:
 
 ```
 messages   system, user, assistant, tool, assistant                (unchanged)
@@ -51,7 +51,7 @@ The same path in words. Steps 1 and 2 set up the request, steps 3 and 4 repair i
 3. **Repair:** Mid-turn, some tool calls have no result yet, and chat templates reject that. Give each a `(still running)` result, which is true. {lines 3-7}
 4. **Bridge:** If the conversation ends with an unanswered user message, add a short assistant line, so the question is not a second user message in a row. {lines 8-9}
 5. **Ask:** Append the question inside the side-question instruction and call the model once. {lines 10-11}
-6. **Answer:** Return the reply text. A tool call is never run: with text beside it the call is ignored, and with no text it is an error. An empty reply is an error too. {lines 12-15}
+6. **Answer:** Return the reply text. A tool call is never run. With text beside it the call is ignored, and with no text it is an error. An empty reply is an error too. {lines 12-15}
 
 ## Pseudocode
 
@@ -76,15 +76,15 @@ SIDE-QUESTION(messages, llm, question, tools)
 15  error                                          ▷ empty answer
 ```
 
-`REQUEST` in line 10 says this is a side question, not part of the task: answer briefly from the conversation only, do not continue the task or call tools, and say so if the answer is not there.
+`REQUEST` in line 10 says this is a side question, not part of the task, so the model should answer briefly from the conversation only, not continue the task or call tools, and say so if the answer is not there.
 
 ## Key decisions
 
 Each of these could have gone another way. This is the choice made here, and why.
 
 - **Rewrite the conversation as text, or send it as it is?** Send it as it is. `compact` writes the old messages out as plain text with long tool output cut short, but here the answer often needs an exact detail, such as a path or a port, that cutting would lose. Unchanged messages also let a caching server reuse its work.
-- **Unfinished tool calls: drop them or add placeholders?** Placeholders. Dropping hides what the agent is doing now, a likely question. `(still running)` is true.
-- **Pending user message: merge or bridge?** A bridge line. Merging edits a message already sent, and the model might read both as one and start the task.
+- **Drop unfinished tool calls, or add placeholders?** Placeholders. Dropping hides what the agent is doing now, a likely question. `(still running)` is true.
+- **Merge a pending user message, or bridge it?** A bridge line. Merging edits a message already sent, and the model might read both as one and start the task.
 - **What if the reply has a tool call?** A call is never run, because there is no tool runner here. If there is text, ==return the text== and ignore the call, since small models often answer and also emit a call. With no text it is an error. An empty reply is an error too, because an empty string looks like a real answer.
 - **Should the side request have read-only tools?** No. Codex CLI's source allows non-mutating tools in a forked side thread; Claude Code's docs give none. We give none, so no tool runner is needed.
 - **Why take `tools` at all?** It is optional, for caching servers. Some chat templates write tool definitions at the start of the prompt, so passing the main loop's list keeps the start of the request identical. The tools are only passed through, never run.
@@ -109,7 +109,7 @@ If the conversation already fills the context window, the side request will not 
 
 ## Code
 
-The same function in three languages. Each file is complete on its own: copy one, pass in your model, and call it.
+The same function in three languages. Each file is complete on its own, so copy one, pass in your model, and call it.
 
 {{code}}
 

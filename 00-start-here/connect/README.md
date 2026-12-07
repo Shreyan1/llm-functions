@@ -6,13 +6,13 @@ Known as: local LLM setup, OpenAI-compatible server configuration.
 
 ## What you need
 
-Every function here talks to a model through one small client, and that client speaks a single, widely copied format: the OpenAI chat API. So the job is to run a program on your machine that loads a model and answers in that format. Once it does, the functions cannot tell it apart from a hosted service.
+Every function here talks to a model through one small client, and that client speaks a single, widely copied format, the OpenAI chat API. So the job is to run a program on your machine that loads a model and answers in that format. Once it does, the functions cannot tell it apart from a hosted service.
 
 - Any server with an ==OpenAI-compatible chat endpoint== (`/v1/chat/completions`) and a model that can call tools.
-- Three settings: the base URL, the model name, and ==a context window big enough for agent work==. The context window is how much text one request may hold, and an agent fills it quickly because every file it reads and every command it runs stays in the conversation.
+- Three settings, namely the base URL, the model name, and ==a context window big enough for agent work==. The context window is how much text one request may hold, and an agent fills it quickly because every file it reads and every command it runs stays in the conversation.
 - **Check it first:** Run `probe`. It tells you in under a minute whether the model and server are fit for agent work.
 
-The client reads its settings from environment variables, so each section below ends the same way: set `LLM_BASE_URL` and `LLM_MODEL`, then run `probe`.
+The client reads its settings from environment variables, so each section below ends the same way. Set `LLM_BASE_URL` and `LLM_MODEL`, then run `probe`.
 
 ## llama.cpp
 
@@ -27,7 +27,7 @@ python3 00-start-here/probe/probe.py
 The first line starts the server, the second tells the client where to find it, and the third checks the result. Leave the server running in its own terminal while you work.
 
 - **Context:** `-c` sets it. The default is small; 16,000 tokens is a workable minimum.
-- **Thinking models:** A small reasoning model can spend its whole output on thinking. Add `--reasoning off --reasoning-budget 0` to switch thinking off. Use both: `--reasoning off` switches it off in the chat template, and on its own the budget can cut a model off mid-reply. With a system message and tools, gemma-4 opened its thought block, was stopped at once and returned an empty answer.
+- **Thinking models:** A small reasoning model can spend its whole output on thinking. Add `--reasoning off --reasoning-budget 0` to switch thinking off. Use both, because `--reasoning off` switches it off in the chat template, and on its own the budget can cut a model off mid-reply. With a system message and tools, gemma-4 opened its thought block, was stopped at once and returned an empty answer.
 - **Check that tools reach the model:** If a model's chat template has no place for tools, llama.cpp drops them without a warning, and the model answers as if it had none. DeepSeek-R1-Distill-Qwen-1.5B does this. To check, send a request with a tool to `/apply-template` and look for the tool in the prompt it prints:
 
   ```
@@ -37,7 +37,7 @@ The first line starts the server, the second tells the client where to find it, 
 
 ## Ollama
 
-Ollama manages models for you: it downloads them by name and runs a server in the background. That makes it the easiest start, but its default context window is the setting most likely to cause trouble.
+Ollama manages models for you. It downloads them by name and runs a server in the background. That makes it the easiest start, but its default context window is the setting most likely to cause trouble.
 
 ```
 ollama pull your-model
@@ -70,6 +70,6 @@ python3 00-start-here/probe/probe.py
 
 The three servers above are where most people start, but the functions depend only on the endpoint, not on any one server.
 
-- Anything that speaks the same endpoint works the same way: vLLM, a hosted API, a proxy.
+- Anything that speaks the same endpoint works the same way, such as vLLM, a hosted API or a proxy.
 - If the server needs a key, set `LLM_API_KEY`. To cap the reply length, set `LLM_MAX_TOKENS`.
-- Or skip the client: every function takes `llm(messages, tools)`, so wrap whatever library you already use in ten lines.
+- Or skip the client, because every function takes `llm(messages, tools)`, so wrap whatever library you already use in ten lines.

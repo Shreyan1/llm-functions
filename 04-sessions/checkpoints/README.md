@@ -19,7 +19,7 @@ rewind p2   a.txt = "v2", b.txt deleted, messages = messages[0:3]
 
 ## The problem
 
-An agent can go wrong across several files in one turn: it rewrites the wrong function or deletes a test. The user wants the project back as it was before that prompt, and doing that by hand is slow:
+An agent can go wrong across several files in one turn. It rewrites the wrong function or deletes a test. The user wants the project back as it was before that prompt, and doing that by hand is slow:
 
 - **Finding every file:** The user has to work out which files the agent touched, and which it created.
 - **Relying on git:** `git` helps only if there was a commit just before the prompt.
@@ -150,10 +150,10 @@ Behind these lines:
 
 Each of these could have gone another way. This is the choice made here, and why.
 
-- **Save every edit, or the first?** First touch wins: the copy is the file as the prompt found it (`BEFORE_WRITE` line 5). A later copy would hold the agent's own half-finished work.
+- **Save every edit, or the first?** First touch wins, because the copy is the file as the prompt found it (`BEFORE_WRITE` line 5). A later copy would hold the agent's own half-finished work.
 - **Per-file copies, or git?** Per-file copies, so no git is needed and the user's repository is never touched. Gemini CLI and Cline use git snapshots instead.
 - **What can it not undo?** ==Changes made by shell commands==, other programs or the user. Only writes through `before_write` are recorded.
-- **What if a link sits where a file was?** It is never written through: `rewind` removes it and writes a new file (pseudocode line 17).
+- **What if a link sits where a file was?** It is never written through. `rewind` removes it and writes a new file (pseudocode line 17).
 - **What if something else changed the file since?** It is overwritten. `restored` and `deleted` say what changed.
 - **What happens to later checkpoints?** They are discarded (pseudocode line 22), because they belong to an undone timeline.
 - **What about a limit of 0?** It is refused with an error, because it would drop the checkpoint just created. The default limit is 100.
@@ -202,7 +202,7 @@ Small models edit files in ways large hosted ones rarely do. These are the cases
 
 Four tools that offer the same undo, and what each does differently. Nothing here is copied from them.
 
-- **Claude Code:** [Checkpointing](https://code.claude.com/docs/en/checkpointing): per prompt, edit-tool changes only, 100 kept, linked files skipped on rewind.
-- **Gemini CLI:** [checkpointing.md](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/checkpointing.md): a shadow git snapshot before each approved file-changing tool; off by default.
-- **Cline:** [checkpoints.mdx](https://github.com/cline/cline/blob/main/docs/core-workflows/checkpoints.mdx): a shadow git commit after each tool use; restore files, task or both.
-- **Command Code:** [Checkpoints](https://commandcode.ai/docs/core-concepts/checkpoints): a checkpoint per prompt, a backup of each file before `write_file` or `edit_file`.
+- **Claude Code:** [Checkpointing](https://code.claude.com/docs/en/checkpointing), per prompt, edit-tool changes only, 100 kept, linked files skipped on rewind.
+- **Gemini CLI:** [checkpointing.md](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/checkpointing.md), a shadow git snapshot before each approved file-changing tool; off by default.
+- **Cline:** [checkpoints.mdx](https://github.com/cline/cline/blob/main/docs/core-workflows/checkpoints.mdx), a shadow git commit after each tool use; restore files, task or both.
+- **Command Code:** [Checkpoints](https://commandcode.ai/docs/core-concepts/checkpoints), a checkpoint per prompt, a backup of each file before `write_file` or `edit_file`.
