@@ -86,6 +86,7 @@ a { color: #0000EE; } a:visited { color: #551A8B; } a:active { color: #f00; }
 .after .secs > section + section:not(.wide) { border-left: 1px solid #999; padding-left: 32px; }
 .after .secs .wide > p, .after .secs .wide > ul { max-width: 52em; }
 address { font-size: 14px; margin-top: 14px; }
+.models { font-size: 15px; margin: 12px 0 4px; }
 .xbox { display: block; position: relative; margin: 0 0 64px; padding: 16px 9px 10px; background: #fff; color: #000; text-align: center;
   text-decoration: none; font-size: 15px; line-height: 1.3; border: 2px solid; border-color: #fff #808080 #808080 #fff; box-shadow: 0 0 0 1px #000; }
 .xbox:visited { color: #000; } .xbox .burst { position: absolute; top: -28px; left: -20px; transform: rotate(-14deg); }
@@ -850,6 +851,26 @@ def real_models(d):
     return sum(all(a == b for a, b in re.findall(r"(\d+)/(\d+)", block)) for block in blocks), len(blocks)
 
 
+def models_line():
+    # "Real models tested: Qwen3.5 2B, 4B and 9B · ...", from every VERIFIED file, so it updates after each run.
+    names = [re.match(r"live: (\S+)", b).group(1) for v in sorted(ROOT.glob("0*/*/VERIFIED")) for b in live_blocks(v.parent)]
+    families = {}
+    for name in names:
+        base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", name))
+        family, _, size = base.rpartition("-")
+        families.setdefault(family, {})[size] = families.get(family, {}).get(size, 0) + 1
+    if not families:
+        return ""
+    order = sorted(families, key=lambda f: -sum(families[f].values()))
+    parts = []
+    for f in order:
+        sizes = sorted(families[f], key=lambda z: float(re.sub(r"[^\d.]", "", z) or 0))
+        joined = sizes[0] if len(sizes) == 1 else ", ".join(sizes[:-1]) + " and " + sizes[-1]
+        parts.append("%s %s" % (html.escape(f), html.escape(joined)))
+    quant = " All 4-bit (Q4_K_M), run on llama.cpp." if all("Q4_K_M" in n for n in names) else ""
+    return '<p class="models"><b>Real models tested:</b> %s.%s</p>' % (" &middot; ".join(parts), quant)
+
+
 def tested_text(d):
     # "Python 13/13, ... scripted cases; every case passed on 3 of 4 real models", or "" when there are no results.
     v = d / "VERIFIED"
@@ -1057,10 +1078,10 @@ def build_dir(d):
         above, _, below = text.partition("<!-- listing -->")
         tree, written, planned = root_tree(entries)
         cls = "root"
-        body = ('<div class="main">%s%s</div><div class="aside">%s</div><div class="list"><hr class="sep">'
+        body = ('<div class="main">%s%s</div><div class="aside">%s</div><div class="list">%s<hr class="sep">'
                 '<div class="lswrap"><table class="ls tree">%s%s</table></div><hr class="sep"></div><div class="after"><div class="readme" id="about">%s</div>'
                 '<address>%s &middot; plain static HTML &middot; no tracking</address></div>'
-                % (index, intro_panel(above, d), SIDE_BOXES, head, tree, below_sections(render_text(below, d)),
+                % (index, intro_panel(above, d), SIDE_BOXES, models_line(), head, tree, below_sections(render_text(below, d)),
                    ready_text(written, planned)))
         alternates = [("text/plain", BASE_URL + "/llms.txt", "Guide to this site for AI assistants")]
     about = first_sentence(d / "README.md").replace("`", "") or "The files in %s." % path_text
