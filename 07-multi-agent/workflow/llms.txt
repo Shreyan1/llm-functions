@@ -1,0 +1,214 @@
+# workflow
+
+> Run a fixed, caller-written list of steps in order, each as a fresh model task through a
+> step runner passed in, with earlier results filled in by `{name}` and optional PASS/FAIL
+> check steps that stop the run. Independent reference code, not the source of any product.
+> Claude Code documents a "workflow" feature; this file does not describe how it is built.
+
+## Signatures
+
+    Python      workflow(steps, run_step, max_steps=10, max_carry_chars=4000) -> dict
+                run_step(name: str, task: str) -> str        (raise to fail the step)
+                raises WorkflowError
+    TypeScript  workflow(steps: Step[], runStep, {maxSteps = 10, maxCarryChars = 4000} = {})
+                    -> Promise<WorkflowResult>
+                runStep: (name: string, task: string) => string | Promise<string>   (throw to fail)
+                throws Error
+    Rust        pub type RunStep<'a> = &'a dyn Fn(&str, &str) -> Result<String, String>;
+                workflow(steps: &[Value], run_step: RunStep, max_steps: usize, max_carry_chars: usize)
+                    -> Result<Value, String>                 (run_step returns Err to fail)
+
+    Step            {"name": str, "task": str, "check"?: bool}   (other keys are ignored)
+    WorkflowResult  {"results": [{"name", "text", "verdict"}], "stop_reason", "stopped_at", "report"}
+
+The function never calls a model itself and imports nothing from this project. The caller
+decides what a step is by what `run_step` does: one fresh model call, a `subagent` with tools,
+or anything else that turns a task into text.
+
+## Inputs and outputs
+
+- `steps`: the plan, a non-empty list of step objects, run in list order. Not modified.
+  - `name`: 1 or more characters, each an ASCII letter, digit, `_` or `-`. Unique in the plan.
+  - `task`: the instruction for the step, not blank. May contain `{name}` placeholders.
+  - `check`: optional boolean, default false (null counts as absent). A check step must answer
+    PASS or FAIL.
+- `run_step(name, task)`: runs one step as a fresh task and returns its answer as text.
+  `task` is the step's task with placeholders filled in and, for a check, `CHECK_NOTE`
+  appended. `name` is passed so the caller can pick tools or a model per step.
+- `max_steps`: the longest plan accepted. Default 10. Must be 1 or more.
+- `max_carry_chars`: each result is clipped to this many Unicode code points when it is
+  filled into a later task, and when a check's text is quoted in the report. Default 4000.
+  Must be 1 or more.
+- Result:
+  - `results`: one entry per step that produced an answer, in order:
+    `{"name": str, "text": str (trimmed, never clipped), "verdict": null | "pass" | "fail" | "unclear"}`.
+    `verdict` is null for normal steps. A step that failed (`step_error`) has no entry.
+  - `stop_reason`: `"done"`, `"check_failed"`, `"check_unclear"` or `"step_error"`.
+  - `stopped_at`: the name of the step where the run stopped, or null when `"done"`.
+  - `report`: one paragraph for a person or the main model (exact forms under Behaviour).
+
+## Behaviour
+
+1. The plan is checked in full before `run_step` is called even once. Order of checks:
+   `max_steps`, `max_carry_chars`, empty plan, plan length; then for each step in order its
+   shape, name characters, blank task, `check` type and duplicate name; then, for each step
+   in order, each placeholder in order of appearance (unknown, itself, later).
+2. A placeholder is `{` + one or more of `[A-Za-z0-9_-]` + `}`. Scanning goes left to right:
+   at each `{`, the text up to the next `}` is the candidate name. If it is not a valid name,
+   scanning restarts at the character after that `{`, so in `{"a": "{find}"}` the inner
+   `{find}` is a placeholder and the outer braces are text. `{{find}}` becomes `{` + result
+   + `}`. There is no escape: a literal `{word}` made of name characters is always read as
+   a placeholder (and is an error unless `word` names an earlier step).
+3. A placeholder may name only a step that comes earlier in the list. Because steps run in
+   list order and references only point backwards, a cycle cannot occur; there is no cycle
+   detection because none is needed.
+4. For each step in order:
+   a. Each placeholder is replaced by the named step's trimmed answer. If that answer is
+      longer than `max_carry_chars` code points it becomes its first `max_carry_chars` code
+      points + `"\n[... N more characters not shown]"`. A name used twice is filled twice.
+   b. A check step gets `CHECK_NOTE` appended:
+      `"\n\nThis step is a check. Start your reply with PASS or FAIL, then give the reason in one or two sentences."`
+   c. `run_step(name, task)` is called. If it raises / throws / returns Err, the run stops
+      with `step_error` and the error text. Python and TypeScript treat a null return as blank.
+   d. The answer is trimmed. If it is empty, the run stops with `step_error` and the error
+      text `it returned no text`.
+   e. For a check step the verdict is read (rule 5). The entry is appended to `results`
+      and the answer is stored under the step's name for later placeholders.
+   f. Verdict `fail` stops the run with `check_failed`; `unclear` stops it with
+      `check_unclear`; `pass` carries on.
+5. Verdict: split the answer on whitespace; take the first word, keep only its ASCII letters,
+   lower-case them. If that is `pass` or `fail`, it is the verdict. Otherwise do the same
+   with the last word. Otherwise `unclear`. So `PASS.`, `**FAIL**:` and
+   `... Verdict: **PASS**.` are read; `The check passes.` is `unclear`. The first word wins
+   when both are verdicts.
+6. Reports:
+   - done: `All steps ran.`
+   - stopped: `Stopped at step I of N ("NAME") because WHY. Steps not run: A, B.`
+     (`none` when no steps follow). WHY is `the check failed`,
+     `the check did not start or end with PASS or FAIL`, or `the step failed: ERROR` where
+     trailing full stops of ERROR are dropped.
+   - For `check_failed` and `check_unclear` the report adds
+     `"\n\nThe check said:\n"` + the check's answer, clipped as in rule 4a.
+7. Each `run_step` call is independent: nothing from earlier steps reaches a step except what
+   its own placeholders bring in.
+
+## Errors
+
+All raised before any step runs. `N`, `M`, `I`, `NAME`, `REF` stand for the actual values.
+
+- `workflow: max_steps must be 1 or more`
+- `workflow: max_carry_chars must be 1 or more`
+- `workflow: the plan has no steps`
+- `workflow: the plan has N steps, more than max_steps (M)`
+- `workflow: step I must be an object with a "name" string and a "task" string`
+- `workflow: step I name "NAME" may use only letters, digits, _ and -`
+- `workflow: step I ("NAME") has a blank task`
+- `workflow: step I ("NAME") "check" must be true or false`
+- `workflow: two steps are named "NAME"`
+- `workflow: step I ("NAME") refers to {REF}, but no step has that name`
+- `workflow: step I ("NAME") refers to {REF}, its own result`
+- `workflow: step I ("NAME") refers to {REF}, a later step. A step can use only the results of steps before it`
+
+Step numbers I are 1-based. Failures of `run_step` (including model and network errors that
+it lets through) are not raised: they end the run with `stop_reason: "step_error"`.
+
+## Integration
+
+- Typical `run_step`: run the task as `07-multi-agent/subagent` and raise when the subagent
+  gave no answer, so its explanation becomes the step error instead of a result:
+
+      def run_step(name, task):
+          out = subagent(json.dumps({"task": task}), llm, tools_for[name], run_tools, max_turns=6)
+          if out["stop_reason"] not in ("done", "max_turns"):
+              raise RuntimeError(out["text"])
+          return out["text"]
+
+  A `max_turns` answer is marked partial by `subagent` and is accepted here; reject it too if
+  a partial answer is not good enough for your plan. The test driver does exactly this.
+- A minimal `run_step` without tools is one call:
+  `llm([{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}])["message"]["content"]`.
+- Per-step tools or models: key them by the `name` argument, or put your own extra keys on
+  the step objects (they are ignored by `workflow`) and look them up in `run_step`.
+- To use `workflow` as a tool for the main model, write a tool whose arguments are the plan,
+  call `workflow`, and return `report` (and perhaps the last result's text) as the tool
+  result. A `WorkflowError` message tells the model what to fix in its plan.
+- Fan-out over many similar items is `07-multi-agent/batch`; a step's `run_step` may call it.
+- Loops (retry until a check passes) and branches belong in the caller's code: call
+  `workflow` again with a new plan, using `results` from the previous run.
+- `results` keeps every answer whole; only what is filled into tasks and quoted in the report
+  is clipped. If answers can be huge, cap them in `run_step` (`subagent` already caps at
+  `max_answer_chars`).
+
+## Design rationale
+
+**A fixed list, not a graph.** The obvious general design is a DAG: steps declare
+dependencies, a scheduler runs whatever is ready, possibly in parallel. That needs a
+topological sort, cycle detection, rules for what happens to independent branches when one
+fails, and concurrency control, and the reader can no longer tell from the plan which
+requests will be sent in which order. A list run in order, where references point only
+backwards, needs none of it: the order is the schedule, cycles are impossible by
+construction, and validation is one dictionary lookup per placeholder. Most real multi-step
+jobs (find, change, check, report) are a straight line. Parallel fan-out belongs to `batch`;
+arbitrary control flow belongs in code, which is what Claude Code's documented workflows
+are (a JavaScript script calling `agent()`).
+
+**Explicit data flow.** Steps see only what their placeholders bring in. Nothing is passed
+implicitly, so each step's request is predictable from the plan and small. This suits small
+models with small windows, and it makes the run reproducible and testable.
+
+**Placeholders in code, not a template engine.** One left-to-right scan, no escapes, no
+filters, no conditions, identical in three languages without a regex crate. Unknown names
+are errors because an empty string in the middle of an instruction reads to the model as a
+real (empty) result; opencode documents the opposite choice for `$1`, `$2` (missing positions
+become empty strings). The cost is that a literal `{word}` of name characters cannot be
+written in a task; put such text in a file the step reads, or rename.
+
+**Validate first.** A typo found at step 4 has already cost three model calls and may have
+left files half-edited by earlier steps. Every plan error is found before the first call.
+
+**Checks as PASS/FAIL text.** Asking for structured output (JSON schema) is more robust on
+large models but many small local servers do not support it. A single word at the start is
+easy to ask for and easy to read. Reading the last word as a fallback handles models that
+reason first. Anything else is `unclear` and stops the run: a check that cannot be read must
+not let the run continue. A retry was left out: the check step can be rerun by the caller.
+
+**Runner failures are a result, plan errors are exceptions.** A failed step at step 3 still
+leaves useful results from steps 1 and 2, so they are returned with a report. A broken plan
+is the caller's (or plan-writing model's) mistake and is raised before anything runs.
+
+**Bounds.** `max_steps` caps the plan length (it matters when a model writes the plan);
+`max_carry_chars` caps what each placeholder brings into a task. The loop runs once per step,
+so the number of `run_step` calls is at most `max_steps`.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Retry a check once when the verdict is `unclear`, asking only for PASS or FAIL.
+- `on_fail` targets (go back to step K): turns the list into a loop; write it in code instead.
+- Parallel groups of independent steps: use `batch` inside one step.
+- Resume from saved `results` after a stop: pass a dict of known answers and skip those steps.
+
+## Local-model notes
+
+- Verdict placement: small models often write their reasoning first and the verdict last,
+  or wrap it in markdown (`**PASS**`, `Verdict: FAIL.`). Rule 5 reads both.
+- Hedged answers ("probably fine") give `unclear`, which stops the run rather than guessing.
+- Empty answers: a blank step result stops the run (`it returned no text`), because a blank
+  carried into the next task looks like a real answer. With `subagent` as the runner, two
+  empty replies already become a subagent failure, which `run_step` should raise.
+- Window size: on a 16,000-token model, a step that uses three results of 4,000 characters
+  each spends about 3,000 tokens on them before its own work. Lower `max_carry_chars`
+  (for example to 2,000) when steps use several results.
+- No live runs were made for this function (no local model was installed). The live cases in
+  `test/scenarios.json` are written for a 4B-parameter model and are not yet verified.
+
+## Files
+
+- `workflow.py`, `workflow.ts`, `workflow.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 21 scripted cases (exact output and exact requests, with each step
+  run as a real `subagent` against the fake model) and 2 live cases (not run).
+- `test/driver.*`: adapters used by `tools/run_tests.py`; each wires `workflow` to
+  `07-multi-agent/subagent` with a fake `read_file` tool.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

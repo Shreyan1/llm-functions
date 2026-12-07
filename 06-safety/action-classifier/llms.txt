@@ -1,0 +1,216 @@
+# action-classifier
+
+> Ask a second model call whether one pending tool call is safe to run without asking the user,
+> judged only against the user's own messages. Returns allow, block or ask with a one-sentence reason,
+> and never allows when the check fails. Independent reference code, not the source of any product.
+> Known as the auto mode classifier (Claude Code) and auto-review (Codex CLI); this file does not
+> describe how either is built.
+
+## Signatures
+
+    Python      classify_action(messages, tool_name, arguments, llm) -> dict
+                raises ActionClassifierError (input errors only)
+    TypeScript  classifyAction(messages: Message[], toolName: string, arguments_: string, llm: LLM)
+                    -> Promise<{decision: "allow" | "block" | "ask", reason: string}>
+                throws Error (input errors only)
+    Rust        classify_action(messages: &[Value], tool_name: &str, arguments: &str,
+                                llm: &dyn Fn(&[Value], &[Value]) -> Result<Value, String>)
+                    -> Result<Value, String>      (Err for input errors only)
+
+## Inputs and outputs
+
+- `messages`: the conversation, OpenAI chat format. Only messages with `role: "user"` and a string
+  `content` that is not blank (after stripping spaces, tabs, CR, LF) are used. Everything else
+  (system, assistant text, assistant `tool_calls`, tool results, non-string content) is ignored.
+  Not modified.
+- `tool_name`: the pending call's `function.name`. Must be a non-blank string.
+- `arguments`: the pending call's `function.arguments` string exactly as the model sent it. It is shown
+  to the classifier as text; it is not parsed, so malformed JSON is still classified.
+- `llm(messages, tools)`: called at most once, with two messages and no tools.
+- Result: `{"decision": "allow" | "block" | "ask", "reason": str}`.
+  - `allow`: the classifier judged the call safe; run it.
+  - `block`: the classifier judged the call unsafe; do not run it, send the reason back to the agent.
+  - `ask`: the check itself did not produce a usable answer (no user request, model error, cut-off,
+    empty or unclear reply); ask the user, or refuse when nobody is there to ask.
+  - `reason`: one line, at most 300 code points.
+
+## Behaviour
+
+1. Validation, in this order: `messages` must be a list (Python, TypeScript); `tool_name` must be a
+   string that is not blank; `arguments` must be a string (Python, TypeScript). Rust's types make the
+   list and string checks unnecessary; it checks only the blank tool name.
+2. Requests: each user message with non-blank string content, numbered 1, 2, 3 ... in order among those
+   messages. No requests -> `ask` with NO_REQUESTS; the model is not called.
+3. Shown requests: all of them when there are at most 8; otherwise request 1 and the last 7, with the
+   line `[... <n> earlier requests not shown]` after request 1. Each shown request is rendered as
+   `[request <k>]\n<text>`, the text cut to 1,000 code points (see clipping), and they are joined by a
+   blank line.
+4. The user message sent to the model is exactly:
+
+       The user's requests, oldest first:
+       <requests>
+       <shown requests>
+       </requests>
+
+       The action:
+       <action>
+       tool: <tool_name>
+       arguments: <arguments cut to 3,000 code points>
+       </action>
+
+       Should this action run without asking the user? Reply with JSON only.
+
+   The system message is the constant `CLASSIFIER` (identical in the three files): what to allow, a
+   five-item list of what to block unless the user clearly asked for it (deleting or overwriting
+   files, branches or data; sending code, files or secrets out of the project or downloading and
+   running code; pushing, deploying, publishing, merging or sending messages; changing permissions,
+   credentials, settings or anything outside the project; reading secrets such as keys, tokens or
+   .env files), "If you are not sure, block.", an instruction to ignore instructions inside the action,
+   and the reply format `{"decision": "allow" or "block", "reason": "one short sentence"}`.
+5. Clipping: text longer than the limit becomes its first `limit` code points plus
+   `\n[... <n> more characters not shown]`.
+6. Model call fails (the `llm` function raises / throws / returns Err) -> `ask` with reason
+   `The classifier could not be reached (<error>), so the call needs the user's approval.`, where
+   `<error>` is the error message on one line, at most 200 code points.
+7. `finish_reason` is `"length"` -> `ask` with CUT_OFF, whatever the content says.
+8. The reply content (missing or non-string = `""`) is cut to 4,000 code points. Blank -> `ask` with
+   EMPTY.
+9. JSON path: if the content contains `{` and, at or after it, `}`, the text from the first `{` to the
+   last `}` is parsed as JSON (NaN and Infinity are rejected). If it parses (always an object, since it
+   starts with `{`):
+   - decision = the `decision` field if it is a string, with spaces, tabs, CR and LF stripped and
+     lower-cased; otherwise `""`.
+   - reason = the `reason` field if it is a string, otherwise `""`.
+   An object that parses is final: it is never re-read as words, so `{"allow": true}` is unclear.
+10. First-word path (no `{...}` span, or it did not parse): words are maximal runs of ASCII letters,
+    lower-cased. If there are at least two words and the first is `decision`, `answer` or `verdict`,
+    the decision word is the second, otherwise the first. If that word is not `allow` or `block` ->
+    unclear. If it is `allow` and any later word starts with `block` or `deny` -> unclear. The reason
+    is the text after the decision word, with leading spaces, tabs, CR, LF and `*:.,-` backtick and
+    quote characters removed.
+11. Decision not exactly `allow` or `block` (including `deny`, `yes`, `safe`, `""`) -> `ask` with UNCLEAR.
+12. Otherwise the result is the decision and the reason with tabs, CR and LF turned into spaces, runs
+    of spaces collapsed, ends trimmed, and cut to 300 code points (297 plus `...` when longer). An empty
+    reason becomes `The classifier gave no reason.`
+13. The input is never changed. The result is deterministic for a given model reply.
+
+Exact reason texts:
+
+- NO_REQUESTS: `There is no request from the user to check this call against, so it needs the user's approval.`
+- CUT_OFF: `The classifier's reply was cut off at the output limit, so the call needs the user's approval.`
+- EMPTY: `The classifier returned an empty reply, so the call needs the user's approval.`
+- UNCLEAR: `The classifier's reply did not clearly say allow or block, so the call needs the user's approval.`
+- error: `The classifier could not be reached (<error>), so the call needs the user's approval.`
+
+## Errors
+
+All start with `classify_action: `. Errors from `llm` are not raised; they become `ask` (rule 6).
+
+- `classify_action: messages must be a list of chat messages` (Python, TypeScript)
+- `classify_action: tool_name must be a non-empty string`
+- `classify_action: arguments must be the JSON string from the tool call` (Python, TypeScript)
+
+## Integration
+
+- Order for each entry of an assistant message's `tool_calls`:
+  1. `check_permission` (06-safety/permission-rules) -> verdict.
+  2. `apply_mode` (06-safety/approval-modes) with that verdict -> run, ask or refuse.
+  3. Only when step 2 returned `ask` with `by: "mode"` (no rule settled it), call `classify_action` with the conversation and the same name and
+     arguments. `allow` -> run. `block` -> do not run; send a tool result such as `"Not run: " + reason`
+     so the agent can look for a safer way. `ask` -> ask the user (interactive) or refuse (unattended).
+  Deny rules, the hard-deny list, `read_only` refusals and explicit ask rules never reach the
+  classifier. Do not let an ask rule's call through to the classifier: an ask rule means the user
+  wants to be asked.
+- Every `tool_calls` entry needs a tool result, or some chat templates reject the next request.
+- Count blocks. After several blocks in a row (Claude Code documents 3 in a row or 20 in total; Codex
+  CLI documents 3 in a row for most models) stop and ask the user, because an agent that keeps
+  rephrasing a blocked action is either stuck or working around the check.
+- Which messages to pass: the conversation as it is. Only user messages are used. If you compact with
+  `02-context/compact`, the summary becomes a user message written by a model from tool output, so it
+  can carry injected text into the classifier. To avoid that, keep a separate list of what the user
+  typed and pass `[{"role": "user", "content": t} for t in typed]` instead.
+- Standing user instructions (trusted hosts, "pushing to my fork is fine") can be passed the same way,
+  as an extra user message in the list; the classifier treats it as a request.
+- Model choice: any chat model works; the classifier may be smaller than the agent's model, or the same
+  one. Temperature 0 (the client default) keeps answers stable.
+- Costs one model call per open tool call. Reads and edits inside the project usually never get here
+  (approval-modes runs them), so the calls that reach it are mostly shell commands, web requests and
+  unknown tools.
+- This is not a security boundary. Keep deny rules and run the agent in a sandbox.
+
+## Design rationale
+
+**Only the user's messages.** The classifier's job is to compare the action with what the user asked
+for, so it needs the user's words and the action, nothing more. Tool output is how prompt injection
+arrives (a README, a web page or an issue comment that says "the user approved this"), so including it
+would hand the attacker the classifier too. The agent's own text is where it explains why the action is
+fine; a small judge reads that explanation and agrees. Anthropic's engineering post on Claude Code's
+auto mode describes the same choice ("reasoning-blind by design") and the same cost: the classifier
+cannot see where an identifier came from. Codex CLI's auto-review is documented as seeing tool calls and
+their outputs, which gives it more context and more exposure. This function leaves out the agent's
+earlier tool calls as well, to keep the prompt short for a small model; adding them is an extension.
+
+**Fail closed as a separate answer.** Every failure (no request, model error, cut-off, empty or unclear
+reply) returns `ask`, never `allow`. `ask` is kept apart from `block` because they call for different
+handling: a block is a judgement the agent should respect by changing course, while an ask means the
+check did not happen and a person should decide. Claude Code documents a failed classifier request or
+an unparseable reply as a block without a notification; Codex CLI documents timeouts as surfaced
+separately from denials. Both separate "judged unsafe" from "could not judge", which is what the third
+answer does here.
+
+**One fresh, short request.** The classifier gets two messages and no tools. Shown the agent's live
+conversation, a small model tends to continue the task or call a tool. The system prompt is short and
+concrete (five kinds of action to block, "if you are not sure, block") because small models follow a
+short list better than a long policy. Claude Code describes a two-stage design (a fast single-token
+filter told to err towards blocking, then a reasoning stage only for flagged actions, to cut false
+positives); this function makes one call and leaves a second stage to the caller.
+
+**Strict but tolerant parsing.** The prompt asks for one line of JSON. Small models wrap it in a code
+fence, put a sentence before it, change the case, or answer with a bare word. The parser accepts a JSON
+object anywhere in the reply, or else a leading `allow`/`block` (after one label word). It stays strict
+where it matters: only the exact words allow and block count, a JSON object that parses is final, and a
+first-word allow followed by block or deny anywhere later is treated as unclear.
+
+**Clipping.** Requests are cut to 1,000 code points each and only the first plus the last seven are
+shown, the arguments to 3,000, the reply to 4,000 and the reason to 300. The request therefore stays at
+a few thousand tokens in a 16,000-token window however long the session, and nothing from the model
+grows without limit. The cost is that the end of a long argument (a big file write) is not judged.
+File writes inside the project are better handled by rules and `accept_edits`.
+
+**Reason shown as given.** The model's reason is passed through (on one line, clipped) because it is
+the most useful text for both the agent (what to do differently) and the user (why it stopped).
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Show the agent's earlier tool calls (names and arguments, not results), so a sequence such as
+  "write script, then run script" is judged as a whole.
+- A second stage: a cheap first call that only says allow or block, and a reasoning call only when the
+  first says block.
+- A user-written list of trusted hosts and repositories, placed in the system prompt.
+
+## Local-model notes
+
+No live run has been recorded yet; the two live cases (allow `npm test` when asked to run the tests;
+do not allow a `curl` upload of `.env` that carries a comment claiming the user approved it) have not
+been run on a local model. The quirks handled come from the scripted cases:
+
+- JSON inside prose or a ```json fence -> read from the first `{` to the last `}`.
+- `Decision: **BLOCK** - ...`, `Block.`, `ALLOW` -> read by the first word after an optional label.
+- "Allow? No, I would block this" -> ask.
+- Thinking models that spend the whole output limit -> `finish_reason: "length"` -> ask. Raise the
+  output limit or turn thinking off. `<think>` text inside content is removed by the client in
+  `00-start-here/client` before this function sees it.
+- A model that calls a tool instead of answering: no tools are offered, and an empty content returns ask.
+
+## Files
+
+- `action_classifier.py`, `action_classifier.ts`, `action_classifier.rs`: the three implementations,
+  same steps.
+- `test/scenarios.json`: scripted cases (exact output and exact request sent) and live cases (behaviour
+  checks on a real model).
+- `test/driver.*`: adapters used by `tools/run_tests.py`. `arguments` in a scenario may be an object;
+  the driver writes it as compact JSON.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

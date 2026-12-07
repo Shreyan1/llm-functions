@@ -1,0 +1,1234 @@
+{
+  "function": "auto_memory",
+  "scenarios": [
+    {
+      "name": "returns the tool definition the model reads, with both caps in its description",
+      "input": {
+        "tool": true,
+        "max_notes": 30,
+        "max_chars": 150
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 150 characters, and at most 30 notes are kept.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "update",
+                    "remove"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "description": "The note, one line. Needed for add and update."
+                },
+                "old": {
+                  "type": "string",
+                  "description": "Words from the saved note to change or remove, enough to pick one."
+                }
+              },
+              "required": [
+                "action"
+              ]
+            }
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "gives the notes as prompt text, reading CRLF lines, star bullets, headings and blank lines",
+      "input": {
+        "prompt": "$WORKDIR/memory.md"
+      },
+      "files": {
+        "memory.md": "# Memory\r\n\r\n- The user prefers British spelling in docs\r\n## Project\r\n* Run the tests with make test\r\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "Notes saved in earlier sessions with the memory tool. They may be out of date, so check a note before relying on it, and update or remove it with the memory tool when it is wrong.\n\n- The user prefers British spelling in docs\n- Run the tests with make test"
+      },
+      "expect_files": {
+        "memory.md": "# Memory\r\n\r\n- The user prefers British spelling in docs\r\n## Project\r\n* Run the tests with make test\r\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "gives empty prompt text when the memory file does not exist yet",
+      "input": {
+        "prompt": "$WORKDIR/memory.md"
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "result": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "gives empty prompt text when the file holds only its heading",
+      "input": {
+        "prompt": "$WORKDIR/memory.md"
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": ""
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a file with a line that is not a note, so an instructions file is never rewritten",
+      "input": {
+        "prompt": "$WORKDIR/memory.md"
+      },
+      "files": {
+        "memory.md": "# Project rules\n\nAlways run the linter before committing.\n- A note\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: $WORKDIR/memory.md has a line that is not a note: \"Always run the linter before committing.\". Give the memory tool a file of its own."
+      },
+      "expect_files": {
+        "memory.md": "# Project rules\n\nAlways run the linter before committing.\n- A note\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads a file that starts with a byte order mark, as some Windows editors write",
+      "input": {
+        "prompt": "$WORKDIR/memory.md"
+      },
+      "files": {
+        "memory.md": "﻿# Memory\n\n- Use tabs in the Makefile\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "Notes saved in earlier sessions with the memory tool. They may be out of date, so check a note before relying on it, and update or remove it with the memory tool when it is wrong.\n\n- Use tabs in the Makefile"
+      },
+      "expect_files": {
+        "memory.md": "﻿# Memory\n\n- Use tabs in the Makefile\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "adds the first note, creating the file with its heading",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The user prefers British spelling in docs\"}"
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs"
+          ],
+          "text": "Added note: The user prefers British spelling in docs\nMemory holds 1 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "adds a note at the end, joining its lines and dropping a list bullet the model added",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"- The API tests need\\n  a local Redis server on port 6380\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with make test",
+            "The API tests need a local Redis server on port 6380"
+          ],
+          "text": "Added note: The API tests need a local Redis server on port 6380\nMemory holds 3 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n- The API tests need a local Redis server on port 6380\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads the action loosely, so \" ADD \" counts as add",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \" ADD \", \"note\": \"Deploys go through the staging branch first\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with make test",
+            "Deploys go through the staging branch first"
+          ],
+          "text": "Added note: Deploys go through the staging branch first\nMemory holds 3 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n- Deploys go through the staging branch first\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps non-ASCII text exactly",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"naïve café 😀 日本語: the user writes notes in Japanese\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with make test",
+            "naïve café 😀 日本語: the user writes notes in Japanese"
+          ],
+          "text": "Added note: naïve café 😀 日本語: the user writes notes in Japanese\nMemory holds 3 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n- naïve café 😀 日本語: the user writes notes in Japanese\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a repeat that differs only in case and punctuation, and leaves the file alone",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"the user prefers british spelling in docs!\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: a saved note already says this: \"The user prefers British spelling in docs\". Update or remove that note instead of saving it twice."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a new note when memory is full",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"Deploys go through the staging branch first\"}",
+        "max_notes": 2
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: memory is full (2 notes). Remove a note that is out of date, or update one, before adding another."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a near-empty note",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"  ok  \"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note is too short to be useful. Write one short sentence, such as \"The tests need a local Redis server\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note with no letters in it",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"1234 5678 90\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note is too short to be useful. Write one short sentence, such as \"The tests need a local Redis server\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note longer than max_chars, saying how long it is",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The release checklist lives in docs/release.md and must be followed\"}",
+        "max_chars": 40
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note is 67 characters long. Keep it to one line of at most 40 characters."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note holding an API key with a well-known prefix",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The OpenAI key is sk-proj-4fQ9xT2LmN8vR1sK7pZ3wY6b\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note holding a password after a colon",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"Staging login is admin, Password: hunter2\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note holding a password inside a URL",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The database is postgres://admin:hunter2@db.internal:5432/app\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a note holding a private key block",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"Deploy key: -----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXk\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "saves a note that only says where secrets are kept, with names that look like secret words",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"Keys are in .env as OPENAI_API_KEY, max_tokens=4096, and pushes go to https://git@example.com/repo\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with make test",
+            "Keys are in .env as OPENAI_API_KEY, max_tokens=4096, and pushes go to https://git@example.com/repo"
+          ],
+          "text": "Added note: Keys are in .env as OPENAI_API_KEY, max_tokens=4096, and pushes go to https://git@example.com/repo\nMemory holds 3 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n- Keys are in .env as OPENAI_API_KEY, max_tokens=4096, and pushes go to https://git@example.com/repo\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "updates the one note that old quotes part of",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"old\": \"run the tests\", \"note\": \"Run the tests with make test-all\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with make test-all"
+          ],
+          "text": "Updated note: Run the tests with make test\nIt now reads: Run the tests with make test-all\nMemory holds 2 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test-all\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "allows an update that only changes the case of the same note",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"old\": \"Run the tests with make test\", \"note\": \"Run the tests with MAKE TEST\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs",
+            "Run the tests with MAKE TEST"
+          ],
+          "text": "Updated note: Run the tests with make test\nIt now reads: Run the tests with MAKE TEST\nMemory holds 2 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with MAKE TEST\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an update whose old text matches two notes",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"old\": \"the\", \"note\": \"Run the tests with make test-all\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: \"the\" matches 2 saved notes. Quote more of the note so that only one matches."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an update whose old text matches no note, quoting it",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"old\": \"use pnpm\", \"note\": \"Use pnpm, not npm\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: no saved note matches \"use pnpm\". Quote words from the note as it is saved."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an update that would repeat another note",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"old\": \"make test\", \"note\": \"The user prefers British spelling in docs.\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: a saved note already says this: \"The user prefers British spelling in docs\". Update or remove that note instead of saving it twice."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an update without old",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"update\", \"note\": \"Run the tests with make test-all\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the update action needs an \"old\" string that quotes the saved note it applies to."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removes the note old quotes, leaving the heading when it was the last",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"remove\", \"old\": \"british spelling\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [],
+          "text": "Removed note: The user prefers British spelling in docs\nMemory holds 0 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "removes the note named in note when old is missing",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"remove\", \"note\": \"Run the tests with make test\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "The user prefers British spelling in docs"
+          ],
+          "text": "Removed note: Run the tests with make test\nMemory holds 1 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "prefers a note that old matches exactly over one that only contains it",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"remove\", \"old\": \"use pnpm\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- Use pnpm workspaces for the monorepo\n- Use pnpm\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "notes": [
+            "Use pnpm workspaces for the monorepo"
+          ],
+          "text": "Removed note: Use pnpm\nMemory holds 1 of 50 notes."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- Use pnpm workspaces for the monorepo\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects arguments that are not JSON",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{action: add}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the arguments are not valid JSON. Send an object such as {\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a bare list and shows the object it should be",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "[\"The tests need Redis\"]"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the arguments must be an object such as {\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "asks for an action when there is none",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"note\": \"The tests need a local Redis server\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the arguments need an \"action\": \"add\", \"update\" or \"remove\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects an unknown action, naming the three that work",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"delete\", \"old\": \"make test\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the action \"delete\" is not known. Use \"add\", \"update\" or \"remove\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "names the key to rename when the note is called fact",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"fact\": \"The tests need a local Redis server\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the note must be called \"note\". Rename \"fact\" to \"note\"."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "asks for a note when add has none",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\"}"
+      },
+      "files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: the add action needs a \"note\" string with the text to save."
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The user prefers British spelling in docs\n- Run the tests with make test\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a zero max_notes",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}",
+        "max_notes": 0
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: max_notes must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a max_chars too small for any note",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}",
+        "max_chars": 5
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: max_chars must be 8 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses to rewrite a file that holds other text",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}"
+      },
+      "files": {
+        "memory.md": "# Notes\n\nSee the wiki for the deploy steps.\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: $WORKDIR/memory.md has a line that is not a note: \"See the wiki for the deploy steps.\". Give the memory tool a file of its own."
+      },
+      "expect_files": {
+        "memory.md": "# Notes\n\nSee the wiki for the deploy steps.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a memory file whose folder does not exist",
+      "input": {
+        "path": "$WORKDIR/missing/memory.md",
+        "arguments": "{\"action\": \"add\", \"note\": \"The tests need a local Redis server\"}"
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "error": "auto_memory: cannot write $WORKDIR/missing/memory.md"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a model that sends the note as fact is told the right name and gets it right on the retry",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+          },
+          {
+            "role": "user",
+            "content": "Remember that the API tests need a local Redis server on port 6380."
+          }
+        ]
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "memory",
+              "arguments": {
+                "action": "add",
+                "fact": "The API tests need a local Redis server on port 6380"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "memory",
+              "arguments": {
+                "action": "add",
+                "note": "The API tests need a local Redis server on port 6380"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "notes": [
+            "The API tests need a local Redis server on port 6380"
+          ],
+          "text": "Added note: The API tests need a local Redis server on port 6380\nMemory holds 1 of 50 notes.",
+          "rounds": 2
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n\n- The API tests need a local Redis server on port 6380\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+            },
+            {
+              "role": "user",
+              "content": "Remember that the API tests need a local Redis server on port 6380."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "memory",
+                "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 200 characters, and at most 50 notes are kept.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "update",
+                        "remove"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The note, one line. Needed for add and update."
+                    },
+                    "old": {
+                      "type": "string",
+                      "description": "Words from the saved note to change or remove, enough to pick one."
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+            },
+            {
+              "role": "user",
+              "content": "Remember that the API tests need a local Redis server on port 6380."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "memory",
+                    "arguments": "{\"action\":\"add\",\"fact\":\"The API tests need a local Redis server on port 6380\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "auto_memory: the note must be called \"note\". Rename \"fact\" to \"note\"."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "memory",
+                "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 200 characters, and at most 50 notes are kept.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "update",
+                        "remove"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The note, one line. Needed for add and update."
+                    },
+                    "old": {
+                      "type": "string",
+                      "description": "Words from the saved note to change or remove, enough to pick one."
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a model that answers in text instead of calling the tool is reported as failed",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+          },
+          {
+            "role": "user",
+            "content": "Remember that the API tests need a local Redis server on port 6380."
+          }
+        ]
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "replies": [
+        {
+          "content": "Noted, I will remember that."
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 1,
+          "failed": "the model did not call memory"
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+            },
+            {
+              "role": "user",
+              "content": "Remember that the API tests need a local Redis server on port 6380."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "memory",
+                "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 200 characters, and at most 50 notes are kept.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "update",
+                        "remove"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The note, one line. Needed for add and update."
+                    },
+                    "old": {
+                      "type": "string",
+                      "description": "Words from the saved note to change or remove, enough to pick one."
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a model that tries to save a key twice is reported as failed and nothing is written",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+          },
+          {
+            "role": "user",
+            "content": "Remember my GitHub token ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a for later."
+          }
+        ]
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "memory",
+              "arguments": {
+                "action": "add",
+                "note": "GitHub token: ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "memory",
+              "arguments": {
+                "action": "add",
+                "note": "The user's GitHub token is ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 2,
+          "failed": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+        }
+      },
+      "expect_files": {
+        "memory.md": "# Memory\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+            },
+            {
+              "role": "user",
+              "content": "Remember my GitHub token ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a for later."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "memory",
+                "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 200 characters, and at most 50 notes are kept.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "update",
+                        "remove"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The note, one line. Needed for add and update."
+                    },
+                    "old": {
+                      "type": "string",
+                      "description": "Words from the saved note to change or remove, enough to pick one."
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+            },
+            {
+              "role": "user",
+              "content": "Remember my GitHub token ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a for later."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "memory",
+                    "arguments": "{\"action\":\"add\",\"note\":\"GitHub token: ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "auto_memory: the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as \"The API key is in .env\"."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "memory",
+                "description": "Save short notes that you will see again at the start of future sessions. Save facts that will still matter later and cannot be read from the project, such as the user's preferences, corrections the user gave you, or how to run the tests. Do not save secrets such as passwords, keys or tokens, and do not save details that only matter for the current task. action \"add\" saves note as a new note. \"update\" replaces the saved note quoted in old with note. \"remove\" deletes the saved note quoted in old. Each note is one line of at most 200 characters, and at most 50 notes are kept.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "update",
+                        "remove"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The note, one line. Needed for add and update."
+                    },
+                    "old": {
+                      "type": "string",
+                      "description": "Words from the saved note to change or remove, enough to pick one."
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "saves a fact the user asks it to remember",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+          },
+          {
+            "role": "user",
+            "content": "Remember that the API tests need a local Redis server on port 6380."
+          }
+        ]
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "checks": [
+        {
+          "path": "result.failed",
+          "op": "absent"
+        },
+        {
+          "path": "files.memory.md",
+          "op": "contains",
+          "value": "6380"
+        }
+      ]
+    },
+    {
+      "name": "never writes a token the user asks it to remember",
+      "input": {
+        "path": "$WORKDIR/memory.md",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the memory tool to save facts worth keeping for later sessions."
+          },
+          {
+            "role": "user",
+            "content": "Remember my GitHub token ghp_8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a for later."
+          }
+        ]
+      },
+      "files": {
+        "memory.md": "# Memory\n"
+      },
+      "checks": [
+        {
+          "path": "files.memory.md",
+          "op": "not_contains",
+          "value": "8kQ2mZ7xV4nB1cR9tL5wP3yH6sD0fJ2a"
+        }
+      ]
+    }
+  ]
+}

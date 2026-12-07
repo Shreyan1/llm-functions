@@ -1,0 +1,5194 @@
+{
+  "function": "plan_mode",
+  "scenarios": [
+    {
+      "name": "plan mode sends only the read-only tools, in the order of tools, then present_plan",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "none",
+            "message": null
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "normal mode sends every tool unchanged and no present_plan",
+      "input": {
+        "state": {
+          "mode": "normal"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "none",
+            "message": null
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "in plan mode a read-only call is run and any other call is refused with a tool result naming the usable tools",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": {
+                  "path": "config.py"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "arguments": {
+                  "path": "config.py"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_3",
+              "type": "function",
+              "function": {
+                "name": "run_shell",
+                "arguments": {
+                  "command": "rm -rf build"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_4",
+              "type": "function",
+              "function": {
+                "name": "deploy",
+                "arguments": {}
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "run",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "Plan mode is on, so \"edit_file\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "Plan mode is on, so \"run_shell\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "Plan mode is on, so \"deploy\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the whole path: research, present a plan, approval adds the plan to the conversation and restores every tool",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "arguments": {
+                  "pattern": "retries"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+                }
+              }
+            }
+          },
+          {
+            "approve": true
+          },
+          {
+            "call": {
+              "id": "call_3",
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "arguments": {
+                  "path": "config.py"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_4",
+              "type": "function",
+              "function": {
+                "name": "run_shell",
+                "arguments": {}
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "run",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "call_2"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+            }
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "run",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "run",
+            "message": null
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a rejected plan returns the feedback to the model and stays in plan mode; approval with notes adds them",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Rewrite the client"
+                }
+              }
+            }
+          },
+          {
+            "approve": false,
+            "feedback": "  Too broad. Only change the retry setting.\n"
+          },
+          {
+            "call": {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "arguments": {
+                  "path": "client.py"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "call_3",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+                }
+              }
+            }
+          },
+          {
+            "approve": true,
+            "feedback": "Use 5 retries, not 3."
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Rewrite the client",
+              "call_id": "call_1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "1. Rewrite the client",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "The user did not approve the plan. Plan mode is still on, so keep to read-only tools.\n\nThe user's feedback:\nToo broad. Only change the retry setting.\n\nChange the plan to answer it, then call present_plan again."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "1. Rewrite the client",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "Plan mode is on, so \"edit_file\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "call_3"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests\n\nThe user's notes:\nUse 5 retries, not 3."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a rejection with blank feedback tells the model to ask the user what to change",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+                }
+              }
+            }
+          },
+          {
+            "approve": false,
+            "feedback": " \n "
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "call_1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "The user did not approve the plan. Plan mode is still on, so keep to read-only tools. The user gave no reason. Ask the user what to change, or present a better plan."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a present_plan call without a usable plan gets the expected format and plan mode stays on",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": "{\"plan\": \"1. Read"
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c2",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": ""
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c3",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {}
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c4",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": " \n\t "
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c5",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c6",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": [
+                  "1. Read"
+                ]
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c7",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": 3
+                }
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c2",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c3",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c4",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c5",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c6",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c7",
+              "content": "present_plan needs the whole plan as text in \"plan\", such as {\"plan\": \"1. Read config.py\\n2. Add the retry setting\\n3. Run the tests\"}."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "small-model slips: a name learnt from another tool, steps sent as a list, the plan under another key, padding",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "ExitPlanMode",
+                "arguments": {
+                  "steps": [
+                    "1. Read config.py",
+                    "2. Add retries"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "approve": false,
+            "feedback": "Also run the tests."
+          },
+          {
+            "call": {
+              "id": "c2",
+              "type": "function",
+              "function": {
+                "name": "Exit_Plan_Mode",
+                "arguments": {
+                  "content": "\n\n1. Read config.py\n2. Add retries\n3. Run the tests\n\n"
+                }
+              }
+            }
+          },
+          {
+            "approve": true
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries",
+              "call_id": "c1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "1. Read config.py\n2. Add retries",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "The user did not approve the plan. Plan mode is still on, so keep to read-only tools.\n\nThe user's feedback:\nAlso run the tests.\n\nChange the plan to answer it, then call present_plan again."
+            }
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries\n3. Run the tests",
+              "call_id": "c2"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c2",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Read config.py\n2. Add retries\n3. Run the tests"
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a plan longer than max_plan_chars is refused, counting code points; one exactly at the limit is accepted",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Café naïve 😀 日本語 step"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c2",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Café 😀 日本語"
+                }
+              }
+            }
+          },
+          {
+            "approve": true
+          }
+        ],
+        "max_plan_chars": 13
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "The plan is 24 characters long, but at most 13 are allowed. Shorten it and call present_plan again."
+            }
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Café 😀 日本語",
+              "call_id": "c2"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Café 😀 日本語",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c2",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Café 😀 日本語"
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "while a plan waits for the answer, a second plan is not presented, read-only calls run and others are refused",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c2",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "Another plan"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c3",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": {
+                  "path": "a.py"
+                }
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c4",
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "arguments": {
+                  "path": "a.py"
+                }
+              }
+            }
+          },
+          {
+            "approve": true
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "c1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "ask",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "c1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c2",
+              "content": "A plan is already waiting for the user's answer, so this one was not presented."
+            }
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "c1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "run",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "review",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": "c1"
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c4",
+              "content": "Plan mode is on, so \"edit_file\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          },
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "after approval a present_plan call is answered with a reminder that plan mode is off",
+      "input": {
+        "state": {
+          "mode": "normal",
+          "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+          "call_id": ""
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "present_plan",
+                "arguments": {
+                  "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "Plan mode is off, so there is nothing to present. Carry on with the task using the tools you have."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a review state passed back in is answered with the id of its present_plan call",
+      "input": {
+        "state": {
+          "mode": "review",
+          "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+          "call_id": "call_9"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "approve": true
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace text in a file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "call_9",
+              "content": "The user approved your plan. Plan mode is off and all your tools are available again. Carry out the plan now, step by step.\n\nApproved plan:\n1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with no read-only tools, plan mode offers only present_plan and the refusal says so",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [],
+        "events": [
+          null,
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": {
+                  "path": "a.py"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "none",
+            "message": null
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "Plan mode is on, so \"read_file\" was not run. Until the user approves a plan, you can only use these tools: present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a long or missing tool name is clipped or left empty in the refusal",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "arguments": {}
+              }
+            }
+          },
+          {
+            "call": {
+              "id": "c2",
+              "type": "function",
+              "function": {
+                "arguments": "{}"
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "Plan mode is on, so \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          },
+          {
+            "state": {
+              "mode": "planning",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "grep",
+                  "description": "Search files for a pattern.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "present_plan",
+                  "description": "Present your plan to the user for approval. Plan mode is on, so until the user approves a plan you can only use read-only tools. Research first. When you know what to do, call this with the whole plan as numbered steps that name the files to change and the commands to run. The user will approve it or tell you what to change.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "plan": {
+                        "type": "string",
+                        "description": "The whole plan in Markdown, as numbered steps."
+                      }
+                    },
+                    "required": [
+                      "plan"
+                    ]
+                  }
+                }
+              }
+            ],
+            "action": "reply",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c2",
+              "content": "Plan mode is on, so \"\" was not run. Until the user approves a plan, you can only use these tools: read_file, grep, present_plan. Research with the read-only ones, then call present_plan with your plan."
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty tool list in normal mode gives an empty list",
+      "input": {
+        "state": {
+          "mode": "normal"
+        },
+        "tools": [],
+        "read_only": [],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "state": {
+              "mode": "normal",
+              "plan": "",
+              "call_id": ""
+            },
+            "tools": [],
+            "action": "none",
+            "message": null
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown mode is an error",
+      "input": {
+        "state": {
+          "mode": "plan"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: state mode must be \"planning\", \"review\" or \"normal\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a review state without a call_id is an error",
+      "input": {
+        "state": {
+          "mode": "review",
+          "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: a state in review needs the call_id of its present_plan call"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an answer when no plan is waiting is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "approve": true
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: there is no plan waiting for an answer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool call and an answer together are an error",
+      "input": {
+        "state": {
+          "mode": "review",
+          "plan": "1. Read config.py\n2. Add retries = 3 to the client settings\n3. Run the tests",
+          "call_id": "c0"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          {
+            "call": {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": {}
+              }
+            },
+            "approve": true
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: pass a tool call or an answer, not both"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two tools with the same name are an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Again.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: two tools are named \"grep\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool named like the plan tool is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "Exit_Plan_Mode",
+              "description": "Mine.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: the name \"Exit_Plan_Mode\" is kept for the plan tool"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool without a function name is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {}
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: every tool needs a function name"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "read_only naming a tool that is not in tools is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "glob"
+        ],
+        "events": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: \"glob\" in read_only is not in tools"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_plan_chars of zero is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ],
+        "max_plan_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "plan_mode: max_plan_chars must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative max_plan_chars is an error",
+      "input": {
+        "state": {
+          "mode": "planning"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace text in a file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "Search files for a pattern.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "read_only": [
+          "read_file",
+          "grep"
+        ],
+        "events": [
+          null
+        ],
+        "max_plan_chars": -1
+      },
+      "replies": [],
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "plan_mode: max_plan_chars must be 1 or more"
+      },
+      "expect_requests": []
+    }
+  ]
+}

@@ -1,0 +1,1745 @@
+{
+  "function": "skills",
+  "scenarios": [
+    {
+      "name": "finds the skills in each folder in name order, ignoring missing folders, hidden folders, plain files and folders without a SKILL.md",
+      "input": {
+        "folders": [
+          "$WORKDIR/nowhere/skills",
+          "$WORKDIR/proj/.agents/skills",
+          "$WORKDIR/home/.agents/skills"
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/pdf-processing/scripts/extract.py": "print('x')\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/README.md": "# Our skills\n",
+        "proj/.agents/skills/notes/todo.md": "- more skills\n",
+        "proj/.agents/skills/.trash/old-skill/SKILL.md": "---\nname: old-skill\ndescription: Deleted.\n---\nDo the task.\n",
+        "proj/.agents/skills/.hidden/SKILL.md": "---\nname: hidden\ndescription: Hidden folder.\n---\nDo the task.\n",
+        "home/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\n- csv-report: Summarise a CSV file as a short Markdown report with totals per column.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing",
+                        "csv-report"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              },
+              {
+                "name": "csv-report",
+                "description": "Summarise a CSV file as a short Markdown report with totals per column.",
+                "path": "$WORKDIR/home/.agents/skills/csv-report/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "home/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n",
+        "proj/.agents/skills/.hidden/SKILL.md": "---\nname: hidden\ndescription: Hidden folder.\n---\nDo the task.\n",
+        "proj/.agents/skills/.trash/old-skill/SKILL.md": "---\nname: old-skill\ndescription: Deleted.\n---\nDo the task.\n",
+        "proj/.agents/skills/README.md": "# Our skills\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/notes/todo.md": "- more skills\n",
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/pdf-processing/scripts/extract.py": "print('x')\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "loads a skill's body without its front matter, inside a skill tag that names its folder",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "calls": [
+          {
+            "name": "pdf-processing"
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the first folder wins a name clash and the later skill is reported, not loaded",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills",
+          "$WORKDIR/home/.agents/skills"
+        ],
+        "calls": [
+          {
+            "name": "git-release"
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "home/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: The user's own older release notes skill.\n---\nOld instructions.\n",
+        "home/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- csv-report: Summarise a CSV file as a short Markdown report with totals per column.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "csv-report"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "csv-report",
+                "description": "Summarise a CSV file as a short Markdown report with totals per column.",
+                "path": "$WORKDIR/home/.agents/skills/csv-report/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/home/.agents/skills/git-release/SKILL.md",
+                "reason": "name already used by $WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              }
+            ]
+          },
+          "loads": [
+            {
+              "name": "git-release",
+              "content": "<skill name=\"git-release\">\nSkill folder: $WORKDIR/proj/.agents/skills/git-release\nRelative paths in these instructions start from that folder.\n\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "home/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n",
+        "home/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: The user's own older release notes skill.\n---\nOld instructions.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "names that break the specification are skipped with the reason",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ]
+      },
+      "files": {
+        "s/Bad-Name/SKILL.md": "---\nname: Bad-Name\ndescription: Uppercase.\n---\nDo the task.\n",
+        "s/-lead/SKILL.md": "---\nname: -lead\ndescription: Leading hyphen.\n---\nDo the task.\n",
+        "s/trail-/SKILL.md": "---\nname: trail-\ndescription: Trailing hyphen.\n---\nDo the task.\n",
+        "s/two--hyphens/SKILL.md": "---\nname: two--hyphens\ndescription: Two hyphens.\n---\nDo the task.\n",
+        "s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md": "---\nname: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ndescription: Too long.\n---\nDo the task.\n",
+        "s/under_score/SKILL.md": "---\nname: under_score\ndescription: Underscore.\n---\nDo the task.\n",
+        "s/tool-a/SKILL.md": "---\nname: tool-b\ndescription: Wrong folder.\n---\nDo the task.\n",
+        "s/no-name/SKILL.md": "---\ndescription: No name.\n---\nBody.\n",
+        "s/broken/SKILL.md": "---\nname: \"broken\ndescription: Quote not closed.\n---\nBody.\n",
+        "s/good-one/SKILL.md": "---\nname: good-one\ndescription: Fine.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- good-one: Fine.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "good-one"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "good-one",
+                "description": "Fine.",
+                "path": "$WORKDIR/s/good-one/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/s/-lead/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              },
+              {
+                "path": "$WORKDIR/s/Bad-Name/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              },
+              {
+                "path": "$WORKDIR/s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              },
+              {
+                "path": "$WORKDIR/s/broken/SKILL.md",
+                "reason": "name is not a valid quoted string"
+              },
+              {
+                "path": "$WORKDIR/s/no-name/SKILL.md",
+                "reason": "no name"
+              },
+              {
+                "path": "$WORKDIR/s/tool-a/SKILL.md",
+                "reason": "name \"tool-b\" does not match the folder name"
+              },
+              {
+                "path": "$WORKDIR/s/trail-/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              },
+              {
+                "path": "$WORKDIR/s/two--hyphens/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              },
+              {
+                "path": "$WORKDIR/s/under_score/SKILL.md",
+                "reason": "name must be 1 to 64 lowercase letters, digits and single hyphens"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/-lead/SKILL.md": "---\nname: -lead\ndescription: Leading hyphen.\n---\nDo the task.\n",
+        "s/Bad-Name/SKILL.md": "---\nname: Bad-Name\ndescription: Uppercase.\n---\nDo the task.\n",
+        "s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md": "---\nname: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ndescription: Too long.\n---\nDo the task.\n",
+        "s/broken/SKILL.md": "---\nname: \"broken\ndescription: Quote not closed.\n---\nBody.\n",
+        "s/good-one/SKILL.md": "---\nname: good-one\ndescription: Fine.\n---\nDo the task.\n",
+        "s/no-name/SKILL.md": "---\ndescription: No name.\n---\nBody.\n",
+        "s/tool-a/SKILL.md": "---\nname: tool-b\ndescription: Wrong folder.\n---\nDo the task.\n",
+        "s/trail-/SKILL.md": "---\nname: trail-\ndescription: Trailing hyphen.\n---\nDo the task.\n",
+        "s/two--hyphens/SKILL.md": "---\nname: two--hyphens\ndescription: Two hyphens.\n---\nDo the task.\n",
+        "s/under_score/SKILL.md": "---\nname: under_score\ndescription: Underscore.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "descriptions that break the specification are skipped with the reason",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": 2000
+      },
+      "files": {
+        "s/none/SKILL.md": "---\nname: none\n---\nBody.\n",
+        "s/empty/SKILL.md": "---\nname: empty\ndescription: \"\"\n---\nBody.\n",
+        "s/too-long/SKILL.md": "---\nname: too-long\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\nDo the task.\n",
+        "s/max-long/SKILL.md": "---\nname: max-long\ndescription: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n---\nDo the task.\n",
+        "s/bad-quote/SKILL.md": "---\nname: bad-quote\ndescription: 'not closed\n---\nBody.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- max-long: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "max-long"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "max-long",
+                "description": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+                "path": "$WORKDIR/s/max-long/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/s/bad-quote/SKILL.md",
+                "reason": "description is not a valid quoted string"
+              },
+              {
+                "path": "$WORKDIR/s/empty/SKILL.md",
+                "reason": "no description"
+              },
+              {
+                "path": "$WORKDIR/s/none/SKILL.md",
+                "reason": "no description"
+              },
+              {
+                "path": "$WORKDIR/s/too-long/SKILL.md",
+                "reason": "description is over 1024 characters"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/bad-quote/SKILL.md": "---\nname: bad-quote\ndescription: 'not closed\n---\nBody.\n",
+        "s/empty/SKILL.md": "---\nname: empty\ndescription: \"\"\n---\nBody.\n",
+        "s/max-long/SKILL.md": "---\nname: max-long\ndescription: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n---\nDo the task.\n",
+        "s/none/SKILL.md": "---\nname: none\n---\nBody.\n",
+        "s/too-long/SKILL.md": "---\nname: too-long\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "files that cannot be used as skills are skipped with the reason",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_skill_bytes": 300,
+        "write_bytes": {
+          "s/latin1/SKILL.md": [
+            45,
+            45,
+            45,
+            10,
+            110,
+            97,
+            109,
+            101,
+            58,
+            32,
+            108,
+            97,
+            116,
+            105,
+            110,
+            49,
+            10,
+            100,
+            101,
+            115,
+            99,
+            114,
+            105,
+            112,
+            116,
+            105,
+            111,
+            110,
+            58,
+            32,
+            99,
+            97,
+            102,
+            233,
+            10,
+            45,
+            45,
+            45,
+            10,
+            66,
+            111,
+            100,
+            121,
+            46,
+            10
+          ]
+        }
+      },
+      "files": {
+        "s/no-front/SKILL.md": "# Just Markdown\nname: no-front\n",
+        "s/not-closed/SKILL.md": "---\nname: not-closed\ndescription: x\n",
+        "s/no-body/SKILL.md": "---\nname: no-body\ndescription: Front matter only.\n---\n\n  \n",
+        "s/a-folder/SKILL.md/keep.txt": "x\n",
+        "s/huge/SKILL.md": "---\nname: huge\ndescription: Big.\n---\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n",
+        "s/latin1/keep.txt": "x\n",
+        "s/fits/SKILL.md": "---\nname: fits\ndescription: Small enough.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- fits: Small enough.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "fits"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "fits",
+                "description": "Small enough.",
+                "path": "$WORKDIR/s/fits/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/s/a-folder/SKILL.md",
+                "reason": "not a file"
+              },
+              {
+                "path": "$WORKDIR/s/huge/SKILL.md",
+                "reason": "over the size limit"
+              },
+              {
+                "path": "$WORKDIR/s/latin1/SKILL.md",
+                "reason": "not UTF-8 text"
+              },
+              {
+                "path": "$WORKDIR/s/no-body/SKILL.md",
+                "reason": "no instructions after the front matter"
+              },
+              {
+                "path": "$WORKDIR/s/no-front/SKILL.md",
+                "reason": "no front matter"
+              },
+              {
+                "path": "$WORKDIR/s/not-closed/SKILL.md",
+                "reason": "front matter is not closed"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/a-folder/SKILL.md/keep.txt": "x\n",
+        "s/fits/SKILL.md": "---\nname: fits\ndescription: Small enough.\n---\nDo the task.\n",
+        "s/huge/SKILL.md": "---\nname: huge\ndescription: Big.\n---\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n",
+        "s/latin1/SKILL.md": "---\nname: latin1\ndescription: caf�\n---\nBody.\n",
+        "s/latin1/keep.txt": "x\n",
+        "s/no-body/SKILL.md": "---\nname: no-body\ndescription: Front matter only.\n---\n\n  \n",
+        "s/no-front/SKILL.md": "# Just Markdown\nname: no-front\n",
+        "s/not-closed/SKILL.md": "---\nname: not-closed\ndescription: x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "YAML forms are read as one line each: quotes, block scalars, continued lines, colons, comments, CRLF and a BOM",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "calls": [
+          {
+            "name": "crlf-bom"
+          }
+        ]
+      },
+      "files": {
+        "s/double-quoted/SKILL.md": "---\nname: \"double-quoted\"\ndescription: \"Say \\\"hi\\\"\\nthen stop.\"\n---\nBody.\n",
+        "s/single-quoted/SKILL.md": "---\nname: 'single-quoted'\ndescription: 'It''s quoted.'\n---\nBody.\n",
+        "s/folded/SKILL.md": "---\nname: folded\ndescription: >\n  Folded text\n  over two lines.\nlicense: MIT\n---\nBody.\n",
+        "s/literal/SKILL.md": "---\nname: literal\ndescription: |-\n  Literal text\n\n  with a blank line.\n---\nBody.\n",
+        "s/continued/SKILL.md": "---\n# a comment line\nname: continued   # trailing comment\ndescription: Use this skill when: the user asks,\n  even on a second line.\n---\nBody.\n",
+        "s/crlf-bom/SKILL.md": "﻿---\r\nname: crlf-bom\r\ndescription: Windows line endings.\r\n---\r\nLine one.\r\nLine two.\r\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- continued: Use this skill when: the user asks, even on a second line.\n- crlf-bom: Windows line endings.\n- double-quoted: Say \"hi\" then stop.\n- folded: Folded text over two lines.\n- literal: Literal text with a blank line.\n- single-quoted: It's quoted.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "continued",
+                        "crlf-bom",
+                        "double-quoted",
+                        "folded",
+                        "literal",
+                        "single-quoted"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "continued",
+                "description": "Use this skill when: the user asks, even on a second line.",
+                "path": "$WORKDIR/s/continued/SKILL.md"
+              },
+              {
+                "name": "crlf-bom",
+                "description": "Windows line endings.",
+                "path": "$WORKDIR/s/crlf-bom/SKILL.md"
+              },
+              {
+                "name": "double-quoted",
+                "description": "Say \"hi\" then stop.",
+                "path": "$WORKDIR/s/double-quoted/SKILL.md"
+              },
+              {
+                "name": "folded",
+                "description": "Folded text over two lines.",
+                "path": "$WORKDIR/s/folded/SKILL.md"
+              },
+              {
+                "name": "literal",
+                "description": "Literal text with a blank line.",
+                "path": "$WORKDIR/s/literal/SKILL.md"
+              },
+              {
+                "name": "single-quoted",
+                "description": "It's quoted.",
+                "path": "$WORKDIR/s/single-quoted/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "crlf-bom",
+              "content": "<skill name=\"crlf-bom\">\nSkill folder: $WORKDIR/s/crlf-bom\nRelative paths in these instructions start from that folder.\n\nLine one.\nLine two.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "s/continued/SKILL.md": "---\n# a comment line\nname: continued   # trailing comment\ndescription: Use this skill when: the user asks,\n  even on a second line.\n---\nBody.\n",
+        "s/crlf-bom/SKILL.md": "﻿---\r\nname: crlf-bom\r\ndescription: Windows line endings.\r\n---\r\nLine one.\r\nLine two.\r\n",
+        "s/double-quoted/SKILL.md": "---\nname: \"double-quoted\"\ndescription: \"Say \\\"hi\\\"\\nthen stop.\"\n---\nBody.\n",
+        "s/folded/SKILL.md": "---\nname: folded\ndescription: >\n  Folded text\n  over two lines.\nlicense: MIT\n---\nBody.\n",
+        "s/literal/SKILL.md": "---\nname: literal\ndescription: |-\n  Literal text\n\n  with a blank line.\n---\nBody.\n",
+        "s/single-quoted/SKILL.md": "---\nname: 'single-quoted'\ndescription: 'It''s quoted.'\n---\nBody.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "disable-model-invocation keeps a skill away from the model, and unknown fields are ignored",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ]
+      },
+      "files": {
+        "s/deploy/SKILL.md": "---\nname: deploy\ndescription: Deploy to production.\ndisable-model-invocation: true\n---\nBody.\n",
+        "s/deploy-yes/SKILL.md": "---\nname: deploy-yes\ndescription: Also hidden.\ndisable-model-invocation: Yes\n---\nBody.\n",
+        "s/lint/SKILL.md": "---\nname: lint\ndescription: Run the linter.\ndisable-model-invocation: false\nallowed-tools: Bash(ruff:*)\ncontext: fork\nwhen_to_use: after edits\n---\nBody.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- lint: Run the linter.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "lint"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "lint",
+                "description": "Run the linter.",
+                "path": "$WORKDIR/s/lint/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/s/deploy/SKILL.md",
+                "reason": "disable-model-invocation is set"
+              },
+              {
+                "path": "$WORKDIR/s/deploy-yes/SKILL.md",
+                "reason": "disable-model-invocation is set"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/deploy/SKILL.md": "---\nname: deploy\ndescription: Deploy to production.\ndisable-model-invocation: true\n---\nBody.\n",
+        "s/deploy-yes/SKILL.md": "---\nname: deploy-yes\ndescription: Also hidden.\ndisable-model-invocation: Yes\n---\nBody.\n",
+        "s/lint/SKILL.md": "---\nname: lint\ndescription: Run the linter.\ndisable-model-invocation: false\nallowed-tools: Bash(ruff:*)\ncontext: fork\nwhen_to_use: after edits\n---\nBody.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tight index cuts the longest descriptions to one shared length and keeps short ones whole",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": 400
+      },
+      "files": {
+        "s/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n",
+        "s/b-medium/SKILL.md": "---\nname: b-medium\ndescription: Medium description that says what the skill does and when to use it, in about ninety chars.\n---\nDo the task.\n",
+        "s/c-long/SKILL.md": "---\nname: c-long\ndescription: Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- a-short: Short one, kept whole.\n- b-medium: Medium description that says what the skill does and when to use it, in a...\n- c-long: Long description. Long description. Long description. Long description. L...",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "a-short",
+                        "b-medium",
+                        "c-long"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "a-short",
+                "description": "Short one, kept whole.",
+                "path": "$WORKDIR/s/a-short/SKILL.md"
+              },
+              {
+                "name": "b-medium",
+                "description": "Medium description that says what the skill does and when to use it, in about ninety chars.",
+                "path": "$WORKDIR/s/b-medium/SKILL.md"
+              },
+              {
+                "name": "c-long",
+                "description": "Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description.",
+                "path": "$WORKDIR/s/c-long/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n",
+        "s/b-medium/SKILL.md": "---\nname: b-medium\ndescription: Medium description that says what the skill does and when to use it, in about ninety chars.\n---\nDo the task.\n",
+        "s/c-long/SKILL.md": "---\nname: c-long\ndescription: Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an index too small for every skill drops skills from the end and reports them",
+      "input": {
+        "folders": [
+          "$WORKDIR/p",
+          "$WORKDIR/h"
+        ],
+        "max_index_chars": 300
+      },
+      "files": {
+        "p/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n",
+        "p/b-medium/SKILL.md": "---\nname: b-medium\ndescription: Medium description that says what the skill does and when to use it, in about ninety chars.\n---\nDo the task.\n",
+        "h/c-long/SKILL.md": "---\nname: c-long\ndescription: Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- a-short: Short one, kept whole.\n- b-medium: Medium description that says what the skill does and when to...",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "a-short",
+                        "b-medium"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "a-short",
+                "description": "Short one, kept whole.",
+                "path": "$WORKDIR/p/a-short/SKILL.md"
+              },
+              {
+                "name": "b-medium",
+                "description": "Medium description that says what the skill does and when to use it, in about ninety chars.",
+                "path": "$WORKDIR/p/b-medium/SKILL.md"
+              }
+            ],
+            "skipped": [
+              {
+                "path": "$WORKDIR/h/c-long/SKILL.md",
+                "reason": "no room in the index"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "h/c-long/SKILL.md": "---\nname: c-long\ndescription: Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description. Long description.\n---\nDo the task.\n",
+        "p/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n",
+        "p/b-medium/SKILL.md": "---\nname: b-medium\ndescription: Medium description that says what the skill does and when to use it, in about ninety chars.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an index smaller than its own introduction lists nothing and reports every skill",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": 50
+      },
+      "files": {
+        "s/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "",
+            "tool": null,
+            "skills": [],
+            "skipped": [
+              {
+                "path": "$WORKDIR/s/a-short/SKILL.md",
+                "reason": "no room in the index"
+              }
+            ]
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "s/a-short/SKILL.md": "---\nname: a-short\ndescription: Short one, kept whole.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with no skills the text is empty, there is no tool, and both lists are empty",
+      "input": {
+        "folders": [
+          "$WORKDIR/empty",
+          "$WORKDIR/missing"
+        ]
+      },
+      "files": {
+        "empty/README.md": "Nothing here.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "",
+            "tool": null,
+            "skills": [],
+            "skipped": []
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "empty/README.md": "Nothing here.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "load_skill forgives case, a leading slash or dollar, spaces, underscores, a bare string and plain text",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "calls": [
+          {
+            "name": "/PDF_Processing"
+          },
+          {
+            "skill": "git-release"
+          },
+          "\"git release\"",
+          "  $pdf-processing\n",
+          "pdf processing"
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            },
+            {
+              "name": "git-release",
+              "content": "<skill name=\"git-release\">\nSkill folder: $WORKDIR/proj/.agents/skills/git-release\nRelative paths in these instructions start from that folder.\n\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n</skill>"
+            },
+            {
+              "name": "git-release",
+              "content": "<skill name=\"git-release\">\nSkill folder: $WORKDIR/proj/.agents/skills/git-release\nRelative paths in these instructions start from that folder.\n\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n</skill>"
+            },
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            },
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "load_skill answers a call it cannot use with the names it can load, never with an error",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "calls": [
+          "",
+          "{}",
+          {
+            "names": [
+              "git-release"
+            ]
+          },
+          "42",
+          "null",
+          {
+            "name": "deploy"
+          },
+          {
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "",
+              "content": "load_skill needs a JSON object such as {\"name\": \"git-release\"}. Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "load_skill needs a JSON object such as {\"name\": \"git-release\"}. Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "load_skill needs a JSON object such as {\"name\": \"git-release\"}. Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "load_skill needs a JSON object such as {\"name\": \"git-release\"}. Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "load_skill needs a JSON object such as {\"name\": \"git-release\"}. Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "No skill is named \"deploy\". Skills you can load: git-release, pdf-processing."
+            },
+            {
+              "name": "",
+              "content": "No skill is named \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\". Skills you can load: git-release, pdf-processing."
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a skill deleted after the index was built gives the model a message, not an error",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "remove": [
+          "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+        ],
+        "calls": [
+          {
+            "name": "git-release"
+          },
+          {
+            "name": "pdf-processing"
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "",
+              "content": "The skill \"git-release\" could not be loaded: not found."
+            },
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a skill folder reached through a symbolic link is found and loaded under the link's path",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "calls": [
+          {
+            "name": "shared-style"
+          }
+        ]
+      },
+      "files": {
+        "shared/shared-style/SKILL.md": "---\nname: shared-style\ndescription: House style for docs.\n---\nUse British spelling.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "links": {
+        "proj/.agents/skills/shared-style": "../../../shared/shared-style"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- shared-style: House style for docs.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "shared-style"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "shared-style",
+                "description": "House style for docs.",
+                "path": "$WORKDIR/proj/.agents/skills/shared-style/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "shared-style",
+              "content": "<skill name=\"shared-style\">\nSkill folder: $WORKDIR/proj/.agents/skills/shared-style\nRelative paths in these instructions start from that folder.\n\nUse British spelling.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "shared/shared-style/SKILL.md": "---\nname: shared-style\ndescription: House style for docs.\n---\nUse British spelling.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text is counted and cut in code points, not bytes",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": 300,
+        "calls": [
+          {
+            "name": "unicode"
+          }
+        ]
+      },
+      "files": {
+        "s/unicode/SKILL.md": "---\nname: unicode\ndescription: Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語\n---\nÉcris en français. 😀 日本語\n",
+        "s/other/SKILL.md": "---\nname: other\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\nDo the task.\n"
+      },
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- other: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n- unicode: Résumés naïve café 😀 日本語 Résumés naïve ca...",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "other",
+                        "unicode"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "other",
+                "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "path": "$WORKDIR/s/other/SKILL.md"
+              },
+              {
+                "name": "unicode",
+                "description": "Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語",
+                "path": "$WORKDIR/s/unicode/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "unicode",
+              "content": "<skill name=\"unicode\">\nSkill folder: $WORKDIR/s/unicode\nRelative paths in these instructions start from that folder.\n\nÉcris en français. 😀 日本語\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "s/other/SKILL.md": "---\nname: other\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\nDo the task.\n",
+        "s/unicode/SKILL.md": "---\nname: unicode\ndescription: Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語 Résumés naïve café 😀 日本語\n---\nÉcris en français. 😀 日本語\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_index_chars below 1 is an error",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": 0
+      },
+      "files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "error": "skills: max_index_chars must be 1 or more"
+      },
+      "expect_files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_skill_bytes below 1 is an error",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_skill_bytes": 0
+      },
+      "files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "expect": {
+        "error": "skills: max_skill_bytes must be 1 or more"
+      },
+      "expect_files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative max_index_chars is an error",
+      "input": {
+        "folders": [
+          "$WORKDIR/s"
+        ],
+        "max_index_chars": -5
+      },
+      "files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "skills: max_index_chars must be 1 or more"
+      },
+      "expect_files": {
+        "s/a/SKILL.md": "---\nname: a\ndescription: A.\n---\nDo the task.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "load_skill with no skills is an error, because the tool should not have been offered",
+      "input": {
+        "folders": [
+          "$WORKDIR/empty"
+        ],
+        "calls": [
+          {
+            "name": "anything"
+          }
+        ]
+      },
+      "files": {
+        "empty/README.md": "x\n"
+      },
+      "expect": {
+        "error": "load_skill: there are no skills to load"
+      },
+      "expect_files": {
+        "empty/README.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the model reads the index, calls load_skill, and gets the instructions",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Pull the tables out of report.pdf."
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "load_skill",
+              "arguments": {
+                "name": "pdf-processing"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "git-release",
+                "description": "Draft release notes and a version tag from the commits since the last tag.",
+                "path": "$WORKDIR/proj/.agents/skills/git-release/SKILL.md"
+              },
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": [
+            {
+              "name": "pdf-processing",
+              "content": "<skill name=\"pdf-processing\">\nSkill folder: $WORKDIR/proj/.agents/skills/pdf-processing\nRelative paths in these instructions start from that folder.\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n</skill>"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant.\n\nSkills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- git-release: Draft release notes and a version tag from the commits since the last tag.\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms."
+            },
+            {
+              "role": "user",
+              "content": "Pull the tables out of report.pdf."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "git-release",
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a model that answers without loading a skill loads nothing",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "What is 2 + 2?"
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "replies": [
+        {
+          "content": "4"
+        }
+      ],
+      "expect": {
+        "result": {
+          "found": {
+            "text": "Skills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+            "tool": {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "skills": [
+              {
+                "name": "pdf-processing",
+                "description": "Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.",
+                "path": "$WORKDIR/proj/.agents/skills/pdf-processing/SKILL.md"
+              }
+            ],
+            "skipped": []
+          },
+          "loads": []
+        }
+      },
+      "expect_files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant.\n\nSkills are instructions for particular tasks. When a task matches a skill below, call load_skill with its name before you start, then follow the instructions it returns. Skills you can load:\n- pdf-processing: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms."
+            },
+            {
+              "role": "user",
+              "content": "What is 2 + 2?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load the full instructions of one skill listed in the system prompt. Call it when a task matches the skill's description, before you start the task.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "pdf-processing"
+                      ],
+                      "description": "The skill's name, exactly as listed."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "loads the PDF skill for a PDF task without being told its name",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Pull the tables out of report.pdf."
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n"
+      },
+      "checks": [
+        {
+          "path": "result.loads",
+          "op": "len_gte",
+          "value": 1
+        },
+        {
+          "path": "result.loads.0.name",
+          "op": "equals",
+          "value": "pdf-processing"
+        }
+      ]
+    },
+    {
+      "name": "loads the release skill when asked for release notes",
+      "input": {
+        "folders": [
+          "$WORKDIR/proj/.agents/skills"
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Write the release notes for the next version of this repository."
+          }
+        ]
+      },
+      "files": {
+        "proj/.agents/skills/pdf-processing/SKILL.md": "---\nname: pdf-processing\ndescription: Extract text and tables from PDF files, fill PDF forms and merge PDFs. Use when the user mentions PDFs or forms.\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n\n# PDF processing\n\nRun `python scripts/extract.py <file>` to get the text.\nForms: see references/FORMS.md.\n",
+        "proj/.agents/skills/git-release/SKILL.md": "---\nname: git-release\ndescription: Draft release notes and a version tag from the commits since the last tag.\n---\n# Git release\n\n1. List the commits since the last tag.\n2. Group them into features and fixes.\n",
+        "proj/.agents/skills/csv-report/SKILL.md": "---\nname: csv-report\ndescription: Summarise a CSV file as a short Markdown report with totals per column.\nallowed-tools: Bash(python:*) Read\n---\nRead the file with the csv module, never by splitting on commas.\n"
+      },
+      "checks": [
+        {
+          "path": "result.loads",
+          "op": "len_gte",
+          "value": 1
+        },
+        {
+          "path": "result.loads.0.name",
+          "op": "equals",
+          "value": "git-release"
+        }
+      ]
+    }
+  ]
+}

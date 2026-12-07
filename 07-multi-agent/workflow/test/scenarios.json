@@ -1,0 +1,1996 @@
+{
+  "function": "workflow",
+  "scenarios": [
+    {
+      "name": "runs the steps in order, each as a fresh task, putting an earlier result into a later task by name, and finishes when the check passes",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read settings.txt and report the number of workers."
+          },
+          {
+            "name": "double",
+            "task": "A helper reported: {find}\nWhat is twice that number of workers? Reply with the number."
+          },
+          {
+            "name": "verify",
+            "task": "Workers: {find}\nClaimed double: {double}\nIs the claimed double correct?",
+            "check": true
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "settings.txt sets workers = 37."
+        },
+        {
+          "content": "74"
+        },
+        {
+          "content": "PASS. 37 times 2 is 74."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "settings.txt sets workers = 37.",
+              "verdict": null
+            },
+            {
+              "name": "double",
+              "text": "74",
+              "verdict": null
+            },
+            {
+              "name": "verify",
+              "text": "PASS. 37 times 2 is 74.",
+              "verdict": "pass"
+            }
+          ],
+          "stop_reason": "done",
+          "stopped_at": null,
+          "report": "All steps ran."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and report the number of workers."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and report the number of workers."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "A helper reported: settings.txt sets workers = 37.\nWhat is twice that number of workers? Reply with the number."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Workers: settings.txt sets workers = 37.\nClaimed double: 74\nIs the claimed double correct?\n\nThis step is a check. Start your reply with PASS or FAIL, then give the reason in one or two sentences."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops at a failed check, keeps the results so far, and names the steps that did not run",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read settings.txt and report the timeout."
+          },
+          {
+            "name": "verify",
+            "task": "Claim: {find}\nIs the timeout above 120 seconds?",
+            "check": true
+          },
+          {
+            "name": "raise",
+            "task": "Write a one-line note asking for the timeout to be raised."
+          },
+          {
+            "name": "ship",
+            "task": "Say done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "The timeout is 90."
+        },
+        {
+          "content": "FAIL: 90 is below 120."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "The timeout is 90.",
+              "verdict": null
+            },
+            {
+              "name": "verify",
+              "text": "FAIL: 90 is below 120.",
+              "verdict": "fail"
+            }
+          ],
+          "stop_reason": "check_failed",
+          "stopped_at": "verify",
+          "report": "Stopped at step 2 of 4 (\"verify\") because the check failed. Steps not run: raise, ship.\n\nThe check said:\nFAIL: 90 is below 120."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and report the timeout."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Claim: The timeout is 90.\nIs the timeout above 120 seconds?\n\nThis step is a check. Start your reply with PASS or FAIL, then give the reason in one or two sentences."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reads the verdict from the last word when a small model reasons first, ignoring markdown around it",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read settings.txt and report the number of workers."
+          },
+          {
+            "name": "verify",
+            "task": "Claim: {find}\nIs the number of workers above 10?",
+            "check": true
+          },
+          {
+            "name": "report",
+            "task": "Write one sentence for the user: {find}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "Workers = 37."
+        },
+        {
+          "content": "The claim says 37 workers, which is above 10.\n\nVerdict: **PASS**."
+        },
+        {
+          "content": "The service runs 37 workers."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "Workers = 37.",
+              "verdict": null
+            },
+            {
+              "name": "verify",
+              "text": "The claim says 37 workers, which is above 10.\n\nVerdict: **PASS**.",
+              "verdict": "pass"
+            },
+            {
+              "name": "report",
+              "text": "The service runs 37 workers.",
+              "verdict": null
+            }
+          ],
+          "stop_reason": "done",
+          "stopped_at": null,
+          "report": "All steps ran."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and report the number of workers."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Claim: Workers = 37.\nIs the number of workers above 10?\n\nThis step is a check. Start your reply with PASS or FAIL, then give the reason in one or two sentences."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Write one sentence for the user: Workers = 37."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops when a check gives no clear PASS or FAIL, because a check that cannot be read must not let the run go on",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name."
+          },
+          {
+            "name": "verify",
+            "task": "Claim: {find}\nIs the release name a tree?",
+            "check": true
+          },
+          {
+            "name": "announce",
+            "task": "Announce the release: {find}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "The release is called Juniper."
+        },
+        {
+          "content": "Juniper is a kind of shrub or small tree, so it probably counts."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "The release is called Juniper.",
+              "verdict": null
+            },
+            {
+              "name": "verify",
+              "text": "Juniper is a kind of shrub or small tree, so it probably counts.",
+              "verdict": "unclear"
+            }
+          ],
+          "stop_reason": "check_unclear",
+          "stopped_at": "verify",
+          "report": "Stopped at step 2 of 3 (\"verify\") because the check did not start or end with PASS or FAIL. Steps not run: announce.\n\nThe check said:\nJuniper is a kind of shrub or small tree, so it probably counts."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Claim: The release is called Juniper.\nIs the release name a tree?\n\nThis step is a check. Start your reply with PASS or FAIL, then give the reason in one or two sentences."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clips each carried result to max_carry_chars in code points, while the result itself is kept whole",
+      "input": {
+        "steps": [
+          {
+            "name": "draft",
+            "task": "Write a short greeting."
+          },
+          {
+            "name": "polish",
+            "task": "Polish this greeting: {draft}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_carry_chars": 10
+      },
+      "replies": [
+        {
+          "content": "naïve café 😀 日本語 greeting text"
+        },
+        {
+          "content": "Hello, café 😀."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "draft",
+              "text": "naïve café 😀 日本語 greeting text",
+              "verdict": null
+            },
+            {
+              "name": "polish",
+              "text": "Hello, café 😀.",
+              "verdict": null
+            }
+          ],
+          "stop_reason": "done",
+          "stopped_at": null,
+          "report": "All steps ran."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Write a short greeting."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Polish this greeting: naïve café\n[... 20 more characters not shown]"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leaves braces that are not a {name} as plain text, fills a name used twice, and keeps braces around a doubled one",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name in one word."
+          },
+          {
+            "name": "json",
+            "task": "Fill {\"release\": \"{find}\"} and keep { this } and {not a name} as written. Name again: {find}. Doubled: {{find}}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "Juniper"
+        },
+        {
+          "content": "{\"release\": \"Juniper\"}"
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "Juniper",
+              "verdict": null
+            },
+            {
+              "name": "json",
+              "text": "{\"release\": \"Juniper\"}",
+              "verdict": null
+            }
+          ],
+          "stop_reason": "done",
+          "stopped_at": null,
+          "report": "All steps ran."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name in one word."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Fill {\"release\": \"Juniper\"} and keep { this } and {not a name} as written. Name again: Juniper. Doubled: {Juniper}"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops with step_error when the model server fails, keeping the earlier results",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name."
+          },
+          {
+            "name": "announce",
+            "task": "Announce the release: {find}"
+          },
+          {
+            "name": "ship",
+            "task": "Say done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "Juniper."
+        },
+        {
+          "status": 500,
+          "error": "server overloaded"
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "Juniper.",
+              "verdict": null
+            }
+          ],
+          "stop_reason": "step_error",
+          "stopped_at": "announce",
+          "report": "Stopped at step 2 of 3 (\"announce\") because the step failed: HTTP 500: {\"error\": \"server overloaded\"}. Steps not run: ship."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Announce the release: Juniper."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops with step_error when a step's subagent gives no answer, with the subagent's reason in the report",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": ""
+        },
+        {
+          "content": ""
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [],
+          "stop_reason": "step_error",
+          "stopped_at": "find",
+          "report": "Stopped at step 1 of 1 (\"find\") because the step failed: The subagent stopped without an answer because it gave two empty replies in a row. Do the task another way, or hand over a smaller one. Steps not run: none."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name.\n\nYour last reply was empty. Continue the task, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "treats a blank answer from run_step as a failed step, so nothing blank is carried into a later task",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name."
+          },
+          {
+            "name": "announce",
+            "task": "Announce the release: {find}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "blank_step": "find"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "results": [],
+          "stop_reason": "step_error",
+          "stopped_at": "find",
+          "report": "Stopped at step 1 of 2 (\"find\") because the step failed: it returned no text. Steps not run: announce."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a placeholder that names no step, before running anything",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "announce",
+            "task": "Announce {fnd}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 2 (\"announce\") refers to {fnd}, but no step has that name"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a step that uses the result of a later step, so a cycle cannot occur",
+      "input": {
+        "steps": [
+          {
+            "name": "announce",
+            "task": "Announce {find}"
+          },
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 1 (\"announce\") refers to {find}, a later step. A step can use only the results of steps before it"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a step that uses its own result",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "loop",
+            "task": "Improve {loop}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 2 (\"loop\") refers to {loop}, its own result"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects two steps with the same name",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "find",
+            "task": "Read settings.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: two steps are named \"find\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a step name with characters a placeholder cannot hold",
+      "input": {
+        "steps": [
+          {
+            "name": "find file",
+            "task": "Read notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 1 name \"find file\" may use only letters, digits, _ and -"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a step with a blank task",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "empty",
+            "task": "   "
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 2 (\"empty\") has a blank task"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a check flag that is not true or false",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "verify",
+            "task": "Is it right? {find}",
+            "check": "yes"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 2 (\"verify\") \"check\" must be true or false"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "treats a null check flag as absent, so the step is an ordinary step",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt and report the release name.",
+            "check": null
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "Juniper."
+        }
+      ],
+      "expect": {
+        "result": {
+          "results": [
+            {
+              "name": "find",
+              "text": "Juniper.",
+              "verdict": null
+            }
+          ],
+          "stop_reason": "done",
+          "stopped_at": null,
+          "report": "All steps ran."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and report the release name."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rejects a step that is not an object with a name and a task",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "announce"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: step 2 must be an object with a \"name\" string and a \"task\" string"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects an empty plan",
+      "input": {
+        "steps": [],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: the plan has no steps"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a plan longer than max_steps",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          },
+          {
+            "name": "b",
+            "task": "x"
+          },
+          {
+            "name": "c",
+            "task": "y"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_steps": 2
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: the plan has 3 steps, more than max_steps (2)"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a zero max_carry_chars",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_carry_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "workflow: max_carry_chars must be 1 or more"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "carries a fact from a reading step through a computing step to a passing check",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read settings.txt with the read_file tool and report the number of workers."
+          },
+          {
+            "name": "double",
+            "task": "A helper reported: {find}\nWhat is twice the number of workers? Reply with the number only."
+          },
+          {
+            "name": "verify",
+            "task": "Is 74 equal to this number: {double}",
+            "check": true
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.results.0.text",
+          "op": "contains",
+          "value": "37"
+        },
+        {
+          "path": "result.results.1.text",
+          "op": "contains",
+          "value": "74"
+        },
+        {
+          "path": "result.results.2.verdict",
+          "op": "equals",
+          "value": "pass"
+        }
+      ]
+    },
+    {
+      "name": "a check that should fail stops the run before the last step",
+      "input": {
+        "steps": [
+          {
+            "name": "find",
+            "task": "Read settings.txt with the read_file tool and report the timeout."
+          },
+          {
+            "name": "verify",
+            "task": "A helper reported: {find}\nIs the timeout more than 120?",
+            "check": true
+          },
+          {
+            "name": "ship",
+            "task": "Say done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "check_failed"
+        },
+        {
+          "path": "result.stopped_at",
+          "op": "equals",
+          "value": "verify"
+        },
+        {
+          "path": "result.results",
+          "op": "len_equals",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

@@ -2,4 +2,4 @@
 
 Splitting work across more than one model conversation.
 
-Planned for this directory: `subagent`, `worktrees`, `batch`, `workflow`.
+Planned for this directory: `worktrees`.

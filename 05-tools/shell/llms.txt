@@ -1,0 +1,210 @@
+# shell
+
+> A tool definition and handler that run one shell command for a model: a timeout that stops the
+> whole process group, stdout and stderr merged in write order, output capped to its start and end,
+> and the ending reported in words. No model calls. Independent reference code, not the source of
+> any product. Known as the Bash tool in Claude Code and exec_command in Codex CLI; this file does
+> not describe how either is built.
+
+## Signatures
+
+    Python      shell_tool() -> dict
+                shell(command, cwd, timeout=120, max_bytes=10000, shell_path="bash") -> str
+                raises ShellError. Needs Python 3.11+ (Popen process_group).
+    TypeScript  shellTool(): Tool
+                shell(command: string, {cwd, timeout?, maxBytes?, shellPath?}): Promise<string>
+                throws Error. Node 24 (runs as plain `node file.ts`).
+    Rust        shell_tool() -> Value
+                shell(command: &str, cwd: &str, timeout: u64, max_bytes: usize, shell_path: &str)
+                    -> Result<String, String>
+                Constants DEFAULT_TIMEOUT (120) and DEFAULT_MAX_BYTES (10000) are public.
+                Python and TypeScript also export DEFAULT_TIMEOUT.
+
+Unix only (Linux and macOS). Uses /bin/sh, process groups and SIGKILL. Not written for Windows.
+
+## Inputs and outputs
+
+- `command`: the text the model sent, run unchanged by the shell. Must be a string that is not
+  empty after trimming whitespace.
+- `cwd`: the working directory. Chosen by the caller, not the model. Must exist and be a directory.
+- `timeout`: whole seconds, at least 1. Values above 600 (MAX_TIMEOUT) are cut to 600. Python
+  rejects bool, float and str; TypeScript rejects any non-integer number; Rust takes u64, so the
+  glue code must reject other JSON values itself (see test/driver.rs).
+- `max_bytes`: how many bytes of output to keep, at least 1. The first floor(max_bytes / 2) bytes
+  and the last max_bytes - floor(max_bytes / 2) bytes are kept.
+- `shell_path`: the shell that runs the command, found on PATH unless absolute. Default "bash".
+- Tool definition: name `shell`, parameters `command` (string, required) and `timeout` (integer,
+  optional). The description tells the model that each call is a new shell, there is no input,
+  the timeout stops everything, background processes are stopped, and long output is cut.
+- Returns one string for the model:
+
+      <status line>
+      Output:
+      <output>
+
+  or `<status line>\nNo output.` when the output is empty after removing trailing line breaks.
+
+Status line, first match wins:
+
+    timed out        Timed out after N seconds, so the command and every process it started were
+                     stopped. If it needs more time, run it again with a larger timeout. Servers
+                     and watch modes never end, so do not run them here.
+                     ("1 second" when N is 1)
+    shell signalled  Killed by signal N (NAME).        NAME only for 1 HUP, 2 INT, 3 QUIT, 6 ABRT,
+                                                       9 KILL, 11 SEGV, 13 PIPE, 14 ALRM, 15 TERM
+    exit 126         Exit code 126, which usually means a file was not executable.
+    exit 127         Exit code 127, which usually means the command was not found.
+    exit 129-192     Exit code C, which usually means it was killed by signal C-128 (NAME).
+    otherwise        Exit code C.
+
+If processes were left in the group after the shell ended by itself, the status line gets
+` Processes it left running in the background were stopped.` appended.
+
+When output was cut, the text is `head + CUT + tail` where CUT is
+`\n[... N bytes not shown. To see them, send the output to a file and search it ...]\n` and N is
+total bytes minus kept bytes.
+
+## Behaviour
+
+1. Checks in order: command blank, timeout, max_bytes, cwd. The first failure raises.
+2. timeout = min(timeout, 600).
+3. Spawns `/bin/sh -c 'exec "$0" -c "$1" 2>&1' <shell_path> <command>` with cwd, stdin from
+   /dev/null, stdout a pipe, stderr /dev/null. /bin/sh redirects fd 2 to fd 1 and execs the shell,
+   so the shell keeps the same pid, sees the command text unchanged (line numbers in its error
+   messages are right), and everything written to stdout or stderr arrives in one pipe in write
+   order. If shell_path does not exist, /bin/sh prints its own "not found" message into the
+   output and the status is exit code 127.
+4. The child is the leader of a new process group: Python `process_group=0`, Rust
+   `CommandExt::process_group(0)` (setpgid), TypeScript `detached: true` (setsid, which also makes
+   a new session with no controlling terminal). The group id equals the shell's pid.
+5. A reader (a thread in Python and Rust, data events in TypeScript) reads the pipe in chunks
+   until end of file. It keeps head (first floor(max_bytes/2) bytes), tail (a rolling window of
+   the last max_bytes - floor(max_bytes/2) bytes of everything after the head) and total. Memory
+   is bounded by max_bytes plus one chunk (64 KiB).
+6. Waits for the shell to exit, at most timeout seconds (Rust polls every 10 ms).
+7. If it has not exited: SIGKILL to the whole group (`killpg` / `process.kill(-pid)` /
+   `kill -KILL -- -pid`), timed_out = whether that reached anything, then wait for the shell.
+8. If not timed out: SIGKILL to the group again; if anything received it, the status says
+   processes were left running. A process the shell left behind (`sleep 60 &`, `server &`) is
+   therefore always stopped, and the pipe it holds closes.
+9. Waits at most 1 second (GRACE) for the reader to reach end of file. A process that left the
+   group (setsid, double fork into a new session) is not stopped and may hold the pipe open; the
+   handler then returns with what it has. In TypeScript the pipe is destroyed; in Python and Rust
+   the reader thread is left to end when that process closes the pipe.
+10. Decoding: head and tail are decoded separately as UTF-8 with replacement (Python
+    `decode("utf-8", "replace")`, TypeScript `TextDecoder`, Rust `String::from_utf8_lossy`); all
+    three replace bad bytes the same way (one U+FFFD per maximal invalid subpart). A cut through
+    a multi-byte character shows as U+FFFD at the edge of head or tail.
+11. Trailing `\r` and `\n` characters of the joined text are removed. Nothing else is changed:
+    no ANSI escape stripping, no carriage-return collapsing.
+12. No environment changes: the child inherits the caller's environment. Nothing persists between
+    calls (no cwd or variables carried over).
+
+## Errors
+
+All are thrown (Python ShellError, TypeScript Error, Rust Err) with these exact texts:
+
+- `shell: the command is empty.`
+- `shell: timeout must be a whole number of seconds, at least 1.`
+- `shell: max_bytes must be at least 1.`
+- `shell: the working directory <cwd> does not exist.`
+- `shell: could not start /bin/sh.` (spawn failed; not tested)
+- Rust only, not tested: `shell: <io error>` if waiting for the child fails, and
+  `shell: the output could not be read.` if the reader thread panicked.
+
+A non-zero exit, a signal or a timeout is not an error: it is reported in the returned text.
+
+## Integration
+
+- Order per tool call: parse `function.arguments` (may be malformed JSON), check it is an object
+  with a string `command`, run `06-safety/permission-rules` `check_permission("shell", arguments,
+  rules, fields={"shell": ["command", "shell"]})`, and call `shell` only when its `decision` is
+  "allow" (ask the user on "ask"). Then append `{"role": "tool", "tool_call_id": id, "content": text}`. Send error texts
+  back the same way; they are written for the model.
+- Answer every tool call in an assistant message, even when you refuse or fail it, or strict chat
+  templates reject the next request.
+- Pass the model's `timeout` straight through; the handler checks and clamps it. Change
+  MAX_TIMEOUT in the file to allow longer commands.
+- Lower `max_bytes` for small context windows; 10,000 bytes is about 2,500 tokens. Old tool results
+  still fill the window over a session; `02-context/compact` summarises them.
+- The command runs with the caller's full rights. This handler is not a sandbox: run the agent in
+  a container or VM, or a sandboxing tool, if the model may be hostile.
+- Long-running processes (dev servers, watchers) need a separate background-process tool; this one
+  stops them when the call ends.
+- Prefer `edit-file` for changing files; models that edit with `sed -i` or here-documents make
+  harder-to-check changes.
+
+## Design rationale
+
+**Merged output, in write order.** Two pipes read separately lose the order between them, and a
+model reads an error best next to the line that came before it. Merging at the operating-system
+level needs the same file description on fd 1 and fd 2. Python can do that with
+`stderr=subprocess.STDOUT`, Rust could with a socket pair, but Node cannot give one pipe to two
+fds. A tiny /bin/sh wrapper that runs `exec "$0" -c "$1" 2>&1` does it the same way in all three
+languages, keeps the pid (so the group and signal reporting still refer to the real shell), and
+leaves the model's command text untouched. Gemini CLI documents separate Stdout and Stderr fields
+instead; Codex's exec code appends stderr after stdout.
+
+**One process group, SIGKILL.** The shell is made the leader of a new group, so one signal reaches
+everything it started, including pipelines and `&` jobs. SIGKILL cannot be caught, so the
+handler's timing is certain. A SIGTERM-then-SIGKILL escalation would let some tools clean up, at
+the cost of a second deadline; it is a small change if you need it.
+
+**Stopping leftovers.** After a normal exit the group is signalled again. Anything still there
+was started by the command and outlived it; it would hold ports, files and the output pipe. The
+reply says it was stopped so the model learns that background jobs do not work here.
+
+**Grace period.** A process can leave the group (setsid) and keep the pipe open. Waiting for end
+of file would then hang the agent, so the wait is capped at 1 second. Codex's source documents
+the same problem and a 2-second drain limit.
+
+**Byte cap, start and end.** The cap applies while reading, so memory stays bounded whatever the
+command prints. The start shows what ran (headers, first error); the end shows how it finished
+(summary, last error). Half each is the simplest split. The marker says how many bytes are
+missing and how to get them (redirect to a file and search).
+
+**Clamp rather than refuse a long timeout.** Claude Code and opencode take milliseconds, and
+models trained on them send 30000 or 120000. Refusing costs a turn; the timeout message states the
+real limit if it is reached.
+
+**The caller chooses cwd.** Codex and opencode give the model a `workdir` argument. Leaving it out
+means one argument fewer for a small model to get wrong; `cd dir && cmd` still works inside a call.
+
+**Status first, in words.** Small models read the first line most reliably. Hints are given only
+for codes whose meaning is near certain (126, 127, 129-192); exit code 1 has no hint because its
+meaning differs by program (grep uses it for "no match").
+
+**Empty input.** stdin is /dev/null, so prompts, `read`, a bare `cat` or a REPL get end of file at
+once instead of hanging until the timeout.
+
+## Possible extensions
+
+Not implemented, to keep the files small.
+
+- Set `NO_COLOR=1` and strip ANSI escape sequences, and collapse `\r` progress lines, to save tokens.
+- Save the full output to a file and put its path in the cut marker.
+- SIGTERM, a short wait, then SIGKILL.
+- A Windows version (PowerShell, job objects instead of process groups).
+
+## Local-model notes
+
+- Small models start servers (`npm run dev`, `python -m http.server`) and watch modes; the
+  timeout text names them so the model does not just retry with a longer timeout.
+- Models trained on other tools send the timeout in milliseconds; clamped to 600 seconds.
+- Models sometimes send the timeout as a string ("30"); refused with the timeout error.
+- Malformed `arguments` JSON is handled by the caller's glue (see test/driver.*), which answers
+  `shell: the arguments must be a JSON object with the string command.`
+- Small models misread bare exit codes; the status line comes first and explains 126, 127 and
+  signal codes.
+- Live cases (reading a value from a file, reporting a script's exit code) are in
+  test/scenarios.json; they were not run for this release.
+
+## Files
+
+- `shell.py`, `shell.ts`, `shell.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output, files and requests) and live cases
+  (behaviour checks on a real model). The scripted cases start real processes, so they also check
+  that grandchildren are stopped (`left_alive` is false).
+- `test/driver.*`: adapters used by `tools/run_tests.py`; they also hold the tool-call glue.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

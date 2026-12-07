@@ -1,0 +1,246 @@
+# approval-modes
+
+> Combine the session's approval mode (default, accept_edits, read_only, full_auto) with the verdict
+> `permission-rules` gave for one tool call, and return run, ask or refuse with a one-sentence reason.
+> No model calls, no file access, deterministic. Independent reference code, not the source of any
+> product. Known as permission modes (Claude Code), approval policy (Codex CLI), approval mode / YOLO
+> (Gemini CLI), auto-approve (Cline); this file does not describe how any of them is built.
+
+## Signatures
+
+    Python      apply_mode(mode, tool_name, arguments, verdict, kinds=None, hard_deny=None, root="") -> dict
+                raises ApprovalModesError
+    TypeScript  applyMode(mode: string, toolName: string, args: string, verdict: unknown,
+                          {kinds?, hardDeny?, root?} = {}) -> Outcome
+                throws Error
+    Rust        apply_mode(mode: &str, tool_name: &str, arguments: &str, verdict: &Value,
+                           kinds: Option<&Value>, hard_deny: Option<&Value>, root: &str)
+                           -> Result<Value, String>
+
+## Inputs and outputs
+
+- `mode`: `"default"`, `"accept_edits"`, `"read_only"` or `"full_auto"`. Exact, case-sensitive; no
+  aliases (`"plan"`, `"yolo"` are errors).
+- `tool_name`: the call's `function.name`.
+- `arguments`: the call's `function.arguments` string exactly as the model sent it (may be malformed).
+- `verdict`: the result of `check_permission` from `06-safety/permission-rules` for the same call:
+  `{"decision": "allow" | "ask" | "deny", "rule": str, "reason": str}`. `rule` is `""` when no rule
+  decided (the default applied, or permission-rules turned an allow into ask because of a redirect,
+  `$( )`, a leading assignment, an unclosed quote, or a path outside the root). Any object with these
+  three fields works; extra fields are ignored.
+- `kinds`: maps a tool name to `[kind, argument]`. kind is `"read"`, `"edit"`, `"shell"` or `"other"`;
+  argument is the name of the argument holding the path (read, edit) or command (shell). Passing a
+  table replaces the default, which is:
+
+      shell, bash                    -> ["shell", "command"]
+      read_file, list_files          -> ["read", "path"]
+      write_file, edit_file          -> ["edit", "path"]
+
+  A tool not in the table is kind `"other"` (web fetch, MCP tools, anything unknown).
+- `hard_deny`: list of commands refused in every mode. Passing a list replaces the default; `[]`
+  turns the floor off. Default:
+
+      rm -rf /    rm -fr /    rm -rf ~    rm -fr ~    rm -rf $HOME
+      sudo        su          shutdown    reboot
+      git push --force        git push -f             git reset --hard
+
+- `root`: optional absolute project directory. Used only to decide whether an absolute path is inside
+  the project.
+- Result: `{"decision": "run" | "ask" | "refuse", "by": "rules" | "hard_deny" | "mode", "reason": str}`.
+  `by` says what settled it. `reason` is one sentence, for the user (on ask) or to send back to the
+  model as the tool result (on refuse).
+
+## Behaviour
+
+Rules are applied in this order; the first that fires returns.
+
+1. Validation, in this order: `mode` must be one of the four; `verdict` must be an object whose
+   `decision` is allow/ask/deny and whose `rule` and `reason` are strings; `hard_deny` must be a list
+   and every entry a string that splits (rule 9) into exactly one non-empty command; the `kinds` entry
+   for `tool_name` (only that one is checked) must be a two-item list `[kind, argument]` with kind
+   read/edit/shell/other and argument a string.
+2. Verdict deny -> `refuse`, `by: "rules"`, `reason` = the verdict's reason unchanged. Every mode.
+3. Arguments: a string that is empty after stripping spaces, tabs, CR and LF counts as `{}`. Anything
+   that does not parse as a JSON object (arrays, scalars, `NaN`, truncated JSON) -> `refuse`,
+   `by: "rules"`, reason BAD_JSON (the same text permission-rules uses). Every mode.
+4. Hard deny (kind `shell` and the designated argument is a string): the command line is split into
+   commands (rule 9). A command matches an entry when the command's first word equals the entry's first
+   word and every other entry word is one of the command's other words, in any order. First match in
+   command order, then entry order -> `refuse`, `by: "hard_deny"`. Every mode, even when an allow rule
+   matched.
+5. Mode `read_only` and kind is not `read` -> `refuse`, `by: "mode"`, reason READ_ONLY. Applies even to
+   an allowed call; shell and unknown tools included.
+6. Verdict `rule` is not `""`, or verdict decision is `allow` (by rule or by an allow default) ->
+   `run` for allow, `ask` for ask, `by: "rules"`, `reason` = the verdict's reason. So an explicit ask
+   rule asks in every mode, `full_auto` included.
+7. What remains is decision `ask` with `rule` `""`. `inside` = the designated argument is a non-blank
+   string and is inside the project (rule 10). Then, `by: "mode"`:
+   - `full_auto` -> run (RUN_FULL_AUTO);
+   - kind `read` -> run if inside (RUN_READ), else ask (ASK_READ). Same in default, accept_edits and
+     read_only;
+   - `accept_edits` and kind `edit` -> run if inside (RUN_EDIT), else ask (ASK_EDIT);
+   - `accept_edits`, other kinds -> ask (ASK_ACCEPT_EDITS);
+   - `default`, other kinds -> ask (ASK_DEFAULT).
+8. Summary table for a verdict of ask with no rule (the open case):
+
+       kind      default   accept_edits           read_only            full_auto
+       read      run/ask   run/ask                run/ask              run
+       edit      ask       run (inside)/ask       refuse               run
+       shell     ask       ask                    refuse               run
+       other     ask       ask                    refuse               run
+
+   (run/ask = run inside the project, ask outside.)
+9. Splitting a command line (for both commands and hard-deny entries), one code point at a time:
+   `'`, `"` and `\` are dropped (so `r'm'` reads `rm`; escapes are not honoured, `\;` becomes a
+   separator); `;` `&` `|` `(` `)` backtick and newline end a command; space, tab and CR end a word.
+   Each finished word: a trailing `/*` loses the `*`, then a trailing `/` is dropped unless the word is
+   `/` (so `~/` -> `~`, `/*` -> `/`, `~/*` -> `~`, `/tmp/` -> `/tmp`). Leading words matching
+   `[A-Za-z_][A-Za-z0-9_]*=` are dropped (`FOO=1 sudo x` -> `sudo x`). Commands with no words are
+   dropped. `$(rm -rf $HOME)` yields the command `rm -rf $HOME` because `(` and `)` split.
+10. Inside the project, by text only: blank -> not inside. Resolve `.`, `..` and empty segments
+    (`..` at the top of an absolute path stays at `/`). A relative path is inside unless its first
+    resolved segment is `..` (`.` and `src/..` are inside). An absolute path is inside only if `root`
+    starts with `/`, has at least one segment, and the path's segments start with the root's segments
+    (`/work` with root `/work` is inside; `/workshop/a` is not). No `root` -> every absolute path is
+    outside. Root `/` counts as no root. Symlinks are not resolved.
+11. Reasons, exact text:
+    - BAD_JSON: `The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object.`
+    - hard deny: `The command matches the hard-deny entry "<entry>", which no rule or mode can allow.`
+    - READ_ONLY: `The session is in read_only mode, which runs only tools that read, so describe what you would do instead.`
+    - RUN_FULL_AUTO: `The rules do not settle this call, so full_auto mode runs it without asking.`
+    - RUN_READ: `The rules do not settle this call, and reading inside the project runs without asking.`
+    - RUN_EDIT: `The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking.`
+    - ASK_READ: `The path is outside the project and no rule covers it, so reading it needs the user's approval.`
+    - ASK_EDIT: `The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval.`
+    - ASK_ACCEPT_EDITS: `The rules do not settle this call, and accept_edits mode runs only edits inside the project without asking, so this needs the user's approval.`
+    - ASK_DEFAULT: `The rules do not settle this call, so default mode asks the user before it runs.`
+    - `by: "rules"` outcomes reuse the verdict's own reason.
+12. The input is never changed. No model text is quoted in any reason, so reasons are bounded.
+
+## Errors
+
+All start with `apply_mode: `.
+
+- `unknown mode "<mode>"; use default, accept_edits, read_only or full_auto`
+- `the verdict must be a check_permission result, with a decision of "allow", "ask" or "deny"`
+- `hard_deny must be a list of commands`
+- `every hard_deny entry must be one command, such as "sudo", not <entry as compact JSON>`
+- `the kind of "<tool>" must be [kind, argument], with kind read, edit, shell or other`
+
+Python raises `ApprovalModesError`, TypeScript throws `Error`, Rust returns `Err(String)`.
+
+## Integration
+
+- For each entry of an assistant message's `tool_calls`: call `check_permission` (permission-rules),
+  then `apply_mode` with the same name, arguments and `root`, then act:
+  - `run`: run the tool.
+  - `ask`: show the user the call and `reason`; run only on a yes.
+  - `refuse`: do not run; send a tool result such as `"Not run: " + reason`.
+  Every `tool_calls` entry needs a tool result, or some chat templates reject the next request.
+- Pass the same `root` to both functions. Use the same tool table in spirit: permission-rules' `fields`
+  maps tool -> [argument, "shell"|"path"]; this function's `kinds` maps tool -> [kind, argument].
+  A path tool here must be `read` or `edit`.
+- Without permission-rules: pass `{"decision": "ask", "rule": "", "reason": "..."}` to let the mode
+  alone decide, or build verdicts from your own rule engine (deny = never run, rule non-empty = the
+  rule decided, rule empty = open).
+- The mode is set by the user (a flag, a key binding, a setting). Never take it from model output and
+  never give the model a tool that changes it.
+- Unattended runs with nobody to answer: treat ask as refuse.
+- `full_auto` belongs in a container or VM. The hard-deny list is a backstop for common mistakes; it
+  misses `rm -r -f /`, `sh -c '...'`, `xargs`, `find -exec`, scripts the agent wrote, full paths such
+  as `/usr/bin/sudo`, `${HOME}`, and anything else that spells a command another way.
+- Protect files (such as `.git/**`, `.env`) with permission-rules deny rules; no mode loosens those.
+  The hard-deny list covers shell commands only.
+- If your shell tool runs inside a read-only sandbox, map it to kind `read` so `read_only` mode can
+  use it.
+- Related planned functions in this project: `plan-mode` (the planning workflow), `sandbox`,
+  `action-classifier`.
+
+## Design rationale
+
+**A mode settles only what the rules left open.** The rules record the user's considered opinion of
+particular commands and paths; the mode records how much they want to be interrupted right now. A deny
+is final in every mode, and an ask rule asks in every mode, so "go faster" can never undo "never do
+this" or "always check this with me". Claude Code documents the same for deny rules in every mode
+(including bypassPermissions) and for explicit ask rules. The `rule` field of the verdict is the signal:
+non-empty means a rule decided; empty means the default (or permission-rules' own caution) decided.
+
+**Allow stands.** A verdict of allow (by rule or by an allow default) runs in every mode except
+`read_only`. The user asked for it; the mode exists to reduce prompts, not to add them. The one place
+a mode tightens is `read_only`.
+
+**read_only refuses, not asks.** The point of the mode is that nothing changes. Prompting for each edit
+would turn it into `default`. A refusal with a reason ("describe what you would do instead") steers the
+model back to planning. Shell is refused because a text check cannot prove a command only reads
+(`git status` vs `git stash`, `cat x` vs `cat x > y`). Claude Code and Codex CLI document running
+read-only commands in their plan or read-only modes; Codex does it with an operating-system sandbox,
+which this function does not have. Map a sandboxed shell to `read` to get that behaviour.
+
+**Reads inside the project run without asking in every mode.** Reading changes nothing, and frequent
+prompts teach users to approve without reading. Reads outside the project ask (except in full_auto),
+because that is where credentials and other projects live. To make a read ask, write an ask rule.
+
+**accept_edits covers edit tools inside the project only.** An edit outside the root (`../x`,
+`~/.bashrc`, `/etc/hosts`) asks. Shell commands are not edits here, even `mkdir` or `mv`: Claude Code
+documents auto-accepting common filesystem commands in acceptEdits, which needs a command parser this
+function deliberately does not include.
+
+**full_auto runs everything open, including outside paths and unknown tools.** This matches what the
+documented "yolo"/bypass modes do. What stays: deny rules, ask rules, and the hard-deny list.
+
+**A hard-deny list, refused rather than asked.** Deny rules are whatever the user wrote, possibly
+nothing; the list is a floor, most useful in full_auto where nobody watches. Claude Code documents
+critical `rm` removals as never auto-approved in any mode (they prompt). Here they are refused, because
+prompting in full_auto means stalling an unattended run, and in other modes the user can run the
+command themselves if they really mean it. The list is short on purpose: every entry is something
+rarely right for an agent and hard to undo (wiping a home directory, escalating privileges, rewriting
+shared history, discarding uncommitted work). Callers replace it wholesale; `[]` turns it off.
+
+**Word-set matching.** "First word equal, other words present in any order" catches the common
+spellings (`git push origin main --force`, `rm / -rf`) with one simple rule and no regular expressions,
+and never fires on `rm -rf /tmp/build` or `echo sudo`. Quotes are dropped so `r'm'` and `"sudo"` match.
+It is not complete and cannot be; see Integration.
+
+**Errors instead of guesses.** An unknown mode (`"yolo"`, `"plan"`, `"Full_Auto"`) is an error: a typo
+must not silently mean `default`, or worse, `full_auto`. A verdict that is not a check_permission
+result is an error, because treating garbage as "open" would let full_auto run it.
+
+**Bad JSON is refused.** The call cannot run anyway, and the reason tells the model to resend a JSON
+object, which small models usually do next turn. permission-rules already denies these; the check is
+repeated so the function is safe with any verdict source.
+
+**Where the field differs.**
+- Codex CLI documents approval policy and sandbox mode as separate settings; this function is only the
+  approval part, and assumes a sandbox (if any) is set up elsewhere.
+- Gemini CLI documents modes as a field on policy rules (a rule can apply only in some modes) and a
+  high-priority allow-all rule in yolo; here the modes are fixed code and rules are mode-independent.
+- opencode documents no global mode; permissions belong to agents (the plan agent denies edits).
+- Cline documents per-category auto-approve switches and the model flagging commands as needing
+  approval; here the model never decides its own approval.
+- Claude Code documents `auto` (a classifier reviews actions) and `dontAsk` (prompts become denials);
+  neither is here. dontAsk is "treat ask as refuse" in the caller.
+
+## Local-model notes
+
+- Arguments that are not JSON (a missing brace, JSON wrapped in prose): refused with the same reason
+  permission-rules uses, so the model gets one instruction however the call was stopped.
+- `""` for a tool without parameters: treated as `{}`.
+- Chained commands (`cd x && npm test && sudo rm -rf ~/`): every part is checked against the
+  hard-deny list.
+- Paths written in different ways (`./src//a.py`, `/home/me/project/src/a.py`, `src/../src/a.py`) are
+  judged by what they resolve to.
+- In read_only mode a model may try to edit anyway; the refusal reason gives it something to do
+  instead (describe the change).
+
+## Files
+
+- `approval_modes.py`, `approval_modes.ts`, `approval_modes.rs`: the three implementations, same steps
+  (numbered 1 to 6 as in the README's algorithm).
+- `test/scenarios.json`: scripted cases (exact outcomes and error messages). No live cases: the
+  function never calls a model.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. A check without a `verdict` gets one from
+  permission-rules' `check_permission` with the scenario's `rules` and `root` (default "ask", default
+  fields), so several cases test the two functions wired together. A check's `mode` overrides the
+  scenario's.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

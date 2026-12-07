@@ -1,0 +1,218 @@
+# hooks
+
+> Run the user's shell commands before or after an agent's tool call, and turn their exit codes and output
+> into "continue" or "block". Independent reference code, not the source of any product. The contract
+> (event names, exit code 2, stdin field names) follows what Claude Code, Codex CLI and Gemini CLI publicly
+> document; this file does not describe how any of them is built. POSIX only (macOS, Linux), because it needs
+> /bin/sh and process groups.
+
+## Signatures
+
+    Python      run_hooks(event, tool_name, arguments, hooks, cwd, result=None, max_bytes=10000) -> dict
+                raises HooksError
+    TypeScript  runHooks(event: string, toolName: string, args: string, hooks: readonly unknown[],
+                         options: {cwd: string, result?: string, maxBytes?: number}) -> Promise<Verdict>
+                throws Error
+    Rust        run_hooks(event: &str, tool_name: &str, arguments: &str, hooks: &[Value], cwd: &str,
+                          result: Option<&str>, max_bytes: usize) -> Result<Value, String>
+
+No model calls. Each call waits for the matching hooks to finish, up to each one's timeout.
+
+## Inputs and outputs
+
+- `event`: `"PreToolUse"` (before the tool runs) or `"PostToolUse"` (after it ran).
+- `tool_name`: the tool call's `function.name`.
+- `arguments`: the tool call's `function.arguments`, the raw JSON string the model sent. May be malformed.
+- `hooks`: a list of at most 20 hook objects:
+      {"event": "PreToolUse" | "PostToolUse",   required
+       "command": "shell text",                 required, not blank; run as /bin/sh -c command
+       "matcher": "shell|edit_file",            optional, default "" (every tool)
+       "timeout": 30}                           optional, whole seconds 1..600, default 60
+  Unknown keys are ignored. Every hook is checked on every call, whatever its event or matcher.
+- `cwd`: the directory the commands run in (the project root). Must exist.
+- `result`: the tool's result text. Required for `PostToolUse`, ignored for `PreToolUse`.
+- `max_bytes`: how many bytes of each hook's stdout and of its stderr are kept. Default 10000. At least 1.
+- Returns
+      {"decision": "continue" | "block",
+       "reason":   block reason for the model, "" on continue,
+       "context":  every additionalContext collected so far, joined with "\n", "" if none,
+       "notes":    list of texts about hooks that failed or printed something unusable (for the user / log),
+       "ran":      number of hooks that were run}
+
+## Behaviour
+
+1. Checks, in this order. `event` is one of the two names; `PostToolUse` has a text `result`; `max_bytes`
+   is an integer >= 1; at most 20 hooks; every hook has the shape above (first bad one, numbered from 1,
+   is reported); `cwd` is a directory. Any failure raises (see Errors) and no hook runs.
+2. The stdin text is one compact JSON object, built as text in this key order:
+       {"hook_event_name":<event>,"tool_name":<tool_name>,"tool_input":<input>[,"tool_response":<result>]}
+   - `arguments` is trimmed of spaces, tabs, CR and LF; blank becomes `{}`.
+   - If the trimmed text parses as a JSON object, it is inserted verbatim (the model's own spacing, key
+     order and number spelling are kept), so the hook sees exactly what the tool will parse.
+   - Otherwise `tool_input` is the original `arguments` string as a JSON string.
+   - Python rejects NaN/Infinity like the other two. Known edge: Rust's serde_json rejects numbers out of
+     f64 range (1e400) and nesting deeper than 128, so there such arguments go in as a string.
+   - `tool_response` is present only for `PostToolUse`.
+   - Strings are JSON-escaped without escaping non-ASCII.
+3. Hooks are visited in list order. A hook is run when its `event` equals `event` and its matcher matches:
+   - `""` or `"*"` matches every tool;
+   - otherwise the matcher is split on `|`; a part equal to the tool name matches; a part ending in `*`
+     matches any tool name starting with the part before the `*` (`mcp__*`). No regular expressions,
+     no trimming of spaces around parts.
+4. Running one hook:
+   - `/bin/sh -c <command>` in `cwd`, in a new process group, environment inherited, stdin/stdout/stderr
+     piped. A start failure (including a NUL byte in the command) becomes the note "could not be started".
+   - The stdin text is written in full and stdin is closed. A hook may exit without reading it (EPIPE is
+     ignored), even when it is larger than a pipe buffer.
+   - stdout and stderr are read to the end concurrently; only the first `max_bytes` bytes of each are kept,
+     and whether more arrived is recorded. Bytes are decoded as UTF-8 with replacement characters.
+   - Wait for the shell to exit, up to `timeout` seconds. Then SIGKILL the whole process group in every
+     case. At the timeout this stops the hook and its children, and after a normal exit it stops anything
+     the hook left running in the background (which would otherwise hold the pipes open).
+   - Then wait at most 1 second per pipe for end of file (a process that left the group can hold one open).
+   - Exit status: the shell's exit code; if a signal n ended the shell, 128 + n (as shells report it).
+5. Judging one hook (first rule that applies):
+   - Timed out: note `hook N ("<command>") took longer than its T-second timeout and was stopped, so it
+     was ignored.` Continue with the next hook.
+   - Could not start: note `hook N ("<command>") could not be started, so it was ignored.`
+   - `said` = stderr text, plus `\n[... cut at <max_bytes> bytes]` if stderr was longer, trimmed of spaces,
+     tabs, CR, LF.
+   - Exit 2: BLOCK. Reason = `said`, or `A <event> hook blocked this and gave no reason.` if empty.
+     stdout is not read at all, so exit 2 wins over any JSON.
+   - Any other non-zero code: note `hook N ("<command>") failed with exit code C, so it was ignored.`
+     followed by ` It said: <said>` when stderr was not empty.
+   - Exit 0 and stdout longer than `max_bytes`: note `hook N ("<command>") printed more than M bytes, so
+     its output was ignored.` (A cut-off JSON reply is never trusted, so it cannot block.)
+   - Exit 0 and stdout blank: nothing.
+   - Exit 0 and stdout not a JSON object (plain text, an array, NaN): note `hook N ("<command>") printed
+     something that is not a JSON object, so its output was ignored.`
+   - Exit 0 and a JSON object:
+     - `additionalContext` (top level, string, trimmed, non-empty) is added to the context list, even when
+       the same reply blocks.
+     - `decision` `"block"` or `"deny"`: BLOCK. Reason = trimmed `reason` string, or the stock text above.
+     - `decision` missing or null: continue.
+     - any other `decision` (`"allow"`, `"approve"`, a typo, a number): note `hook N ("<command>") gave a
+       decision other than "block" or "deny", so the decision was ignored.` Its context is still kept.
+     - Other keys (`continue`, `hookSpecificOutput`, `systemMessage`, ...) are ignored.
+6. BLOCK returns at once, with `decision: "block"`, the reason, the context and notes gathered so far and
+   `ran` counting the blocking hook. Hooks after it are not run.
+7. Otherwise, after the last hook: `decision: "continue"`, `reason: ""`.
+8. `N` in notes is the hook's 1-based position in the whole `hooks` list, not among the matching ones.
+9. The inputs are not modified. Output order is deterministic.
+
+## Errors
+
+Exact texts (`<N>` is the hook's 1-based position):
+
+- `run_hooks: event must be "PreToolUse" or "PostToolUse"`
+- `run_hooks: a PostToolUse event needs the tool's result as text`
+- `run_hooks: max_bytes must be at least 1`
+- `run_hooks: at most 20 hooks are allowed, not <count>`
+- `run_hooks: hook <N> must be {"event": "PreToolUse" or "PostToolUse", "command": text, "matcher": text (optional), "timeout": 1 to 600 seconds (optional)}`
+  (not an object, unknown event, missing or blank command, non-string or null matcher, timeout not an
+  integer in 1..600 or null)
+- `run_hooks: the directory <cwd> does not exist`
+
+A hook that fails never raises; it becomes a note.
+
+## Integration
+
+- Order around one tool call in an agent loop:
+  1. `06-safety/permission-rules` and `06-safety/approval-modes` decide whether the call may run (and ask
+     the user). Run `PreToolUse` hooks only for calls that will run, or before the permission check if you
+     want hooks to see refused calls too. Either works, because a hook can only make things stricter.
+  2. `run_hooks("PreToolUse", ...)`. On block, do not run the tool; send a tool message with the reason
+     (for example `"Not run. " + reason`) so the model knows why and every tool call still gets a result.
+  3. Run the tool.
+  4. `run_hooks("PostToolUse", ..., result=<tool result text>)`. On block, the tool has already run (side
+     effects are not undone); replace the result the model sees with the reason (Codex CLI and Gemini CLI
+     document the same).
+  5. Append any `context` to the tool message text. Do not add it as a new system message: several chat
+     templates accept a system message only at the start.
+  6. Log `notes` for the user. They contain the hook commands and stderr, which the model does not need.
+- Hooks are configuration from the user, never from the model. Do not offer the model a tool that edits
+  them, and be careful about loading hook lists from a repository you do not trust: they run as the user.
+- A hook that must fail closed has to exit 2 on its own errors, since every other failure is ignored.
+- Total delay per tool call is the sum of the matching hooks' run times; keep timeouts short for
+  `PreToolUse` checks.
+- `05-tools/shell` runs the model's commands; this runs the user's. They are separate on purpose (different
+  output handling: shell merges stdout and stderr for the model, hooks keep them apart for the decision).
+- Porting a Claude Code or Codex CLI hook: blocking by exit 2 with stderr works unchanged; reading
+  `.tool_input`, `.tool_name`, `.hook_event_name`, `.tool_response` works unchanged; replies in
+  `hookSpecificOutput` (`permissionDecision`, nested `additionalContext`) and `continue: false` are ignored.
+  Fields such as `session_id`, `cwd`, `transcript_path` are not sent.
+
+## Design rationale
+
+**Exit code 2 to block.** Claude Code, Codex CLI and Gemini CLI all document exit code 2 as "block, with
+stderr as the reason". Exit code 1 is what scripts return when they crash (`set -e`, a missing binary is
+127), so letting any non-zero code block would make every broken hook a full stop for the agent.
+
+**Fail open on other failures.** Timeouts, other exit codes and unusable output are noted, not blocking.
+This matches the documented default of Claude Code ("non-blocking error"), Gemini CLI ("warning") and the
+Cline SDK's default `hookErrorMode: "ignore"`. Claude Code additionally documents an `onFailure: "block"`
+switch; it is left out here to keep the contract to one rule. A security check that must hold belongs in
+a sandbox and in `permission-rules`; a hook is a guardrail.
+
+**No approval.** Claude Code documents `permissionDecision: "allow"` from a `PreToolUse` hook, which skips
+the permission prompt. Here a hook can only block or add context. Approving is decided by
+`permission-rules` and `approval-modes`, and a hook that could approve would be a second, less visible
+path round a deny rule.
+
+**Sequential, first block wins.** Claude Code and Codex CLI document running matching hooks in parallel;
+Gemini CLI offers both. Sequential runs are deterministic (same notes in the same order, testable in
+three languages), and a later hook with side effects (a formatter, a logger) does not run once an earlier
+one has blocked. The cost is latency when several slow hooks match.
+
+**Flat hook list.** The products document a nested shape (event -> matcher group -> handlers) in settings
+files. A flat list of {event, matcher, command, timeout} carries the same information and is easier to
+validate; a caller can flatten its settings into it.
+
+**Matcher without regular expressions.** Claude Code, Codex CLI and Gemini CLI document regular expression
+matchers (Claude Code treats plain names and `|` lists as exact). Regex dialects differ between Python,
+JavaScript and Rust, and tool names are plain identifiers, so exact names, `|` alternatives and a trailing
+`*` prefix cover the real cases with identical behaviour in all three languages.
+
+**Shared stdin field names.** `hook_event_name`, `tool_name`, `tool_input`, `tool_response` are the names
+Claude Code, Codex CLI and Gemini CLI document, so many existing hook scripts read the right fields. The
+event names `PreToolUse`/`PostToolUse` are the ones Claude Code, Codex CLI and Cline use.
+
+**Arguments verbatim.** Re-serialising parsed arguments would change number spelling between languages and
+could differ from what the tool runner parses. Inserting the model's text when it is a JSON object keeps
+the hook's view identical to the tool's.
+
+**Top-level JSON reply only.** `decision`, `reason`, `additionalContext` at the top level. Gemini CLI
+documents top-level `decision`/`reason`; Codex CLI documents `{"decision": "block", "reason"}` for
+`PreToolUse` as an older form; Claude Code uses top-level `decision: "block"` on events other than
+`PreToolUse`. `"deny"` is accepted because Gemini CLI documents `block` and `deny` as aliases.
+
+**Limits.** 20 hooks (each is a process per tool call). Default timeout 60 seconds, as Gemini CLI
+documents; Claude Code and Codex CLI document 600, which is the maximum allowed here. `max_bytes` 10,000
+per stream follows the 10,000-character cap Claude Code documents; output over the cap is cut (stderr) or
+ignored (stdout) instead of being saved to a file.
+
+**Process group.** The hook runs in its own group and the whole group is killed after it ends or times
+out. Without that, `server &` in a hook keeps the stdout pipe open and the agent waits forever. Anything
+a hook wants to keep running must detach itself (setsid), and then its output is not read.
+
+## Local-model notes
+
+- Blank `arguments` (`""`), which several local models send for a tool without parameters, reach the hook
+  as `{}`.
+- Malformed arguments reach the hook as a JSON string, so a hook can still grep them; `jq .tool_input.x`
+  on a string fails, which is a non-blocking failure.
+- Small models tend to retry a refused call unchanged when the reason only says "blocked". Write hook
+  stderr as an instruction ("Push to a new branch instead.").
+- The reason and context go into the conversation; the 10,000-byte default (about 2,500 tokens) keeps one
+  noisy hook from filling a 16,000-token window. Lower `max_bytes` for very small windows.
+- Claude Code's docs advise writing `additionalContext` as facts rather than commands; this matters more
+  for small models, which follow imperative text in tool results readily.
+
+## Files
+
+- `hooks.py`, `hooks.ts`, `hooks.rs`: the three implementations, same steps, same texts.
+- `test/scenarios.json`: 32 scripted cases that run real POSIX commands (`sh`, `echo`, `printf`, `cat`,
+  `sleep`, `touch`, `kill`); no model is called, so there are no live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py` (`result_size` builds a large result in the driver).
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

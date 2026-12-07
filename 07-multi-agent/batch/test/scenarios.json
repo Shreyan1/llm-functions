@@ -1,0 +1,850 @@
+{
+  "function": "batch",
+  "scenarios": [
+    {
+      "name": "returns the tool definition for the main model, with the item limit in its description",
+      "input": {
+        "tool": true,
+        "max_items": 5
+      },
+      "expect": {
+        "result": {
+          "type": "function",
+          "function": {
+            "name": "batch",
+            "description": "Run the same instruction on each item of a list, such as each file to review or each failing test to explain. Each item goes to its own helper, which starts fresh and cannot see this conversation or the other items, so write the instruction so it can be done from the item alone. You get back one short answer per item, in the order given, with failures marked. At most 5 items per call.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "instruction": {
+                  "type": "string",
+                  "description": "What to do with each item."
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The items, one per entry."
+                }
+              },
+              "required": [
+                "instruction",
+                "items"
+              ]
+            }
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "runs each item as its own model request, one at a time, and returns one answer per item in order",
+      "input": {
+        "arguments": "{\"instruction\": \"Say in one line what this file does.\", \"items\": [\"src/app.py\", \"src/db.py\", \"README.md\"]}"
+      },
+      "replies": [
+        {
+          "content": "  Starts the web server on port 8443.  "
+        },
+        {
+          "content": "Opens the SQLite database."
+        },
+        {
+          "content": "Explains how to install and run the project."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 3. Succeeded: 3. Failed: 0.\n\n[1] src/app.py\nStarts the web server on port 8443.\n\n[2] src/db.py\nOpens the SQLite database.\n\n[3] README.md\nExplains how to install and run the project.",
+          "stop_reason": "done",
+          "succeeded": 3,
+          "failed": 0,
+          "results": [
+            {
+              "item": "src/app.py",
+              "ok": true,
+              "text": "Starts the web server on port 8443."
+            },
+            {
+              "item": "src/db.py",
+              "ok": true,
+              "text": "Opens the SQLite database."
+            },
+            {
+              "item": "README.md",
+              "ok": true,
+              "text": "Explains how to install and run the project."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say in one line what this file does.\n\nItem: src/app.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say in one line what this file does.\n\nItem: src/db.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say in one line what this file does.\n\nItem: README.md\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "records a model error as that item's failure and still runs the items after it",
+      "input": {
+        "arguments": "{\"instruction\": \"Explain why this test fails.\", \"items\": [\"test_login\", \"test_logout\", \"test_signup\"]}"
+      },
+      "replies": [
+        {
+          "content": "The password check compares bytes with str."
+        },
+        {
+          "status": 500,
+          "error": "model overloaded"
+        },
+        {
+          "content": "The signup form is missing its CSRF token."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 3. Succeeded: 2. Failed: 1.\n\n[1] test_login\nThe password check compares bytes with str.\n\n[2] test_logout\nFailed: HTTP 500: {\"error\": \"model overloaded\"}\n\n[3] test_signup\nThe signup form is missing its CSRF token.",
+          "stop_reason": "done",
+          "succeeded": 2,
+          "failed": 1,
+          "results": [
+            {
+              "item": "test_login",
+              "ok": true,
+              "text": "The password check compares bytes with str."
+            },
+            {
+              "item": "test_logout",
+              "ok": false,
+              "text": "HTTP 500: {\"error\": \"model overloaded\"}"
+            },
+            {
+              "item": "test_signup",
+              "ok": true,
+              "text": "The signup form is missing its CSRF token."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Explain why this test fails.\n\nItem: test_login\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Explain why this test fails.\n\nItem: test_logout\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Explain why this test fails.\n\nItem: test_signup\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "counts a blank reply as a failed item, not as an answer",
+      "input": {
+        "arguments": "{\"instruction\": \"Name the main function in this file.\", \"items\": [\"a.py\", \"b.py\"]}"
+      },
+      "replies": [
+        {
+          "content": "   \n"
+        },
+        {
+          "content": "main"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 2. Succeeded: 1. Failed: 1.\n\n[1] a.py\nFailed: The worker returned an empty answer.\n\n[2] b.py\nmain",
+          "stop_reason": "done",
+          "succeeded": 1,
+          "failed": 1,
+          "results": [
+            {
+              "item": "a.py",
+              "ok": false,
+              "text": "The worker returned an empty answer."
+            },
+            {
+              "item": "b.py",
+              "ok": true,
+              "text": "main"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Name the main function in this file.\n\nItem: a.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Name the main function in this file.\n\nItem: b.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clips a long answer to max_result_chars and says how much was cut",
+      "input": {
+        "arguments": "{\"instruction\": \"Describe this module.\", \"items\": [\"big.py\"]}",
+        "max_result_chars": 40
+      },
+      "replies": [
+        {
+          "content": "This module does a great many things. This module does a great many things. This module does a great many things. This module does a great many things. "
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 1. Succeeded: 1. Failed: 0.\n\n[1] big.py\nThis module does a great many things. Th\n[... 111 more characters not shown]",
+          "stop_reason": "done",
+          "succeeded": 1,
+          "failed": 0,
+          "results": [
+            {
+              "item": "big.py",
+              "ok": true,
+              "text": "This module does a great many things. Th\n[... 111 more characters not shown]"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Describe this module.\n\nItem: big.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keeps non-ASCII items and answers, and clips by characters, not bytes",
+      "input": {
+        "arguments": "{\"instruction\": \"Translate the file name.\", \"items\": [\"naïve café.txt\", \"日本語.md\"]}",
+        "max_result_chars": 10
+      },
+      "replies": [
+        {
+          "content": "naive coffee shop 😀"
+        },
+        {
+          "content": "日本語のファイルです😀"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 2. Succeeded: 2. Failed: 0.\n\n[1] naïve café.txt\nnaive coff\n[... 9 more characters not shown]\n\n[2] 日本語.md\n日本語のファイルです\n[... 1 more characters not shown]",
+          "stop_reason": "done",
+          "succeeded": 2,
+          "failed": 0,
+          "results": [
+            {
+              "item": "naïve café.txt",
+              "ok": true,
+              "text": "naive coff\n[... 9 more characters not shown]"
+            },
+            {
+              "item": "日本語.md",
+              "ok": true,
+              "text": "日本語のファイルです\n[... 1 more characters not shown]"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Translate the file name.\n\nItem: naïve café.txt\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Translate the file name.\n\nItem: 日本語.md\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accepts the items as one JSON string, as small models sometimes send them",
+      "input": {
+        "arguments": "{\"instruction\": \"Count the lines.\", \"items\": \"[\\\"a.py\\\", \\\"b.py\\\"]\"}"
+      },
+      "replies": [
+        {
+          "content": "12"
+        },
+        {
+          "content": "40"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 2. Succeeded: 2. Failed: 0.\n\n[1] a.py\n12\n\n[2] b.py\n40",
+          "stop_reason": "done",
+          "succeeded": 2,
+          "failed": 0,
+          "results": [
+            {
+              "item": "a.py",
+              "ok": true,
+              "text": "12"
+            },
+            {
+              "item": "b.py",
+              "ok": true,
+              "text": "40"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Count the lines.\n\nItem: a.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Count the lines.\n\nItem: b.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "splits an items string that is not JSON into lines, drops blank lines and runs each repeat once",
+      "input": {
+        "arguments": "{\"instruction\": \"Count the lines.\", \"items\": \"a.py\\n\\nb.py\\na.py\\n  b.py  \\n\"}"
+      },
+      "replies": [
+        {
+          "content": "12"
+        },
+        {
+          "content": "40"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 2. Succeeded: 2. Failed: 0. Repeated items run once: 2.\n\n[1] a.py\n12\n\n[2] b.py\n40",
+          "stop_reason": "done",
+          "succeeded": 2,
+          "failed": 0,
+          "results": [
+            {
+              "item": "a.py",
+              "ok": true,
+              "text": "12"
+            },
+            {
+              "item": "b.py",
+              "ok": true,
+              "text": "40"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Count the lines.\n\nItem: a.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Count the lines.\n\nItem: b.py\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "takes the instruction under another tool's name and turns non-string items into JSON text",
+      "input": {
+        "arguments": "{\"task\": \"Say what this value is.\", \"items\": [42, {\"path\": \"x.py\"}, true]}"
+      },
+      "replies": [
+        {
+          "content": "A number."
+        },
+        {
+          "content": "An object with a path."
+        },
+        {
+          "content": "A boolean."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Items run: 3. Succeeded: 3. Failed: 0.\n\n[1] 42\nA number.\n\n[2] {\"path\":\"x.py\"}\nAn object with a path.\n\n[3] true\nA boolean.",
+          "stop_reason": "done",
+          "succeeded": 3,
+          "failed": 0,
+          "results": [
+            {
+              "item": "42",
+              "ok": true,
+              "text": "A number."
+            },
+            {
+              "item": "{\"path\":\"x.py\"}",
+              "ok": true,
+              "text": "An object with a path."
+            },
+            {
+              "item": "true",
+              "ok": true,
+              "text": "A boolean."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say what this value is.\n\nItem: 42\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say what this value is.\n\nItem: {\"path\":\"x.py\"}\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You do one small task. Reply with the answer only, in plain text."
+            },
+            {
+              "role": "user",
+              "content": "Say what this value is.\n\nItem: true\n\nOther helpers handle the other items, so work on this item only. Keep your answer under 150 words."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers arguments that are not JSON with how to call the tool, and calls no model",
+      "input": {
+        "arguments": "instruction: summarise, items: a.py, b.py"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "batch: the arguments must be a JSON object with an \"instruction\" string and an \"items\" list of strings, such as {\"instruction\": \"Say in one line what this file does.\", \"items\": [\"a.py\", \"b.py\"]}",
+          "stop_reason": "bad_arguments",
+          "succeeded": 0,
+          "failed": 0,
+          "results": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "answers a blank instruction with how to call the tool, and calls no model",
+      "input": {
+        "arguments": "{\"instruction\": \"   \", \"items\": [\"a.py\"]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "batch: the arguments must be a JSON object with an \"instruction\" string and an \"items\" list of strings, such as {\"instruction\": \"Say in one line what this file does.\", \"items\": [\"a.py\", \"b.py\"]}",
+          "stop_reason": "bad_arguments",
+          "succeeded": 0,
+          "failed": 0,
+          "results": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "answers an item list with only blank items with how to call the tool, and calls no model",
+      "input": {
+        "arguments": "{\"instruction\": \"Count the lines.\", \"items\": [\"\", \"  \", \"\\n\"]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "batch: the arguments must be a JSON object with an \"instruction\" string and an \"items\" list of strings, such as {\"instruction\": \"Say in one line what this file does.\", \"items\": [\"a.py\", \"b.py\"]}",
+          "stop_reason": "bad_arguments",
+          "succeeded": 0,
+          "failed": 0,
+          "results": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses more items than max_items before running any of them",
+      "input": {
+        "arguments": "{\"instruction\": \"Count the lines.\", \"items\": [\"a.py\", \"b.py\", \"c.py\", \"d.py\"]}",
+        "max_items": 3
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "batch: 4 items is more than the limit of 3. Call batch again with at most 3 items at a time.",
+          "stop_reason": "too_many",
+          "succeeded": 0,
+          "failed": 0,
+          "results": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a concurrency of 0",
+      "input": {
+        "arguments": "{\"instruction\": \"x\", \"items\": [\"a\"]}",
+        "concurrency": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "batch: concurrency must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a max_items of 0",
+      "input": {
+        "arguments": "{\"instruction\": \"x\", \"items\": [\"a\"]}",
+        "max_items": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "batch: max_items must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a max_result_chars of 0",
+      "input": {
+        "arguments": "{\"instruction\": \"x\", \"items\": [\"a\"]}",
+        "max_result_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "batch: max_result_chars must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "runs up to concurrency items at once, never more, and keeps the results in item order",
+      "input": {
+        "arguments": "{\"instruction\": \"Check this file for unused imports.\", \"items\": [\"one.py\", \"two.py\", \"three.py\", \"four.py\"]}",
+        "concurrency": 2,
+        "barrier": 2,
+        "fake": [
+          [
+            "one.py",
+            "No unused imports."
+          ],
+          [
+            "two.py",
+            "raise: worker timed out"
+          ],
+          [
+            "three.py",
+            "os is unused."
+          ],
+          [
+            "four.py",
+            "sys and re are unused."
+          ]
+        ]
+      },
+      "expect": {
+        "result": {
+          "text": "Items run: 4. Succeeded: 3. Failed: 1.\n\n[1] one.py\nNo unused imports.\n\n[2] two.py\nFailed: worker timed out\n\n[3] three.py\nos is unused.\n\n[4] four.py\nsys and re are unused.",
+          "stop_reason": "done",
+          "succeeded": 3,
+          "failed": 1,
+          "results": [
+            {
+              "item": "one.py",
+              "ok": true,
+              "text": "No unused imports."
+            },
+            {
+              "item": "two.py",
+              "ok": false,
+              "text": "worker timed out"
+            },
+            {
+              "item": "three.py",
+              "ok": true,
+              "text": "os is unused."
+            },
+            {
+              "item": "four.py",
+              "ok": true,
+              "text": "sys and re are unused."
+            }
+          ],
+          "peak_in_flight": 2
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "runs every item at once when concurrency is at least the number of items",
+      "input": {
+        "arguments": "{\"instruction\": \"Summarise this issue.\", \"items\": [\"issue 1\", \"issue 2\", \"issue 3\"]}",
+        "concurrency": 8,
+        "barrier": 3,
+        "fake": [
+          [
+            "issue 1",
+            "Login fails."
+          ],
+          [
+            "issue 2",
+            "Logout hangs."
+          ],
+          [
+            "issue 3",
+            "Typo in docs."
+          ]
+        ]
+      },
+      "expect": {
+        "result": {
+          "text": "Items run: 3. Succeeded: 3. Failed: 0.\n\n[1] issue 1\nLogin fails.\n\n[2] issue 2\nLogout hangs.\n\n[3] issue 3\nTypo in docs.",
+          "stop_reason": "done",
+          "succeeded": 3,
+          "failed": 0,
+          "results": [
+            {
+              "item": "issue 1",
+              "ok": true,
+              "text": "Login fails."
+            },
+            {
+              "item": "issue 2",
+              "ok": true,
+              "text": "Logout hangs."
+            },
+            {
+              "item": "issue 3",
+              "ok": true,
+              "text": "Typo in docs."
+            }
+          ],
+          "peak_in_flight": 3
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "repeats only the first line of a long item in the summary, and clips a long error",
+      "input": {
+        "arguments": "{\"instruction\": \"Explain this test failure.\", \"items\": [\"FAILED test_login\\nAssertionError: expected 200, got 500\\n  at line 41\", \"tests/test_api.py::test_create_user_with_a_very_long_parametrised_name[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]\"]}",
+        "max_result_chars": 30,
+        "fake": [
+          [
+            "test_login",
+            "The handler returns 500 because the session is missing."
+          ],
+          [
+            "test_create_user",
+            "raise: the worker crashed while reading the log the worker crashed while reading the log the worker crashed while reading the log "
+          ]
+        ]
+      },
+      "expect": {
+        "result": {
+          "text": "Items run: 2. Succeeded: 1. Failed: 1.\n\n[1] FAILED test_login...\nThe handler returns 500 becaus\n[... 25 more characters not shown]\n\n[2] tests/test_api.py::test_create_user_with_a_very_long_parametrised_name[xxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\nFailed: the worker crashed while readi\n[... 93 more characters not shown]",
+          "stop_reason": "done",
+          "succeeded": 1,
+          "failed": 1,
+          "results": [
+            {
+              "item": "FAILED test_login\nAssertionError: expected 200, got 500\n  at line 41",
+              "ok": true,
+              "text": "The handler returns 500 becaus\n[... 25 more characters not shown]"
+            },
+            {
+              "item": "tests/test_api.py::test_create_user_with_a_very_long_parametrised_name[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",
+              "ok": false,
+              "text": "the worker crashed while readi\n[... 93 more characters not shown]"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "runs each word as its own task and returns the answers in order",
+      "input": {
+        "arguments": "{\"instruction\": \"Write this word in capital letters. Reply with the word only.\", \"items\": [\"apple\", \"river\", \"stone\"]}"
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.succeeded",
+          "op": "equals",
+          "value": 3
+        },
+        {
+          "path": "result.results.0.text",
+          "op": "contains",
+          "value": "APPLE"
+        },
+        {
+          "path": "result.results.1.text",
+          "op": "contains",
+          "value": "RIVER"
+        },
+        {
+          "path": "result.results.2.text",
+          "op": "contains",
+          "value": "STONE"
+        }
+      ]
+    }
+  ]
+}

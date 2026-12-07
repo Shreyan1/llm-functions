@@ -1,0 +1,242 @@
+# plan-mode
+
+> Keep an agent to read-only tools until the user approves its plan: filter the tools list, add a
+> `present_plan` tool, refuse other calls with a tool result, and on approval restore every tool
+> with the approved plan as the tool result. A small state machine the caller stores between
+> turns. No model calls, no file access, deterministic. Independent reference code, not the source
+> of any product. Known as plan mode and `ExitPlanMode` (Claude Code), `/plan` (Codex CLI), the plan
+> agent (opencode), plan mode and `exit_plan_mode` (Gemini CLI), Plan and Act (Cline); this file
+> does not describe how any of them is built.
+
+## Signatures
+
+    Python      plan_mode(state, tools, read_only, call=None, approve=None, feedback="", max_plan_chars=8000) -> dict
+                raises PlanModeError
+    TypeScript  planMode(state: State, tools: Tool[], readOnly: string[],
+                         {call?, approve?, feedback?, maxPlanChars?} = {}) -> Result
+                throws Error
+    Rust        plan_mode(state: &Value, tools: &[Value], read_only: &[String], call: Option<&Value>,
+                          approve: Option<bool>, feedback: &str, max_plan_chars: usize) -> Result<Value, String>
+
+One call handles at most one event: nothing (only build the tools list), one tool call, or one
+answer from the user.
+
+## Inputs and outputs
+
+- `state`: `{"mode": "planning" | "review" | "normal", "plan": str, "call_id": str}`. `plan` and
+  `call_id` may be missing (read as `""`). Start plan mode with `{"mode": "planning"}`; start
+  without it with `{"mode": "normal"}`. Pass back the `state` of the previous result.
+  - `planning`: the model researches; tools are filtered.
+  - `review`: the model has presented a plan; it waits for the user's answer. `call_id` is the id
+    of the `present_plan` call, whose tool result the answer becomes. Tools stay filtered.
+  - `normal`: plan mode is off; every tool is sent.
+- `tools`: every tool the agent has, as OpenAI tool definitions. Not modified.
+- `read_only`: names of the tools allowed in plan mode. Each must be in `tools`. Repeats are fine.
+- `call`: one entry of the assistant message's `tool_calls`:
+  `{"id", "type": "function", "function": {"name", "arguments": JSON string}}`. `None` / `null`
+  for no call.
+- `approve`: the user's answer to the plan in review. `true` approves, `false` rejects. `None` /
+  `null` for no answer. Never together with `call`.
+- `feedback`: the user's text with the answer. On approval it is added as notes; on rejection it
+  is the reason. Spaces, tabs, CR and LF are trimmed from both ends; blank means none.
+- `max_plan_chars`: the longest plan accepted, in Unicode code points after trimming. Default
+  8000. Must be 1 or more.
+- Result: `{"state": {...}, "tools": [...], "action": str, "message": tool message or null}`.
+  - `state`: the new state, always with all three keys. `call_id` is `""` unless the mode is
+    `review`. `plan` is the latest plan presented (kept after approval and rejection).
+  - `tools`: the list to send with the next request. In `normal`, `tools` as given. Otherwise the
+    `read_only` tools in the order of `tools`, then the `present_plan` definition. The definitions
+    are the caller's objects, unchanged.
+  - `action`:
+    - `"none"`: no event was given.
+    - `"run"`: run this call with your tool runner as usual and append its tool message.
+    - `"reply"`: append `message` as the tool message (do not run anything).
+    - `"ask"`: show `state.plan` to the user and call again with `approve` (and `feedback`).
+      Append nothing yet; the answer becomes the tool result of this call.
+  - `message`: `{"role": "tool", "tool_call_id": <id>, "content": <text>}` when `action` is
+    `"reply"`, else `null`. For an answer the id is the stored `call_id`; for a call it is that
+    call's `id` (`""` if missing).
+
+The `present_plan` definition (built fresh on every call):
+
+    {"type": "function", "function": {
+      "name": "present_plan",
+      "description": DESCRIPTION,
+      "parameters": {"type": "object", "properties": {
+        "plan": {"type": "string", "description": "The whole plan in Markdown, as numbered steps."}},
+        "required": ["plan"]}}}
+
+    DESCRIPTION = "Present your plan to the user for approval. Plan mode is on, so until the user
+    approves a plan you can only use read-only tools. Research first. When you know what to do, call
+    this with the whole plan as numbered steps that name the files to change and the commands to
+    run. The user will approve it or tell you what to change."   (one line in the code)
+
+## Behaviour
+
+1. Checks, in this order; the first failure raises: `max_plan_chars < 1`; `call` and `approve`
+   both given; `state.mode` not one of the three; mode `review` with an empty `call_id`; a tool
+   without a non-empty string `function.name`; a tool whose lower-cased name is a plan alias
+   (`present_plan`, `exit_plan_mode`, `exitplanmode`, `submit_plan`); a repeated tool name; a
+   `read_only` name not in `tools`.
+2. With `approve` given: the mode must be `review`, else raise. Approval sets mode `normal` and
+   the content to APPROVED + plan, plus `"\n\nThe user's notes:\n" + feedback` when feedback is not
+   blank. Rejection sets mode `planning` and the content to REJECTED + FEEDBACK(feedback), or
+   REJECTED + NO_REASON when feedback is blank. `action` is `"reply"`, addressed to `call_id`.
+3. With `call` given, `name` is `call.function.name` if it is a string, else `""`.
+   a. If `lower(name)` is a plan alias:
+      - mode `normal`: reply PLAN_OFF;
+      - mode `review`: reply WAITING (the plan in review stands);
+      - mode `planning`: read the plan (rule 4). A usable plan sets mode `review`, `plan` to the
+        text, `call_id` to the call's id, and `action` to `"ask"`, with no message. Otherwise reply
+        with the problem and stay in `planning`.
+   b. Else if the mode is `normal` or `name` is in `read_only`: `action` is `"run"`. In `normal`
+      every name runs, unknown ones included; your runner handles those.
+   c. Else reply REFUSED: the name in double quotes, clipped to 60 code points plus `...`, and the
+      list of the read-only tools (in the order of `tools`) followed by `present_plan`, joined by
+      `", "`. This applies in `planning` and `review`, and to names not in `tools` at all.
+4. Reading the plan from `call.function.arguments`:
+   - a string that is empty after trimming, or a non-string, reads as `{}`;
+   - text that is not JSON, or JSON that is not an object, gives BAD_PLAN;
+   - the value is that of the first key present among `plan`, `steps`, `content`, `text` (a key
+     that is present with a bad value is not skipped);
+   - a list whose items are all strings is joined with `"\n"` (an empty list gives `""`);
+   - a string is trimmed of spaces, tabs, CR and LF at both ends; anything else counts as `""`;
+   - `""` gives BAD_PLAN; over `max_plan_chars` code points gives LONG_PLAN;
+   - otherwise the trimmed text is the plan, unchanged in every other way.
+5. Tools: every tool in `normal`; otherwise the read-only tools plus a fresh `present_plan`
+   definition. Mode is the mode after the event.
+
+Texts (exact):
+
+    APPROVED  = The user approved your plan. Plan mode is off and all your tools are available again.
+                Carry out the plan now, step by step.\n\nApproved plan:\n            (one line, one space)
+    REJECTED  = The user did not approve the plan. Plan mode is still on, so keep to read-only tools.
+    NO_REASON =  The user gave no reason. Ask the user what to change, or present a better plan.
+                (starts with a space)
+    FEEDBACK  = \n\nThe user's feedback:\n<feedback>\n\nChange the plan to answer it, then call
+                present_plan again.
+    REFUSED   = Plan mode is on, so "<name>" was not run. Until the user approves a plan, you can only
+                use these tools: <list>. Research with the read-only ones, then call present_plan with
+                your plan.
+    BAD_PLAN  = present_plan needs the whole plan as text in "plan", such as {"plan": "1. Read
+                config.py\n2. Add the retry setting\n3. Run the tests"}.   (the \n are a backslash and n)
+    LONG_PLAN = The plan is <n> characters long, but at most <max> are allowed. Shorten it and call
+                present_plan again.
+    WAITING   = A plan is already waiting for the user's answer, so this one was not presented.
+    PLAN_OFF  = Plan mode is off, so there is nothing to present. Carry on with the task using the
+                tools you have.
+
+## Errors
+
+- `plan_mode: max_plan_chars must be 1 or more`
+- `plan_mode: pass a tool call or an answer, not both`
+- `plan_mode: state mode must be "planning", "review" or "normal"`
+- `plan_mode: a state in review needs the call_id of its present_plan call`
+- `plan_mode: every tool needs a function name`
+- `plan_mode: the name "<name>" is kept for the plan tool`
+- `plan_mode: two tools are named "<name>"`
+- `plan_mode: "<name>" in read_only is not in tools`
+- `plan_mode: there is no plan waiting for an answer`
+
+Mistakes in the model's calls never raise; they come back as `message`.
+
+## Integration
+
+- Start: `pm = plan_mode({"mode": "planning"}, TOOLS, READ_ONLY)`; send `pm["tools"]` with every
+  request. Keep `TOOLS` and `READ_ONLY` the same for the session.
+- For each entry of an assistant message's `tool_calls`, in order:
+  `pm = plan_mode(pm["state"], TOOLS, READ_ONLY, call=call)`, then
+  - `run`: check permissions as usual (`06-safety/permission-rules`), run it, append its result;
+  - `reply`: append `pm["message"]`;
+  - `ask`: show `pm["state"]["plan"]`, wait for the user, then
+    `pm = plan_mode(pm["state"], TOOLS, READ_ONLY, approve=ok, feedback=notes)` and append
+    `pm["message"]`. Ask at once, or after handling the other calls of the same message; either
+    way every call is answered before the next request.
+- After the message, send the next request with the new `pm["tools"]`.
+- If the user types a new message instead of answering, reject with that text as `feedback`
+  first, so the `present_plan` call gets its tool result; do not append a separate user message.
+- Entering plan mode later (a `/plan` command): set the state to `{"mode": "planning"}` and send
+  the new tools. Tell the model in your next user message that plan mode is on; the
+  `present_plan` description says so too. Leaving without a plan: set `{"mode": "normal"}`. Never
+  change the state while a plan is in review without answering it.
+- Choosing `read_only`: tools that cannot change files, run code or reach outside systems with side
+  effects (read, list, search, fetch a URL). A general shell tool does both; leave it out, or keep
+  it in and wrap its runner with `permission-rules` and a read-only allow list. The function only
+  compares names.
+- After approval the plan is in the conversation as the tool result and in `state["plan"]`. To
+  carry it across `02-context/compact`, pass it as the `focus` or put it in the system prompt
+  (`01-loop/system-prompt`). To start a fresh conversation for the work, begin with a user message
+  holding `state["plan"]`.
+- Works with `05-tools/task-list`: after approval the model can turn the plan into a task list.
+- Works with `02-context/deferred-tools`: compute the deferred list first, then pass it as `tools`
+  here, with `load_tools` in `read_only` if loading should be allowed while planning.
+- `01-loop/agent-loop` takes one fixed `tools` list; pass a model wrapper that sends
+  `pm["tools"]`, and route tool calls through `plan_mode` inside your `run_tools`.
+
+## Design rationale
+
+**Filter and refuse.** A model calls the tools it sees, so the most reliable restriction is to not
+send write tools while planning. Filtering alone is not enough: a model may call a tool it saw
+earlier in the conversation, or before plan mode began, and nothing stops a model from naming a
+tool that is not in the request. So any call that is not read-only is refused with a tool result that
+names what it may use and what to do next. Changing the list breaks a server-side prompt cache from
+the tools onward, twice per plan; that is cheap next to an edit the user did not want.
+
+**Caller-defined read-only list.** Claude Code and Gemini CLI document their own read-only sets,
+and Claude Code documents shell commands during planning as reviewed or prompted. This function
+cannot know what a tool does, so the caller names the safe ones. Shell commands are the hard case;
+`permission-rules` handles them at the command level.
+
+**The answer as the tool result.** Gemini CLI documents that feedback on a rejected plan goes back to
+the model while plan mode stays on. Here both approval and rejection are the tool result of the
+`present_plan` call. That keeps the conversation valid for strict chat templates (every call
+answered, no two user messages in a row) and puts the instruction where the model looks next.
+
+**The plan repeated on approval.** The plan is already in the call's arguments, but small models
+attend less to their own tool arguments than to fresh text, and a compacted conversation may lose
+the call. Restating the plan, with any notes the user added, gives one clear source.
+
+**State outside the function.** The function is pure; the caller stores three short strings. A
+session can be saved and resumed with the state, and tests can start from any state.
+
+**No plan file.** Gemini CLI and opencode document plan files in a plans directory. A file adds
+paths, permissions and clean-up; the plan text in the state is enough, and the caller can save it.
+
+**No context clearing.** Codex CLI documents "Yes, clear context and implement" starting a fresh
+chat with the plan, and Claude Code documents an optional clear-context choice. The research
+usually helps the work, so the default keeps it; clearing is left to the caller.
+
+**Aliases reserved.** Models trained on other agents call `exit_plan_mode` or `ExitPlanMode`.
+Reading those as `present_plan` costs nothing; refusing a tool with such a name avoids ambiguity.
+
+**One plan at a time.** If one message holds two `present_plan` calls, the first stands and the
+second is told so, because the user can only review one.
+
+**Errors versus messages.** Caller mistakes raise because they would silently give the wrong tools
+or a broken conversation. Model mistakes are tool results, because the model can correct them.
+
+## Local-model notes
+
+No live runs: the function does not call a model. The slips handled were chosen from common
+small-model behaviour, not measured here:
+
+- Calling a write tool during planning: refused with a tool result naming the usable tools.
+- Calling the plan tool by another agent's name or in another case: accepted.
+- The plan under `steps`, `content` or `text`, or as a list of lines: accepted.
+- An empty call (`""`, `{}`) because the plan went into the reply text: BAD_PLAN shows an example.
+- Leading or trailing blank lines: trimmed.
+- Calling `present_plan` again after approval: PLAN_OFF.
+- An overlong plan: LONG_PLAN, with both numbers.
+
+A model that writes its plan as ordinary text and never calls `present_plan` simply ends its turn.
+Your loop then sees no tool call; remind it in the next user message to call `present_plan`.
+
+## Files
+
+- `plan_mode.py`, `plan_mode.ts`, `plan_mode.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output). There are no live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. A case lists `events` (null, `{"call"}`
+  or `{"approve", "feedback"}`); each passes the previous result's state on, so one case can walk
+  through planning, review and approval.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.

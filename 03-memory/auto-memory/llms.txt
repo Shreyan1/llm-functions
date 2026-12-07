@@ -1,0 +1,228 @@
+# auto-memory
+
+> A model-callable memory tool: the model adds, updates or removes short notes in one
+> file the caller names, and the notes are loaded into the next session's prompt.
+> Independent reference code, not the source of any product. Known as auto memory in
+> Claude Code and Memories in Codex CLI; this file does not describe how either is built.
+
+## Signatures
+
+    Python      auto_memory_tool(max_notes=50, max_chars=200) -> dict
+                auto_memory(path, arguments, max_notes=50, max_chars=200) -> {"notes": [str], "text": str}
+                memory_prompt(path) -> str
+                raises AutoMemoryError
+    TypeScript  autoMemoryTool(maxNotes = 50, maxChars = 200): Tool
+                autoMemory(path, arguments, {maxNotes?, maxChars?}): {notes: string[], text: string}
+                memoryPrompt(path): string
+                throws Error
+    Rust        auto_memory_tool(max_notes: usize, max_chars: usize) -> Value
+                auto_memory(path: &str, arguments: &str, max_notes: usize, max_chars: usize)
+                    -> Result<Value, String>
+                memory_prompt(path: &str) -> Result<String, String>
+
+All three are synchronous and call no model. Standard library only (Rust: serde_json).
+
+## Inputs and outputs
+
+- `path`: the memory file. Chosen by the caller, never by the model. It need not
+  exist; its folder must exist for a write to succeed.
+- `arguments`: the tool call's `function.arguments` JSON string, as the model sent it.
+- `max_notes`: most notes kept. Default 50. Below 1 is an error.
+- `max_chars`: most code points in one note. Default 200. Below 8 is an error
+  (8 is the shortest note accepted, so a smaller cap would refuse everything).
+- `auto_memory` result: `notes`, the full list after the change, in file order; `text`,
+  the reply to send back as the tool result.
+- `memory_prompt` result: `""` when the file is missing or holds no notes; otherwise
+  `PROMPT + "- note1\n- note2..."` (no trailing newline), where PROMPT is
+  "Notes saved in earlier sessions with the memory tool. They may be out of date, so
+  check a note before relying on it, and update or remove it with the memory tool when
+  it is wrong.\n\n".
+
+Tool definition: name `memory`; parameters `action` (string, enum add/update/remove,
+required), `note` (string), `old` (string). The description names both caps.
+
+## File format
+
+    # Memory
+
+    - first note
+    - second note
+
+Written exactly like this: `"# Memory\n"`, then, if there are notes, `"\n"` and one
+`"- " + note + "\n"` per note. With no notes the file is `"# Memory\n"`.
+
+Read leniently: UTF-8 (a leading BOM is dropped), lines split on `\n` and trimmed of
+spaces, tabs and `\r`. A line starting `- ` or `* ` is a note (its text trimmed). Blank
+lines and lines starting `#` are skipped and are NOT preserved on the next write (the
+file is rewritten with the single `# Memory` heading). Any other line is an error.
+
+## Behaviour
+
+1. `max_notes < 1` or `max_chars < 8` raises before anything else.
+2. `arguments` must parse as JSON and be an object, else NOT_JSON / NOT_OBJECT.
+3. `action` must be a string; it is trimmed of `" \t\r\n"` and lower-cased, then must be
+   `add`, `update` or `remove`. Missing or non-string: NO_ACTION. Other: BAD_ACTION, quoting it.
+4. The file is read (see File format). Missing file: no notes.
+5. For `add` and `update`, the note is checked:
+   - `note` must be a string. If not, and one of `fact`, `content`, `text`, `memory` is a
+     string, the error names that key to rename (RENAMED); else NO_NOTE.
+   - Whitespace runs (`" \t\r\n"`) become single spaces, ends trimmed.
+   - One leading `"- "` or `"* "` is removed.
+   - Fewer than 8 code points, or no letter (Unicode letter category): SHORT.
+   - More than `max_chars` code points: LONG, stating both numbers.
+   - LOOKS-SECRET (below) true: SECRET. The note is never quoted back.
+6. For `update` and `remove`, the target is found:
+   - `old` is used. For `remove` only, if `old` is not a string, `note` is used instead.
+   - KEY(text) = lower-cased runs of Unicode letters and digits, joined by one space.
+   - If `old` is not a string or KEY(old) is empty: NO_OLD.
+   - Notes whose KEY equals KEY(old) are the matches; if none, notes whose KEY contains
+     KEY(old) as whole words (`" "+KEY(old)+" "` inside `" "+KEY(note)+" "`).
+   - No match: NO_MATCH quoting old. More than one: MANY_MATCH with the count.
+7. Repeat check: if KEY(note) equals the KEY of a saved note other than the target
+   (the first such note in file order), DUPLICATE quoting that note. An update that
+   only changes case or punctuation of its own target is allowed.
+8. Full check: `add` when there are already `max_notes` or more notes: FULL.
+9. Apply: add appends; update replaces the target in place; remove deletes it.
+10. Write `path + ".tmp"`, then rename it over `path`. Any failure: "cannot write".
+11. `text` is one of:
+    - `"Added note: <note>"`
+    - `"Updated note: <old note>\nIt now reads: <note>"`
+    - `"Removed note: <old note>"`
+    followed by `"\nMemory holds <n> of <max_notes> notes."`.
+12. On any error the file is not touched (checks all run before the write).
+
+LOOKS-SECRET(note) is true when any of these holds:
+- the note contains `-----BEGIN` (a PEM private key block);
+- a run of ASCII letters, digits, `-` and `_` is at least 20 characters long, starts with
+  one of `sk-`, `sk_`, `rk_`, `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`, `glpat-`,
+  `xoxb-`, `xoxp-`, `AKIA`, `ASIA`, `AIza`, `hf_`, `npm_`, `eyJ` (case-sensitive), and
+  contains an ASCII digit;
+- a space-separated word contains `://` and the text after the first `://`, up to the
+  next `/`, contains `@` with a `:` before the first `@` (user:password@host);
+- in the lower-cased note, one of `password`, `passwd`, `secret`, `token`, `api_key`,
+  `apikey`, `api-key`, `access_key`, `private_key` is followed (after any spaces and
+  quotes) by `:` or `=`, then (after any spaces and quotes) an ASCII letter or digit.
+
+Not caught (by design, simple patterns only): a password written in words ("the
+password is hunter2"), keys without a known prefix, values after `$` or `<`, secrets
+split across words. Known false positives: "token: none", a long identifier that starts
+with `sk-` and has a digit. `max_tokens=4096`, `OPENAI_API_KEY` (no value), and
+`https://git@host/repo` (no password) pass.
+
+## Errors
+
+Every model-facing text starts with `auto_memory: `. `{}` marks a filled value; quoted
+values are JSON strings cut to 60 code points plus `...`.
+
+- `the arguments are not valid JSON. Send an object such as {"action": "add", "note": "The tests need a local Redis server"}.`
+- `the arguments must be an object such as {"action": "add", "note": "The tests need a local Redis server"}.`
+- `the arguments need an "action": "add", "update" or "remove".`
+- `the action {} is not known. Use "add", "update" or "remove".`
+- `the note must be called "note". Rename {} to "note".`
+- `the {} action needs a "note" string with the text to save.`
+- `the {} action needs an "old" string that quotes the saved note it applies to.`
+- `the note is too short to be useful. Write one short sentence, such as "The tests need a local Redis server".`
+- `the note is {} characters long. Keep it to one line of at most {} characters.`
+- `the note looks like it holds a secret, such as a password, key or token. Never save secrets in memory. You may save where a secret is kept, such as "The API key is in .env".`
+- `a saved note already says this: {}. Update or remove that note instead of saving it twice.`
+- `memory is full ({} notes). Remove a note that is out of date, or update one, before adding another.`
+- `no saved note matches {}. Quote words from the note as it is saved.`
+- `{} matches {} saved notes. Quote more of the note so that only one matches.`
+
+Caller-facing (also start with `auto_memory: `):
+- `max_notes must be 1 or more`
+- `max_chars must be 8 or more`
+- `cannot read <path> as UTF-8 text` (unreadable, a folder, or invalid UTF-8)
+- `<path> has a line that is not a note: "<line>". Give the memory tool a file of its own.`
+  (also raised by `memory_prompt`)
+- `cannot write <path>` (missing folder, no permission)
+
+## Integration
+
+- Session start: put `memory_prompt(path)` into the system prompt (or a first user
+  message). It returns `""` when there is nothing to show, so it can be appended blindly.
+- Each request: include `auto_memory_tool(max_notes, max_chars)` in `tools`, with the
+  same caps you pass to `auto_memory`.
+- Each `memory` call: run `auto_memory(path, arguments, ...)`; send `text` back as the
+  tool result, or the error text on AutoMemoryError (it is written for the model; mark it
+  as an error if your API supports that). Several memory calls in one reply are fine:
+  each reads and rewrites the file in turn.
+- Notes changed mid-session are not re-inserted into the current prompt; the tool result
+  already tells the model what changed. They appear at the next session start.
+- One file per scope: per user (`~/.my-agent/memory.md`) or per project. Do not point it
+  at AGENTS.md / CLAUDE.md; it refuses such files rather than rewrite them.
+- Concurrency: there is no lock. Two sessions writing the same file at the same moment
+  can lose one change (last rename wins). Use one file per running agent, or add a lock.
+- Users can edit the file by hand; keep one note per `- ` line.
+- With `03-memory/instruction-files`: instructions (written by people) and memory
+  (written by the model) are separate files and separate prompt sections. Load the
+  instruction text first, then the memory text, so the rules people wrote come first.
+- With `02-context/compact`: memory survives compaction because it lives outside the
+  conversation; ask the model to save anything important before compacting.
+- With `06-safety/permission-rules`: if you want the user to approve writes, treat
+  `memory` as a tool that needs approval and show the note before calling `auto_memory`.
+
+## Design rationale
+
+**One caller-named file instead of a model-named folder.** The Claude API memory tool
+gives the model a `/memories` directory and leaves path checks to the handler, which
+must catch `../`, encoded traversal and links. Here the model never sends a path at
+all, so there is nothing to check and nothing else it can reach. Claude Code keeps a
+`MEMORY.md` index plus topic files read on demand; that needs file tools and more
+judgement than a small model has, so this version keeps everything in one short file
+that is loaded whole.
+
+**One line per note, Markdown list.** Gemini CLI's `save_memory` was documented as
+appending bullets under a heading in GEMINI.md; this keeps that readable format but
+gives the memory its own file so the tool can safely rewrite it, and adds update and
+remove so the list can shrink.
+
+**Quoting instead of ids.** The Claude API memory tool edits with `str_replace` on an
+exact unique string. Exact copying is hard for small models, so matching here ignores
+case and punctuation (KEY) and accepts a whole-word fragment, while still refusing an
+ambiguous match instead of guessing.
+
+**Repeats by KEY.** Cheap, deterministic, the same in three languages. Paraphrase
+detection would need the model or embeddings and is left out.
+
+**Secret patterns.** Codex CLI documents redacting secrets from generated memory; the
+Claude API docs suggest validation that strips sensitive data. A pattern list is the
+simplest check that works without a model and is identical across languages (Rust has
+no regex in the standard library, so every check is plain string scanning). It refuses
+rather than redacts: a redacted note ("token is [REDACTED]") is usually useless, and
+refusing tells the model why. The error suggests saving where the secret is kept.
+
+**Refuse when full.** Silent eviction could drop the oldest note, often the most
+important preference. The model is better placed to choose what to forget.
+
+**Refuse foreign files.** A note file that also holds prose was almost certainly not
+made by this tool; rewriting it would destroy the prose.
+
+**Atomic write.** Write-then-rename means a crash leaves either the old or the new file.
+
+**What is left out.** Scopes (user vs project) are left to the caller choosing `path`.
+No timestamps or expiry (the Claude API docs suggest deleting stale memory; here the
+prompt tells the model notes may be out of date and to fix them). No background
+extraction from transcripts (Codex CLI, Gemini CLI's Auto Memory); that needs a model
+call and review steps.
+
+## Local-model notes
+
+No local model has been run against this function yet. Handled by design, each with a
+scripted test:
+- `fact` instead of `note` (Gemini CLI's argument name): RENAMED error, retry succeeds.
+- A bullet in the note (`- The tests...`): removed.
+- Multi-line notes: joined into one line.
+- `remove` with the text in `note` instead of `old`: accepted.
+- Action spelled ` ADD `: accepted. `delete`: refused with the three valid words.
+- A model trying to save a pasted token twice: refused both times, file unchanged.
+- A model answering in text instead of calling the tool: reported by the driver.
+
+## Files
+
+- `auto_memory.py`, `auto_memory.ts`, `auto_memory.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact output, files and requests) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; the model mode gives the model
+  the tool and allows one retry after an error.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

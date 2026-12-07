@@ -1,0 +1,2904 @@
+{
+  "function": "subagent",
+  "scenarios": [
+    {
+      "name": "runs a fresh conversation with only the system prompt and the task, and returns only the final answer",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "  settings.txt sets workers = 37.  "
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "settings.txt sets workers = 37.",
+          "stop_reason": "done",
+          "turns": 2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "  settings.txt sets workers = 37.  "
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the subagent tool is removed from the helper's tools, so it is never offered",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "subagent",
+              "description": "Hand a task to a helper.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "task"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "I could not look: the task needs settings.txt read."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "I could not look: the task needs settings.txt read.",
+          "stop_reason": "done",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "I could not look: the task needs settings.txt read."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the tool definition names the helper's tools and leaves out the subagent tool",
+      "input": {
+        "tool": true,
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "subagent",
+              "description": "Hand a task to a helper.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "task"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "type": "function",
+          "function": {
+            "name": "subagent",
+            "description": "Hand a self-contained task to a helper that starts fresh: it cannot see this conversation. Use it for searches and investigations whose output you do not need to read in full. Write the task so it can be done without this conversation: what to find or do, which files or names matter, and what to report back. You get only the helper's final answer. The helper cannot start helpers of its own. Its tools: read_file, add.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "description": "The whole task, with everything the helper needs."
+                }
+              },
+              "required": [
+                "task"
+              ]
+            }
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the tool definition says none when the helper has no tools",
+      "input": {
+        "tool": true,
+        "tools": []
+      },
+      "expect": {
+        "result": {
+          "type": "function",
+          "function": {
+            "name": "subagent",
+            "description": "Hand a self-contained task to a helper that starts fresh: it cannot see this conversation. Use it for searches and investigations whose output you do not need to read in full. Write the task so it can be done without this conversation: what to find or do, which files or names matter, and what to report back. You get only the helper's final answer. The helper cannot start helpers of its own. Its tools: none.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "description": "The whole task, with everything the helper needs."
+                }
+              },
+              "required": [
+                "task"
+              ]
+            }
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a call to subagent is answered with a note and never reaches the runner",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "subagent",
+              "description": "Hand a task to a helper.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "task"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "subagent",
+              "arguments": {
+                "task": "Read settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "workers = 37"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "workers = 37",
+          "stop_reason": "done",
+          "turns": 3,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "subagent",
+                    "arguments": "{\"task\":\"Read settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: a subagent cannot start another subagent. Do the work yourself with the tools you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "workers = 37"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "subagent",
+                    "arguments": "{\"task\":\"Read settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: a subagent cannot start another subagent. Do the work yourself with the tools you have."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "subagent",
+                    "arguments": "{\"task\":\"Read settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: a subagent cannot start another subagent. Do the work yourself with the tools you have."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a call to a tool the helper was not given is answered with a note, and the other calls run in order",
+      "input": {
+        "arguments": "{\"task\": \"Add 2 and 3, and save the result to out.txt.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "out.txt",
+                "text": "5"
+              }
+            },
+            {
+              "name": "add",
+              "arguments": {
+                "a": 2,
+                "b": 3
+              }
+            }
+          ]
+        },
+        {
+          "content": "2 + 3 = 5. I could not save it: there is no write_file tool."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "2 + 3 = 5. I could not save it: there is no write_file tool.",
+          "stop_reason": "done",
+          "turns": 2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Add 2 and 3, and save the result to out.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"text\":\"5\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":2,\"b\":3}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: there is no tool named write_file here. Tools you can use: add."
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "5"
+            },
+            {
+              "role": "assistant",
+              "content": "2 + 3 = 5. I could not save it: there is no write_file tool."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Add 2 and 3, and save the result to out.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Add 2 and 3, and save the result to out.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"out.txt\",\"text\":\"5\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":2,\"b\":3}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: there is no tool named write_file here. Tools you can use: add."
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "5"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "at the turn limit the last call has no tools, the wrap-up note is added, and the answer is marked partial",
+      "input": {
+        "arguments": "{\"task\": \"Read settings.txt, then add 1205 to the number of workers.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 3
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "add",
+              "arguments": {
+                "a": 37,
+                "b": 1205
+              }
+            }
+          ]
+        },
+        {
+          "content": "Workers is 37; 37 + 1205 = 1242.",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "[The subagent ran out of turns, so this answer may be incomplete.]\n\nWorkers is 37; 37 + 1205 = 1242.",
+          "stop_reason": "max_turns",
+          "turns": 3,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then add 1205 to the number of workers."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":37,\"b\":1205}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "1242"
+            },
+            {
+              "role": "user",
+              "content": "You have reached your turn limit and have no tools left. Reply now with your final answer: what you found, and what is still unknown."
+            },
+            {
+              "role": "assistant",
+              "content": "Workers is 37; 37 + 1205 = 1242."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then add 1205 to the number of workers."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then add 1205 to the number of workers."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then add 1205 to the number of workers."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":37,\"b\":1205}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "1242"
+            },
+            {
+              "role": "user",
+              "content": "You have reached your turn limit and have no tools left. Reply now with your final answer: what you found, and what is still unknown."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a last reply with only a tool call gives the parent a clear no-answer reply",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 2
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "The subagent stopped without an answer because it reached its turn limit. Do the task another way, or hand over a smaller one.",
+          "stop_reason": "max_turns",
+          "turns": 2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "user",
+              "content": "You have reached your turn limit and have no tools left. Reply now with your final answer: what you found, and what is still unknown."
+            },
+            {
+              "role": "assistant",
+              "content": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "user",
+              "content": "You have reached your turn limit and have no tools left. Reply now with your final answer: what you found, and what is still unknown."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a turn limit of one makes a single call without tools or wrap-up note",
+      "input": {
+        "arguments": "{\"task\": \"Say hello.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 1
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Hello.",
+          "stop_reason": "done",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a long answer is clipped to max_answer_chars in code points, keeping non-ASCII text intact",
+      "input": {
+        "arguments": "{\"task\": \"Describe the caf\\u00e9 menu: na\\u00efve caf\\u00e9 \\ud83d\\ude00 \\u65e5\\u672c\\u8a9e\"}",
+        "tools": [],
+        "max_answer_chars": 12
+      },
+      "replies": [
+        {
+          "content": "naïve café 😀 日本語 and much more text after it"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "naïve café 😀\n[... 32 more characters not shown]",
+          "stop_reason": "done",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Describe the café menu: naïve café 😀 日本語"
+            },
+            {
+              "role": "assistant",
+              "content": "naïve café 😀 日本語 and much more text after it"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Describe the café menu: naïve café 😀 日本語"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arguments that are not JSON get a reply telling the main model how to call, with no model call",
+      "input": {
+        "arguments": "read settings.txt",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "text": "subagent: the arguments must be a JSON object with a \"task\" string saying what to do, such as {\"task\": \"Find where the port is set and report the file and line.\"}",
+          "stop_reason": "bad_arguments",
+          "turns": 0,
+          "messages": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a blank task gets the same reply, with no model call",
+      "input": {
+        "arguments": "{\"task\": \"   \"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "text": "subagent: the arguments must be a JSON object with a \"task\" string saying what to do, such as {\"task\": \"Find where the port is set and report the file and line.\"}",
+          "stop_reason": "bad_arguments",
+          "turns": 0,
+          "messages": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a task sent under another tool's name, such as prompt, is accepted",
+      "input": {
+        "arguments": "{\"description\": \"short\", \"prompt\": \"Say hello.\"}",
+        "tools": []
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Hello.",
+          "stop_reason": "done",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an empty reply is nudged once, merged into the task message, and the model then answers",
+      "input": {
+        "arguments": "{\"task\": \"Say hello.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "",
+          "reasoning": "thinking only"
+        },
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "Hello.",
+          "stop_reason": "done",
+          "turns": 2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello.\n\nYour last reply was empty. Continue the task, or give your final answer."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello.\n\nYour last reply was empty. Continue the task, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two empty replies in a row stop with no answer and the nudge removed",
+      "input": {
+        "arguments": "{\"task\": \"Say hello.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": ""
+        },
+        {
+          "content": "   "
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "The subagent stopped without an answer because it gave two empty replies in a row. Do the task another way, or hand over a smaller one.",
+          "stop_reason": "empty",
+          "turns": 2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Say hello.\n\nYour last reply was empty. Continue the task, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the same call three turns running gets a note, then stops as stuck",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "The subagent stopped without an answer because it repeated the same tool call three turns running. Do the task another way, or hand over a smaller one.",
+          "stop_reason": "stuck",
+          "turns": 3,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3_0",
+              "content": "Not run: the same call was repeated again, so the loop stopped."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a reply cut off at the output limit keeps its text, marked as cut off, and runs no calls",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "Workers is 3",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "sett"
+              }
+            }
+          ],
+          "finish_reason": "length"
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "[The subagent's answer was cut off at its output limit.]\n\nWorkers is 3",
+          "stop_reason": "length",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "Workers is 3"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a tool runner crash answers every call and tells the parent why there is no answer",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "crash_on": "read_file"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "The subagent stopped without an answer because its tool runner failed: fake runner crashed on read_file. Do the task another way, or hand over a smaller one.",
+          "stop_reason": "tool_error",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: the tool runner failed: fake runner crashed on read_file"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a tool runner that returns too few results is treated as a runner failure",
+      "input": {
+        "arguments": "{\"task\": \"Add 1 and 2, and 3 and 4.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "drop_last_result": true
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "add",
+              "arguments": {
+                "a": 1,
+                "b": 2
+              }
+            },
+            {
+              "name": "add",
+              "arguments": {
+                "a": 3,
+                "b": 4
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "text": "The subagent stopped without an answer because its tool runner failed: subagent: run_tools must return one tool message per tool call (got 1, expected 2). Do the task another way, or hand over a smaller one.",
+          "stop_reason": "tool_error",
+          "turns": 1,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Add 1 and 2, and 3 and 4."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":1,\"b\":2}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":3,\"b\":4}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: the tool runner failed: subagent: run_tools must return one tool message per tool call (got 1, expected 2)"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "Not run: the tool runner failed: subagent: run_tools must return one tool message per tool call (got 1, expected 2)"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Add 1 and 2, and 3 and 4."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a turn limit of zero is an error",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "max_turns": 0
+      },
+      "expect": {
+        "error": "subagent: max_turns must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_answer_chars of zero is an error",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "max_answer_chars": 0
+      },
+      "expect": {
+        "error": "subagent: max_answer_chars must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an error from the model propagates unchanged",
+      "input": {
+        "arguments": "{\"task\": \"Find the number of workers in settings.txt and report it.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "model crashed"
+        }
+      ],
+      "expect": {
+        "error": "HTTP 500: {\"error\": \"model crashed\"}"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words."
+            },
+            {
+              "role": "user",
+              "content": "Find the number of workers in settings.txt and report it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "reads a file with its own tools and reports the fact back",
+      "input": {
+        "arguments": "{\"task\": \"What is the number of workers in settings.txt? Read the file and report the number.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "subagent",
+              "description": "Hand a task to a helper.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "task"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 6
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.messages.2.tool_calls.0.function.name",
+          "op": "equals",
+          "value": "read_file"
+        },
+        {
+          "path": "result.text",
+          "op": "contains",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "name": "finds the release name and returns a short answer",
+      "input": {
+        "arguments": "{\"task\": \"Find the release name. It is in notes.txt.\"}",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 6,
+        "max_answer_chars": 2000
+      },
+      "checks": [
+        {
+          "path": "result.text",
+          "op": "contains",
+          "value": "Juniper"
+        },
+        {
+          "path": "result.turns",
+          "op": "lte",
+          "value": 4
+        },
+        {
+          "path": "result.text",
+          "op": "len_lte",
+          "value": 2100
+        }
+      ]
+    }
+  ]
+}

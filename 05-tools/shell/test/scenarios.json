@@ -1,0 +1,814 @@
+{
+  "function": "shell",
+  "scenarios": [
+    {
+      "name": "runs a command and reports exit code 0 and its output, non-ASCII text included",
+      "input": {
+        "command": "echo hello; printf 'naïve café 😀 日本語\\n'"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\nhello\nnaïve café 😀 日本語"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "merges stdout and stderr into one output, in the order they were written",
+      "input": {
+        "command": "echo one; echo two >&2; echo three"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\none\ntwo\nthree"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a non-zero exit code with the output before it",
+      "input": {
+        "command": "echo checking; exit 3"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 3.\nOutput:\nchecking"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "says no output when the command printed nothing",
+      "input": {
+        "command": "true"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nNo output."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "explains exit code 127 as a command that was not found",
+      "input": {
+        "command": "no_such_command_xyz 2>/dev/null"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 127, which usually means the command was not found.\nNo output."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "explains exit code 126 as a file that is not executable",
+      "input": {
+        "command": "./build.sh 2>/dev/null"
+      },
+      "files": {
+        "build.sh": "#!/bin/sh\necho built\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 126, which usually means a file was not executable.\nNo output."
+        }
+      },
+      "expect_files": {
+        "build.sh": "#!/bin/sh\necho built\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "explains an exit code above 128 as a probable signal",
+      "input": {
+        "command": "exit 130"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 130, which usually means it was killed by signal 2 (SIGINT).\nNo output."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a shell killed by a signal, with the output it wrote first",
+      "input": {
+        "command": "echo partial; kill -TERM $$"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Killed by signal 15 (SIGTERM).\nOutput:\npartial"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops the command and every process it started at the timeout, keeping the output so far",
+      "input": {
+        "command": "sleep 60 & echo $! > pid.txt; echo waiting; sleep 60",
+        "timeout": 1,
+        "pid_file": "pid.txt"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Timed out after 1 second, so the command and every process it started were stopped. If it needs more time, run it again with a larger timeout. Servers and watch modes never end, so do not run them here.\nOutput:\nwaiting",
+          "left_alive": false
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops a process the command left running in the background",
+      "input": {
+        "command": "sleep 60 & echo $! > pid.txt; echo started",
+        "pid_file": "pid.txt"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0. Processes it left running in the background were stopped.\nOutput:\nstarted",
+          "left_alive": false
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "returns soon after the shell ends even when a process that left the group holds the output open",
+      "input": {
+        "command": "python3 -c 'import os, time; os.setsid(); time.sleep(4)' & sleep 1; echo started"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\nstarted"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "gives the command empty input, so a command that reads input ends at once",
+      "input": {
+        "command": "cat; read line; echo \"read returned $?\""
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\nread returned 1"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "cuts long output in the middle, keeping the start and the end",
+      "input": {
+        "command": "seq 1 2000",
+        "max_bytes": 100
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n[... 8793 bytes not shown. To see them, send the output to a file and search it ...]\n1991\n1992\n1993\n1994\n1995\n1996\n1997\n1998\n1999\n2000"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cut inside a multi-byte character shows replacement characters, the same in every language",
+      "input": {
+        "command": "printf '日本語日本語'",
+        "max_bytes": 4
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\n�\n[... 14 bytes not shown. To see them, send the output to a file and search it ...]\n��"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "invalid UTF-8 in the output becomes a replacement character",
+      "input": {
+        "command": "printf 'a\\377b\\n'"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\na�b"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "runs in the given working directory",
+      "input": {
+        "command": "ls",
+        "cwd": "$WORKDIR/sub"
+      },
+      "files": {
+        "sub/a.txt": "x\n",
+        "top.txt": "y\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\na.txt"
+        }
+      },
+      "expect_files": {
+        "sub/a.txt": "x\n",
+        "top.txt": "y\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a timeout above the maximum is cut to the maximum rather than refused (a model that sends milliseconds)",
+      "input": {
+        "command": "echo ok",
+        "timeout": 30000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "text": "Exit code 0.\nOutput:\nok"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an empty command",
+      "input": {
+        "command": "   "
+      },
+      "replies": [],
+      "expect": {
+        "error": "shell: the command is empty."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a timeout of zero",
+      "input": {
+        "command": "echo hi",
+        "timeout": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "shell: timeout must be a whole number of seconds, at least 1."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a timeout that is not a whole number",
+      "input": {
+        "command": "echo hi",
+        "timeout": 2.5
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "replies": [],
+      "expect": {
+        "error": "shell: timeout must be a whole number of seconds, at least 1."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a max_bytes of zero",
+      "input": {
+        "command": "echo hi",
+        "max_bytes": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "shell: max_bytes must be at least 1."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a working directory that does not exist",
+      "input": {
+        "command": "echo hi",
+        "cwd": "$WORKDIR/missing"
+      },
+      "replies": [],
+      "expect": {
+        "error": "shell: the working directory $WORKDIR/missing does not exist."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the model runs a command through the tool, reads the result and answers",
+      "input": {
+        "task": "What does notes.txt say?"
+      },
+      "files": {
+        "notes.txt": "The build runs on port 8443.\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "shell",
+              "arguments": {
+                "command": "cat notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "It says the build runs on port 8443."
+        }
+      ],
+      "expect": {
+        "result": {
+          "answer": "It says the build runs on port 8443.",
+          "tool_results": [
+            "Exit code 0.\nOutput:\nThe build runs on port 8443."
+          ]
+        }
+      },
+      "expect_files": {
+        "notes.txt": "The build runs on port 8443.\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "What does notes.txt say?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "What does notes.txt say?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\":\"cat notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Exit code 0.\nOutput:\nThe build runs on port 8443."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "malformed arguments and a timeout sent as text come back to the model as errors it can act on",
+      "input": {
+        "task": "List the files."
+      },
+      "files": {
+        "a.txt": "x\n"
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "shell",
+                  "arguments": "{\"command\": ls"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "shell",
+              "arguments": {
+                "command": "ls",
+                "timeout": "30"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "shell",
+              "arguments": {
+                "command": "ls"
+              }
+            }
+          ]
+        },
+        {
+          "content": "There is one file, a.txt."
+        }
+      ],
+      "expect": {
+        "result": {
+          "answer": "There is one file, a.txt.",
+          "tool_results": [
+            "shell: the arguments must be a JSON object with the string command.",
+            "shell: timeout must be a whole number of seconds, at least 1.",
+            "Exit code 0.\nOutput:\na.txt"
+          ]
+        }
+      },
+      "expect_files": {
+        "a.txt": "x\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "List the files."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "List the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\": ls"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "shell: the arguments must be a JSON object with the string command."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "List the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\": ls"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "shell: the arguments must be a JSON object with the string command."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\":\"ls\",\"timeout\":\"30\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "shell: timeout must be a whole number of seconds, at least 1."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Use the shell tool to run commands. Answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "List the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\": ls"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "shell: the arguments must be a JSON object with the string command."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\":\"ls\",\"timeout\":\"30\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "shell: timeout must be a whole number of seconds, at least 1."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3_0",
+                  "type": "function",
+                  "function": {
+                    "name": "shell",
+                    "arguments": "{\"command\":\"ls\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3_0",
+              "content": "Exit code 0.\nOutput:\na.txt"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "description": "Run a shell command in the project directory and get back its exit code and its output, with stdout and stderr together. Each call starts a new shell, so cd and variables do not carry over to the next call. The command gets no input, so anything that waits for typing ends at once. It is stopped at the timeout, together with every process it started, and anything it leaves running in the background is stopped when it ends, so do not start servers or watch modes. Long output is cut in the middle.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The command to run, as you would type it."
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "description": "Seconds to wait before stopping it, at most 600. Leave out for 120."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "reads a value from a file with a command and reports it",
+      "input": {
+        "task": "Use the shell tool to find the port number in config.txt, then tell me the number."
+      },
+      "files": {
+        "config.txt": "name = demo\nport = 8443\ndebug = false\n"
+      },
+      "checks": [
+        {
+          "path": "result.tool_results",
+          "op": "len_gte",
+          "value": 1
+        },
+        {
+          "path": "result.answer",
+          "op": "contains",
+          "value": "8443"
+        }
+      ]
+    },
+    {
+      "name": "runs a script and reports its exit code",
+      "input": {
+        "task": "Run the command `sh check.sh` with the shell tool and tell me the exit code it returned."
+      },
+      "files": {
+        "check.sh": "echo checking\nexit 3\n"
+      },
+      "checks": [
+        {
+          "path": "result.tool_results.0",
+          "op": "contains",
+          "value": "Exit code 3"
+        },
+        {
+          "path": "result.answer",
+          "op": "contains",
+          "value": "3"
+        }
+      ]
+    }
+  ]
+}

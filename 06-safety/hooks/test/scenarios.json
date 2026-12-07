@@ -1,0 +1,1014 @@
+{
+  "function": "hooks",
+  "scenarios": [
+    {
+      "name": "a hook that exits 0 and prints nothing lets the call continue",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "no hooks at all lets the call continue without running anything",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": []
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the hook reads the event as JSON on stdin, with the arguments exactly as the model wrote them",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": "{\"command\": \"echo 'naïve café 😀 日本語'\",  \"timeout\": 30}",
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "cat > event.json"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_files": {
+        "event.json": "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"shell\",\"tool_input\":{\"command\": \"echo 'naïve café 😀 日本語'\",  \"timeout\": 30}}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a PostToolUse hook also gets the tool's result as tool_response",
+      "input": {
+        "event": "PostToolUse",
+        "tool": "read_file",
+        "arguments": {
+          "path": "src/app.py"
+        },
+        "hooks": [
+          {
+            "event": "PostToolUse",
+            "matcher": "read_file",
+            "command": "cat > event.json"
+          }
+        ],
+        "result": "line 1\nline 2\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_files": {
+        "event.json": "{\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"read_file\",\"tool_input\":{\"path\":\"src/app.py\"},\"tool_response\":\"line 1\\nline 2\\n\"}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are not a JSON object reach the hook as a string",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": "{\"command\": \"ls\"",
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "cat > event.json"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_files": {
+        "event.json": "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"shell\",\"tool_input\":\"{\\\"command\\\": \\\"ls\\\"\"}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "blank arguments, which some local models send, reach the hook as an empty object",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": "",
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "cat > event.json"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_files": {
+        "event.json": "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"shell\",\"tool_input\":{}}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "exit code 2 blocks the call with stderr as the reason, and the hooks after it do not run",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo 'Force-pushing is not allowed here. Push to a new branch instead.' >&2; exit 2"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "touch second-hook-ran"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "Force-pushing is not allowed here. Push to a new branch instead.",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_files": {},
+      "expect_requests": []
+    },
+    {
+      "name": "exit code 2 with nothing on stderr blocks with a stock reason",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 2"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "A PreToolUse hook blocked this and gave no reason.",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "exit code 2 wins over JSON on stdout that says nothing about blocking",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%s' '{\"additionalContext\": \"ignored\"}'; echo 'No.' >&2; exit 2"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "No.",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a JSON decision of block on stdout blocks with its reason",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo '{\"decision\": \"block\", \"reason\": \"Run the tests before pushing.\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "Run the tests before pushing.",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "deny is read as block, and a block without a reason gets the stock one",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo '{\"decision\": \"deny\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "A PreToolUse hook blocked this and gave no reason.",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "additionalContext from two hooks is joined, and the call continues",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%s' '{\"additionalContext\": \"The main branch is protected.\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%s' '{\"additionalContext\": \"CI runs on every push.\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "The main branch is protected.\nCI runs on every push.",
+          "notes": [],
+          "ran": 3
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook that fails with another exit code is noted with its stderr, does not block, and the next hook runs",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo 'jq: command not found' >&2; exit 127"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%s' '{\"additionalContext\": \"checked\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "checked",
+          "notes": [
+            "hook 1 (\"echo 'jq: command not found' >&2; exit 127\") failed with exit code 127, so it was ignored. It said: jq: command not found"
+          ],
+          "ran": 2
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook killed by a signal is noted with exit code 128 plus the signal number",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "kill -9 $$"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [
+            "hook 1 (\"kill -9 $$\") failed with exit code 137, so it was ignored."
+          ],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook that takes longer than its timeout is stopped and noted, and does not block",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "sleep 5; echo 'too late' >&2; exit 2",
+            "timeout": 1
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [
+            "hook 1 (\"sleep 5; echo 'too late' >&2; exit 2\") took longer than its 1-second timeout and was stopped, so it was ignored."
+          ],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook that leaves a process running in the background returns at once, with that process stopped",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "sleep 30 & printf '%s' '{\"additionalContext\": \"started\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "started",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stdout that is not a JSON object is noted and ignored",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo 'all good'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo '[1, 2]'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [
+            "hook 1 (\"echo 'all good'\") printed something that is not a JSON object, so its output was ignored.",
+            "hook 2 (\"echo '[1, 2]'\") printed something that is not a JSON object, so its output was ignored."
+          ],
+          "ran": 2
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a decision other than block or deny is noted and ignored, because a hook can block but never approve",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo '{\"decision\": \"approve\", \"additionalContext\": \"Looks safe.\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "Looks safe.",
+          "notes": [
+            "hook 1 (\"echo '{\"decision\": \"approve\", \"additionalContext\": \"Looks safe.\"}'\") gave a decision other than \"block\" or \"deny\", so the decision was ignored."
+          ],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the matcher picks hooks by tool name: exact, alternatives, a prefix, every tool, and only for this event",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "mcp__github__create_issue",
+        "arguments": {
+          "title": "Bug"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%s' '{\"additionalContext\": \"A\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "edit_file|mcp__github__create_issue",
+            "command": "printf '%s' '{\"additionalContext\": \"B\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "mcp__*",
+            "command": "printf '%s' '{\"additionalContext\": \"C\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "*",
+            "command": "printf '%s' '{\"additionalContext\": \"D\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "mcp",
+            "command": "printf '%s' '{\"additionalContext\": \"E\"}'"
+          },
+          {
+            "event": "PreToolUse",
+            "command": "printf '%s' '{\"additionalContext\": \"F\"}'"
+          },
+          {
+            "event": "PostToolUse",
+            "matcher": "*",
+            "command": "printf '%s' '{\"additionalContext\": \"G\"}'"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "B\nC\nD\nF",
+          "notes": [],
+          "ran": 4
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stderr longer than max_bytes is cut in the reason",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "printf '%040d' 0 >&2; exit 2"
+          }
+        ],
+        "max_bytes": 20
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "00000000000000000000\n[... cut at 20 bytes]",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stdout longer than max_bytes is noted and ignored, so a cut-off JSON block does not count",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo '{\"decision\": \"block\", \"reason\": \"A long reason.\"}'"
+          }
+        ],
+        "max_bytes": 20
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [
+            "hook 1 (\"echo '{\"decision\": \"block\", \"reason\": \"A long reason.\"}'\") printed more than 20 bytes, so its output was ignored."
+          ],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook that never reads a result larger than a pipe holds still finishes",
+      "input": {
+        "event": "PostToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PostToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          }
+        ],
+        "result_size": 200000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a PostToolUse hook blocks with exit code 2, and non-ASCII text in the reason is kept",
+      "input": {
+        "event": "PostToolUse",
+        "tool": "read_file",
+        "arguments": {
+          "path": ".env"
+        },
+        "hooks": [
+          {
+            "event": "PostToolUse",
+            "matcher": "read_file",
+            "command": "echo 'The result held a secret and was withheld: naïve café 😀 日本語' >&2; exit 2"
+          }
+        ],
+        "result": "API_KEY=abc123\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "block",
+          "reason": "The result held a secret and was withheld: naïve café 😀 日本語",
+          "context": "",
+          "notes": [],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a command that cannot be started is noted and does not block",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "echo hi\u0000"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "decision": "continue",
+          "reason": "",
+          "context": "",
+          "notes": [
+            "hook 1 (\"echo hi\u0000\") could not be started, so it was ignored."
+          ],
+          "ran": 1
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown event is an error",
+      "input": {
+        "event": "BeforeTool",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: event must be \"PreToolUse\" or \"PostToolUse\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a PostToolUse event without the tool's result is an error",
+      "input": {
+        "event": "PostToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": []
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: a PostToolUse event needs the tool's result as text"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a malformed hook is an error even when it is for another event or tool",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PostToolUse",
+            "matcher": "edit_file",
+            "command": "exit 0",
+            "timeout": 0
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: hook 2 must be {\"event\": \"PreToolUse\" or \"PostToolUse\", \"command\": text, \"matcher\": text (optional), \"timeout\": 1 to 600 seconds (optional)}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hook without a command is an error",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: hook 1 must be {\"event\": \"PreToolUse\" or \"PostToolUse\", \"command\": text, \"matcher\": text (optional), \"timeout\": 1 to 600 seconds (optional)}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a timeout over 600 seconds is an error",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0",
+            "timeout": 601
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: hook 1 must be {\"event\": \"PreToolUse\" or \"PostToolUse\", \"command\": text, \"matcher\": text (optional), \"timeout\": 1 to 600 seconds (optional)}"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "more than 20 hooks is an error",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          },
+          {
+            "event": "PreToolUse",
+            "matcher": "shell",
+            "command": "exit 0"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: at most 20 hooks are allowed, not 21"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a max_bytes of 0 is an error",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [],
+        "max_bytes": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: max_bytes must be at least 1"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a working directory that does not exist is an error",
+      "input": {
+        "event": "PreToolUse",
+        "tool": "shell",
+        "arguments": {
+          "command": "git push --force"
+        },
+        "hooks": [],
+        "cwd": "$WORKDIR/missing"
+      },
+      "replies": [],
+      "expect": {
+        "error": "run_hooks: the directory $WORKDIR/missing does not exist"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

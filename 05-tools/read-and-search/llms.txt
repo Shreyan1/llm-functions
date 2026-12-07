@@ -1,0 +1,241 @@
+# read-and-search
+
+> The read-only file tools for a model: three tool definitions (read_file, search_files,
+> find_files) and one handler that runs a call and returns text for the model. Every path
+> stays inside the project root. Independent reference code, not the source of any product.
+
+## Signatures
+
+    Python      read_and_search_tools() -> list            (three OpenAI tool definitions, fresh each call)
+                read_and_search(name, arguments, root=".", max_lines=2000, max_bytes=20000,
+                                max_results=100, max_files=20000) -> str
+                raises ReadAndSearchError
+    TypeScript  readAndSearchTools(): Tool[]
+                readAndSearch(name: string, args: string, options: { root?: string; maxLines?: number;
+                              maxBytes?: number; maxResults?: number; maxFiles?: number } = {}): string
+                throws Error
+    Rust        read_and_search_tools() -> Vec<serde_json::Value>
+                read_and_search(name: &str, arguments: &str, root: &str, limits: &Limits)
+                    -> Result<String, String>
+                pub struct Limits { max_lines, max_bytes, max_results, max_files: usize }
+                pub const LIMITS: Limits = { 2000, 20000, 100, 20000 }   (the defaults)
+
+## Inputs and outputs
+
+- `name`: the tool name from the call (`call.function.name`).
+- `arguments`: the call's arguments, the JSON string exactly as the model sent it
+  (`call.function.arguments`). Parsed and checked here.
+- `root`: the project folder. Every path is resolved against its real path, and nothing
+  outside it is read, searched or listed. Default ".".
+- `max_lines`: most lines one `read_file` reply shows. Default 2000.
+- `max_bytes`: most UTF-8 bytes of rows in one reply (the notes after them are extra,
+  about 100 bytes). Default 20000, about 5,000 tokens.
+- `max_results`: most rows (matching lines or file paths) in one search or find reply.
+  Default 100.
+- `max_files`: most files and folders one walk looks at. Default 20000.
+- Returns the text to send back as the tool message. Errors are raised; their text is
+  also written for the model and should be sent back the same way.
+
+The tools the model sees:
+
+    read_file(path, start_line?, end_line?)          path required; lines count from 1
+    search_files(pattern, path?, literal?)           pattern required; path is a file or folder
+    find_files(pattern, path?)                       pattern required; path is a folder
+
+## Behaviour
+
+Checking the call
+1. `name` must be `read_file`, `search_files` or `find_files`, else error `no_tool`.
+2. `arguments` is trimmed; an empty string counts as `{}` (some servers send "" for no
+   arguments). It must parse as JSON and be an object, else `not_json`.
+3. Each parameter in the tool's definition is checked in definition order:
+   - `10.0` (a float with no fraction) becomes `10`. TypeScript cannot tell them apart, so
+     the other two accept it as well.
+   - missing, `null` or `""`: the required parameter (`path` or `pattern`) gives
+     `missing`; an optional one takes its default.
+   - otherwise the JSON type must match: strings for `path`, `pattern`; `true`/`false`
+     for `literal`; a whole number 1 <= n < 1,000,000,000 for `start_line`, `end_line`.
+     Anything else (including `"10"` and `"true"` in quotes, `0`, negatives, 2.5) gives
+     `type`, which says what to send.
+   - Arguments not in the definition (`file_path`, `offset`, `limit` ...) are ignored.
+
+Resolving the path
+4. `path` defaults to ".". The real path of `root` is taken (links resolved). `path` is
+   joined to it (an absolute `path` replaces it) and `.`/`..` are removed lexically.
+5. If that path exists, its real path is taken, so links are followed.
+6. If the result is not `root` or below it: `outside`. This check comes before the
+   existence check, so a missing path outside gets `outside` too.
+7. If it does not exist: `not_found`. A dangling link inside the project is "not found".
+
+read_file
+8. A folder gives `is_dir`. A file that is not valid UTF-8, or contains a zero byte, gives
+   `binary`. A leading BOM is kept as a character.
+9. Lines: the text is split on "\n" after removing one final "\n"; a trailing "\r" is
+   removed from each line, so CRLF files read like LF files. An empty file has 0 lines.
+10. `end_line < start_line` gives `order`. `start_line > number of lines` gives
+    `past_end` (an empty file therefore gives `past_end` for line 1).
+11. `last = min(end_line or number of lines, number of lines)`;
+    `stop = min(last, start_line + max_lines - 1)`.
+12. Each row is the line number right-aligned to the width of `stop`, then "| ", then the
+    line. Lines over 500 code points are cut to 500 and end in " [line cut]".
+13. Rows are kept while their UTF-8 size plus one byte each fits in `max_bytes`; the first
+    row is always kept.
+14. If the reply starts after line 1 or stops before the last line, a final line
+    `[Showing lines A-B of N.]` is added; if it stopped before `last` (because of a cap),
+    it reads `[Showing lines A-B of N. Call read_file with start_line B+1 to read more.]`.
+    A whole file gets no note.
+
+search_files and find_files
+15. find_files: the pattern loses one leading "**/". If it still contains "/":
+    `name_only`. `*` matches any run of characters (even none), `?` any one character,
+    everything else itself. The whole file name must match; case is ignored for ASCII
+    letters.
+16. search_files: with `literal` true, the pattern is the exact text. Otherwise it is a
+    small regular expression:
+    - `.` any character; `\d` digit, `\w` [0-9A-Za-z_], `\s` space, tab, \n, \v, \f, \r
+      (ASCII only); `\` before any other non-letter, non-digit character matches that
+      character.
+    - `*` zero or more, `+` one or more, `?` zero or one, after a character or class.
+      A `?` after a repeat (`*?`, `+?`, `??`) is accepted and changes nothing, because only
+      whether a line matches is reported.
+    - `^` start of line, `$` end of line (anywhere in the pattern, as assertions).
+    - `|` separates whole alternatives; an empty alternative matches every line.
+    - Refused with `syntax`, naming the problem: `(`, `)`, `[`, `]`, `{` followed by a
+      digit, a repeat with nothing to repeat (`*x`, `a**`, `^*`), a `\` at the end, and
+      `\` before any other letter or digit (`\b`, `\n`, `\1`, `\D` ...).
+    - A `{` not followed by a digit, and `}`, match themselves.
+17. Smart case: if the search pattern has no ASCII capital letter, ASCII letters match
+    either case. One capital makes the whole search case-sensitive.
+18. A line matches if the pattern matches anywhere in it (not the whole line).
+19. The walk starts at the resolved path. A file is a single entry. A folder is read
+    depth first, entries in code-point (UTF-8 byte) order, so the output is in path order.
+    Links (to files or folders) are not followed and not listed. Only regular files and
+    folders are listed. Folders named in SKIP_DIRS (.git .hg .svn node_modules __pycache__
+    .venv venv .tox target) are not entered, except when they are the starting path. A
+    folder that cannot be read is left out. Paths in the output are relative to root,
+    with "/".
+20. At most `max_files` entries are added to the walk. If that many were added, the
+    walk counts as stopped (so a project with exactly `max_files` entries also gets the note).
+21. search_files reads each file as in step 8; files that are not text are skipped
+    silently. Each matching line becomes `path:n: line`, with the line cut as in step 12.
+22. Collection stops at `max_results + 1` rows. Rows are then cut to `max_results`, then
+    to `max_bytes` as in step 13.
+23. No rows: `No matches for "<pattern>" in <path>.` or `No files match "<pattern>" in
+    <path>.`, where <path> is "the project" for ".".
+24. Notes, in this order: `[Showing only the first K matches|files. Narrow the path or
+    pattern.]` when rows were dropped; `[Looked at only N files and folders, so some
+    matches|files may be missing.]` when the walk stopped.
+
+## Errors
+
+Each starts with the tool name (`read_file: `, `search_files: `, `find_files: `), except
+`limits` and `no_tool`, which start with `read_and_search: `. Quoted model text is a JSON
+string cut to 60 code points plus "...".
+
+- limits: `max_lines, max_bytes, max_results and max_files must each be 1 or more.`
+- no_tool: `there is no tool called "<name>". The tools are read_file, search_files and find_files.`
+- not_json: `the arguments are not a JSON object. Send one such as <example>.`
+- missing: `<param> is missing or empty. Send arguments such as <example>.`
+- type: `<param> must be <kind>.` with kind `text in quotes`, `true or false, without
+  quotes`, or `a line number of 1 or more, without quotes, such as 10`.
+- outside: `<path> is outside the project folder. Give a path inside it, relative to the project folder.`
+- not_found: `<path> does not exist. Use find_files to look for it by name.`
+- is_dir: `<path> is a folder, not a file. Use find_files with path "<path>" to list its files.`
+- binary: `<path> is not a text file (it is not UTF-8, or it has zero bytes), so it cannot be shown.`
+- order: `end_line <e> is before start_line <s>.`
+- past_end: `start_line <s> is past the end of <path>, which has <n> lines.`
+- name_only: `the pattern "<p>" has a /, but it matches file names only. Put the folder in path instead, such as {"pattern": "*.py", "path": "src"}.`
+- syntax: `the pattern has <what>, which is not supported. It may use . * + ? \d \w \s ^ $ and |. Put \ before a character to match it as itself, or set literal to true.`
+  where <what> is `(`, `)`, `[`, `]`, `{`, `a * that has nothing to repeat` (or + or ?),
+  `\` followed by the letter or digit, or `\` alone.
+
+Examples: read_file `{"path": "src/app.py"}`, search_files `{"pattern": "def main"}`,
+find_files `{"pattern": "*.py"}`.
+
+Rust only: if `root` cannot be opened, `<tool>: cannot open the project folder: <os error>`.
+Python's realpath accepts a missing root, and TypeScript throws Node's own error.
+
+## Integration
+
+- Send `read_and_search_tools()` with every request, alongside any other tools. Route
+  calls whose name is one of the three to `read_and_search`, others elsewhere.
+- Send the returned text, or the error text, as `{"role": "tool", "tool_call_id": ...}`.
+  Do not stop the loop on an error: the text tells the model what to fix.
+- Pass `root` explicitly. The default "." is the process's working folder.
+- For a 32k or larger window, raise `max_bytes` (for example 50000) and keep the rest.
+- `05-tools/edit-file` pairs with this: read_file output carries line numbers, and
+  edit_file explains when a model copies them into `old_text`.
+- `02-context/compact` can clip old tool results; file contents read earlier may be gone
+  after compaction, so the model should read again.
+- SKIP_DIRS is a constant; edit it for your project. `.gitignore` is not read.
+- Not for huge files: a file is read whole into memory before it is cut. Search is
+  O(characters x pattern length) per file in pure Python, slower than ripgrep; for large
+  repositories, swap `search_files` for a ripgrep call with the same output format.
+
+## Design rationale
+
+**Own matcher.** Rust's standard library has no regular expressions and the project
+allows only serde_json, and Python's `re` and JavaScript's RegExp differ in details, so a
+shared matcher is the only way to get the same matches in all three. The pattern is
+compiled to a flat list of atoms per alternative (no groups), and matched by keeping the
+set of active positions while reading the line once, the Thompson-style simulation
+described by Russ Cox (https://swtch.com/~rsc/regexp/regexp1.html). There is no
+backtracking, so a pattern such as `(a*)*b` cannot blow up, and time is
+O(line length x atoms). Groups, classes in brackets and counts were left out to keep each
+file under 300 lines; they are refused by name rather than read as literal text, so a
+model never gets "no matches" for a pattern that was misread.
+
+**Errors, not repairs.** Small models often quote numbers or booleans. Repairing `"10"`
+to `10` is easy, but it lets the model keep doing it and costs code in three languages;
+the error says "without quotes", which models follow on the next call. Unknown argument
+names are ignored rather than refused: a missing required name already gets an error with
+a correct call, and an ignored `offset` still shows line numbers, so the model sees
+where the reply starts.
+
+**Path checks.** The lexical check comes first, so `../secret` gets the same `outside`
+answer whether or not it exists. Then links are followed for existing paths, so a link
+inside the project that points outside is refused too. The walk never follows links, so
+a search cannot leave the project through one, and cannot loop.
+
+**Caps for small windows.** 20,000 bytes is about 5,000 tokens, leaving room in a 16k
+window. opencode documents 2,000 lines and 50 KiB per read page and 2,000-character
+lines; Claude Code documents 25,000 tokens per read. Lines are cut at 500 code points
+here because a longer line is nearly always minified or generated. The row cap and byte
+cap apply to all three tools, so one rule holds: no reply is bigger than max_bytes plus
+its notes.
+
+**Smart case.** ripgrep's --smart-case (https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md):
+lower-case patterns ignore case. It needs no extra parameter, and small models usually
+type lower case when they mean "any case". ASCII only, because case mapping of other
+letters differs between Python, JavaScript and Rust.
+
+**find_files by name only.** Full glob syntax (`src/**/*.ts`, braces, classes) is more to
+get wrong for a small model and more code. With names only, folders go in `path`. A
+leading `**/` (very common from models used to Claude Code's Glob) is dropped because
+every folder is searched anyway; any other `/` gets an error saying where the folder goes.
+
+**Name order.** Claude Code and Gemini CLI document most-recently-modified first. That
+order changes between runs and machines, so tests could not pin it; name order is stable
+and groups a folder's files together.
+
+**One handler.** `read_and_search(name, arguments)` takes the raw call, so the caller
+needs no parsing code and every argument error is worded once, here.
+
+## Local-model notes
+
+- Not yet run on a real model (no model was installed when this was written). The two
+  live cases in `test/scenarios.json` ask the model to find which file defines a function
+  and to report a setting; run them with `tools/run_live.sh`.
+- Quirks handled from experience with other tools in this project: quoted numbers,
+  argument names learnt from other agents, plain text with brackets sent as a regex,
+  `**/` prefixes on file patterns, and replies too large for a 16k window.
+
+## Files
+
+- `read_and_search.py`, `read_and_search.ts`, `read_and_search.rs`: the three
+  implementations, same steps and same texts.
+- `test/scenarios.json`: scripted cases (exact output) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; `{"messages": ...}` runs a
+  four-round loop with a model.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

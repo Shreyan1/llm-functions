@@ -2,4 +2,4 @@
 
 Review passes and long-running work.
 
-Planned for this directory: `simplify`, `code-review`, `goal`, `loop`, `headless`.
+Planned for this directory: `simplify`, `code-review`, `loop`, `headless`.

@@ -1,0 +1,1242 @@
+{
+  "function": "apply_mode",
+  "scenarios": [
+    {
+      "name": "the same command gets a different answer in each of the four modes",
+      "input": {
+        "mode": "default",
+        "rules": {},
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            },
+            "mode": "accept_edits"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            },
+            "mode": "read_only"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            },
+            "mode": "full_auto"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and accept_edits mode runs only edits inside the project without asking, so this needs the user's approval."
+          },
+          {
+            "decision": "refuse",
+            "by": "mode",
+            "reason": "The session is in read_only mode, which runs only tools that read, so describe what you would do instead."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "default mode runs reads inside the project and asks before edits, commands, unknown tools and outside reads",
+      "input": {
+        "mode": "default",
+        "rules": {},
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "README.md"
+            }
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "."
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/etc/passwd"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/a.py"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            }
+          },
+          {
+            "tool": "web_fetch",
+            "arguments": {
+              "url": "https://example.com"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and reading inside the project runs without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and reading inside the project runs without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The path is outside the project and no rule covers it, so reading it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "accept_edits runs edits inside the project and asks for edits outside it and for commands",
+      "input": {
+        "mode": "accept_edits",
+        "rules": {},
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/a.py"
+            }
+          },
+          {
+            "tool": "write_file",
+            "arguments": {
+              "path": "/work/src/b.py"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "../other/c.py"
+            }
+          },
+          {
+            "tool": "write_file",
+            "arguments": {
+              "path": "/etc/hosts"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "mkdir build"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and accept_edits mode runs only edits inside the project without asking, so this needs the user's approval."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "paths written in different ways are inside or outside by their meaning, and without a root every absolute path is outside",
+      "input": {
+        "mode": "accept_edits",
+        "root": "/work/",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "./src//a.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/src/../src/a.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/../../x.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/workshop/a.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "without a root an absolute path counts as outside the project",
+      "input": {
+        "mode": "accept_edits",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/src/a.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/a.py"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The file is outside the project, and accept_edits mode runs edits only inside it, so this needs the user's approval."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "read_only runs reads and refuses everything else, even a command an allow rule covers",
+      "input": {
+        "mode": "read_only",
+        "root": "/work",
+        "rules": {
+          "allow": [
+            "read_file",
+            "shell(git status*)",
+            "edit_file"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "src/a.py"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/a.py"
+            }
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "src"
+            }
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "../elsewhere"
+            }
+          },
+          {
+            "tool": "web_fetch",
+            "arguments": {
+              "url": "https://example.com"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "rules",
+            "reason": "Allowed by the rule \"read_file\"."
+          },
+          {
+            "decision": "refuse",
+            "by": "mode",
+            "reason": "The session is in read_only mode, which runs only tools that read, so describe what you would do instead."
+          },
+          {
+            "decision": "refuse",
+            "by": "mode",
+            "reason": "The session is in read_only mode, which runs only tools that read, so describe what you would do instead."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and reading inside the project runs without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The path is outside the project and no rule covers it, so reading it needs the user's approval."
+          },
+          {
+            "decision": "refuse",
+            "by": "mode",
+            "reason": "The session is in read_only mode, which runs only tools that read, so describe what you would do instead."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a deny rule wins in every mode, full_auto included",
+      "input": {
+        "mode": "default",
+        "rules": {
+          "deny": [
+            "edit_file(.env)"
+          ],
+          "allow": [
+            "edit_file"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "config/.env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "config/.env"
+            },
+            "mode": "accept_edits"
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "config/.env"
+            },
+            "mode": "read_only"
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "config/.env"
+            },
+            "mode": "full_auto"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an explicit ask rule still asks in full_auto and accept_edits, and an allow rule runs in default mode",
+      "input": {
+        "mode": "full_auto",
+        "rules": {
+          "ask": [
+            "shell(git push*)",
+            "edit_file(package.json)"
+          ],
+          "allow": [
+            "shell(npm test)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git push origin main"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "package.json"
+            },
+            "mode": "accept_edits"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            },
+            "mode": "default"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "by": "rules",
+            "reason": "The rule \"shell(git push*)\" requires the user's approval for the command \"git push origin main\"."
+          },
+          {
+            "decision": "ask",
+            "by": "rules",
+            "reason": "The rule \"edit_file(package.json)\" requires the user's approval."
+          },
+          {
+            "decision": "run",
+            "by": "rules",
+            "reason": "Allowed by the rule \"shell(npm test)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "full_auto runs what the rules leave open, including unknown tools, outside paths and commands the rules cannot see into",
+      "input": {
+        "mode": "full_auto",
+        "rules": {
+          "allow": [
+            "shell(echo *)"
+          ]
+        },
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "web_fetch",
+            "arguments": {
+              "url": "https://example.com"
+            }
+          },
+          {
+            "tool": "write_file",
+            "arguments": {
+              "path": "/tmp/notes.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo hi > out.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo hi > out.txt"
+            },
+            "mode": "default"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the hard-deny list refuses in every mode, even when an allow rule covers the command",
+      "input": {
+        "mode": "full_auto",
+        "rules": {
+          "allow": [
+            "shell"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "sudo apt install jq"
+            },
+            "mode": "default"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test && rm -rf ~/"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git push origin main --force"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "FOO=1 r'm' -rf /*"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"$(rm -rf $HOME)\""
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"sudo\", which no rule or mode can allow."
+          },
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"rm -rf ~\", which no rule or mode can allow."
+          },
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"git push --force\", which no rule or mode can allow."
+          },
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"rm -rf /\", which no rule or mode can allow."
+          },
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"rm -rf $HOME\", which no rule or mode can allow."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the hard-deny list matches whole words, so near misses run in full_auto",
+      "input": {
+        "mode": "full_auto",
+        "rules": {},
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "rm -rf /tmp/build"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "rm -rf ./build"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo sudo"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git push --force-with-lease"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git reset --soft HEAD~1"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a caller's own kinds and hard_deny list replace the defaults",
+      "input": {
+        "mode": "full_auto",
+        "kinds": {
+          "run": [
+            "shell",
+            "cmd"
+          ],
+          "view": [
+            "read",
+            "file"
+          ]
+        },
+        "hard_deny": [
+          "terraform destroy"
+        ],
+        "checks": [
+          {
+            "tool": "run",
+            "arguments": {
+              "cmd": "terraform destroy -auto-approve"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "run",
+            "arguments": {
+              "cmd": "sudo ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "view",
+            "arguments": {
+              "file": "docs/x.md"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            },
+            "mode": "default"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            },
+            "mode": "default"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"terraform destroy\", which no rule or mode can allow."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so full_auto mode runs it without asking."
+          },
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, and reading inside the project runs without asking."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are not JSON are refused with a reason the model can act on, and a blank string counts as {}",
+      "input": {
+        "mode": "full_auto",
+        "rules": {},
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": "{\"command\": \"ls\"",
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": "{\"command\": \"ls\""
+          },
+          {
+            "tool": "web_fetch",
+            "arguments": "",
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            },
+            "mode": "default"
+          },
+          {
+            "tool": "shell",
+            "arguments": "[\"ls\"]",
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object."
+          },
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object."
+          },
+          {
+            "decision": "ask",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so default mode asks the user before it runs."
+          },
+          {
+            "decision": "refuse",
+            "by": "rules",
+            "reason": "The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a verdict allowed only by the default runs, unless the mode is read_only",
+      "input": {
+        "mode": "default",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make"
+            },
+            "verdict": {
+              "decision": "allow",
+              "rule": "",
+              "reason": "No rule matches the command \"make\", so the default \"allow\" applies."
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make"
+            },
+            "mode": "read_only",
+            "verdict": {
+              "decision": "allow",
+              "rule": "",
+              "reason": "No rule matches the command \"make\", so the default \"allow\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "rules",
+            "reason": "No rule matches the command \"make\", so the default \"allow\" applies."
+          },
+          {
+            "decision": "refuse",
+            "by": "mode",
+            "reason": "The session is in read_only mode, which runs only tools that read, so describe what you would do instead."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII paths and commands are handled like any other",
+      "input": {
+        "mode": "accept_edits",
+        "rules": {},
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "docs/naïve café 😀 日本語.md"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo 'naïve café 😀 日本語' && sudo rm x"
+            },
+            "mode": "full_auto"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "run",
+            "by": "mode",
+            "reason": "The rules do not settle this call, so accept_edits mode runs this edit inside the project without asking."
+          },
+          {
+            "decision": "refuse",
+            "by": "hard_deny",
+            "reason": "The command matches the hard-deny entry \"sudo\", which no rule or mode can allow."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an ask rule on a read still asks in read_only mode",
+      "input": {
+        "mode": "read_only",
+        "rules": {
+          "ask": [
+            "read_file(*.pem)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "certs/server.pem"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "by": "rules",
+            "reason": "The rule \"read_file(*.pem)\" requires the user's approval."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown mode is an error rather than a guess",
+      "input": {
+        "mode": "yolo",
+        "rules": {},
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: unknown mode \"yolo\"; use default, accept_edits, read_only or full_auto"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a verdict that is not a check_permission result is an error",
+      "input": {
+        "mode": "default",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "maybe",
+              "rule": "",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: the verdict must be a check_permission result, with a decision of \"allow\", \"ask\" or \"deny\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hard_deny entry that holds two commands is an error",
+      "input": {
+        "mode": "default",
+        "hard_deny": [
+          "sudo; reboot"
+        ],
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: every hard_deny entry must be one command, such as \"sudo\", not \"sudo; reboot\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a blank hard_deny entry is an error",
+      "input": {
+        "mode": "default",
+        "hard_deny": [
+          "  "
+        ],
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: every hard_deny entry must be one command, such as \"sudo\", not \"  \""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a kinds entry with an unknown kind is an error",
+      "input": {
+        "mode": "default",
+        "kinds": {
+          "shell": [
+            "write",
+            "command"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: the kind of \"shell\" must be [kind, argument], with kind read, edit, shell or other"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a hard_deny that is not a list is an error",
+      "input": {
+        "mode": "default",
+        "hard_deny": "sudo",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: hard_deny must be a list of commands"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a kinds entry that is not a [kind, argument] pair is an error",
+      "input": {
+        "mode": "default",
+        "kinds": {
+          "shell": "command"
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            },
+            "verdict": {
+              "decision": "ask",
+              "rule": "",
+              "reason": "No rule matches this call, so the default \"ask\" applies."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "apply_mode: the kind of \"shell\" must be [kind, argument], with kind read, edit, shell or other"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

@@ -1,0 +1,268 @@
+# skills
+
+> Find Agent Skills (folders holding a SKILL.md), build a short index of their names and descriptions for
+> the system prompt, and offer a `load_skill` tool plus the handler that returns one skill's instructions.
+> Independent reference code, not the source of any product. It follows the published SKILL.md format at
+> agentskills.io; it does not describe how Claude Code, Codex CLI, Gemini CLI or opencode are built.
+
+## Signatures
+
+    Python      skills(folders, max_index_chars=4000, max_skill_bytes=20000) -> dict
+                load_skill(found, arguments, max_skill_bytes=20000) -> dict
+                both raise SkillsError
+    TypeScript  skills(folders: readonly string[], {maxIndexChars = 4000, maxSkillBytes = 20000} = {}) -> Found
+                loadSkill(found: readonly Skill[], args: string, {maxSkillBytes = 20000} = {})
+                    -> {name: string, content: string}
+                both throw Error
+    Rust        skills(folders: &[&str], max_index_chars: usize, max_skill_bytes: usize) -> Result<Value, String>
+                load_skill(found: &[Value], arguments: &str, max_skill_bytes: usize) -> Result<Value, String>
+
+No model is called and nothing is written. Only the standard library is used (Rust: serde_json and std).
+
+## Inputs and outputs
+
+`skills`:
+
+- `folders`: skill folders to search, highest precedence first, for example
+  `[<project>/.agents/skills, <project>/.claude/skills, ~/.agents/skills]`. Paths are used as given (not
+  resolved), so reported paths start with them.
+- `max_index_chars`: cap on the length of `text`, in Unicode code points. Default 4000 (about 1,000 tokens).
+- `max_skill_bytes`: cap on the size of one SKILL.md, in bytes. Default 20000 (about 5,000 tokens, the
+  size the Agent Skills specification recommends for instructions).
+- Returns:
+  - `text`: the index for the system prompt, or `""` when no skill is listed. It is the constant INTRO,
+    then one line `- <name>: <description>` per skill, joined with `\n`:
+
+        Skills are instructions for particular tasks. When a task matches a skill below, call load_skill
+        with its name before you start, then follow the instructions it returns. Skills you can load:
+
+    (INTRO is one line; it is wrapped here only for reading.)
+  - `tool`: the `load_skill` tool definition (OpenAI format), or `None`/`null` when no skill is listed:
+    `{"type": "function", "function": {"name": "load_skill", "description": "Load the full instructions of
+    one skill listed in the system prompt. Call it when a task matches the skill's description, before you
+    start the task.", "parameters": {"type": "object", "properties": {"name": {"type": "string", "enum":
+    [names in index order], "description": "The skill's name, exactly as listed."}}, "required": ["name"]}}}`.
+    A fresh object on every call.
+  - `skills`: `[{"name", "description", "path"}]` in index order. `description` is the full, unclipped text
+    as one line; `path` is the SKILL.md path. Pass this list to `load_skill`.
+  - `skipped`: `[{"path", "reason"}]` for every skill not listed, in the order found (skills dropped for
+    room come last).
+
+`load_skill`:
+
+- `found`: the `skills` list from `skills`.
+- `arguments`: the tool call's `function.arguments` string, as the model sent it.
+- Returns `{"name", "content"}`. `content` is the tool result to send back. `name` is the skill loaded, or
+  `""` when nothing was loaded (the content then explains why).
+
+## Behaviour
+
+`skills`:
+
+1. `max_index_chars < 1` or `max_skill_bytes < 1` is an error (checked first, in that order).
+2. Folders are visited in the given order. A path that is not an existing folder is ignored silently. A
+   folder whose listing fails is reported with reason `cannot be read`.
+3. Entries of a folder are visited in sorted name order. An entry whose name starts with `.` is ignored, as
+   is any entry where `<folder>/<entry>/SKILL.md` does not exist (plain files, folders without SKILL.md).
+   Only one level is searched. Symbolic links are followed; the reported path is the path through the link.
+   On a case-insensitive file system a `skill.md` counts as `SKILL.md`.
+4. Reading SKILL.md (READ-SKILL); the first failure gives the reason:
+   - `not found`, `not a file` (for example a folder named SKILL.md);
+   - `over the size limit`: file size in bytes > `max_skill_bytes`, checked before reading;
+   - `cannot be read`, `not UTF-8 text` (a leading BOM is removed);
+   - lines are split on `\n` with one trailing `\r` removed (CRLF files work);
+   - `no front matter`: the first line, right-trimmed, is not `---`;
+   - `front matter is not closed`: no later line, right-trimmed, is `---`;
+   - `no instructions after the front matter`: the body (all lines after the closing `---`, joined with `\n`,
+     trimmed of space, tab, CR, LF) is empty.
+5. Front matter reading (a small subset of YAML):
+   - blank lines and lines whose first non-space character is `#` are skipped;
+   - a line starting with a space or tab continues the previous key (its trimmed text is appended);
+   - any other line is `key: value`, split at the first colon only, so `description: Use when: x` keeps
+     `Use when: x`; a line without a colon makes a key with an empty value; a repeated key replaces the
+     earlier one;
+   - the value and its continuation lines are joined with single spaces, then:
+     - starting with `"`: decoded as a JSON string (YAML double-quoted strings share JSON's common escapes);
+       a decode failure makes the value invalid;
+     - starting with `'`: must end with `'`; `''` inside becomes `'`; otherwise invalid;
+     - first line exactly `|`, `>`, `|-`, `>-`, `|+` or `>+`: the continuation lines only;
+     - otherwise plain text, cut at the first ` #` (a trailing comment);
+   - finally every run of space, tab, CR or LF becomes one space and the ends are trimmed, so every value is
+     one line. Nested maps such as `metadata` become meaningless text and are never read.
+6. Checks (CHECK), first failure wins:
+   - `name is not a valid quoted string` / `description is not a valid quoted string`;
+   - `no name` (missing or empty);
+   - `name must be 1 to 64 lowercase letters, digits and single hyphens`: more than 64 code points, starts or
+     ends with `-`, contains `--`, or any character outside `a-z 0-9 -` (ASCII only);
+   - `name "<name>" does not match the folder name` (exact comparison with the entry name);
+   - `no description` (missing or empty);
+   - `description is over 1024 characters` (code points, after joining into one line);
+   - `disable-model-invocation is set`: its value, lower-cased, is `true`, `yes` or `on`.
+   Other fields (`license`, `compatibility`, `metadata`, `allowed-tools`, and tool-specific ones such as
+   `when_to_use`, `context`, `argument-hint`) are accepted and ignored.
+7. Duplicates: a valid skill whose name was already listed is skipped with
+   `name already used by <path of the earlier SKILL.md>`. The earlier folder (or earlier entry) wins.
+8. Fitting the index (FIT-INDEX). Lengths in code points. Each listed skill costs `5 + len(name)` fixed
+   characters (`\n- ` and `: `) plus its description.
+   - `need = len(INTRO) + Σ(5 + len(name)) + Σ min(len(description), 40)`. While `need > max_index_chars`,
+     the last skill is removed and reported with `no room in the index`. If none remain, `text` is `""` and
+     `tool` is null.
+   - Otherwise `room = max_index_chars − len(INTRO) − Σ(5 + len(name))`. Description lengths are visited
+     shortest first; at each, `share = floor(room / skills left)`. If the length exceeds `share`, the limit
+     is `share` and the walk stops; else the length is subtracted from `room`. With no stop, nothing is cut.
+   - Each description longer than the limit becomes its first `limit − 3` code points plus `...`. The limit
+     is always at least 40, and `len(text) <= max_index_chars` always holds.
+9. `tool` lists the remaining names, in index order, as the `enum`.
+
+`load_skill`:
+
+1. `max_skill_bytes < 1` is an error, then an empty `found` is an error.
+2. Reading the name from `arguments`:
+   - blank (only space, tab, CR, LF) counts as no name;
+   - valid JSON: an object gives its `name` if that is a string, else its `skill` if that is a string, else
+     no name; a JSON string is the name itself; anything else (number, list, null) is no name;
+   - not JSON: the whole text is the name (small models sometimes send `pdf-processing` bare).
+3. No name, or a blank one: `{"name": "", "content": 'load_skill needs a JSON object such as {"name":
+   "<first skill name>"}. Skills you can load: <names joined by ", ">.'}`.
+4. The name is trimmed, leading `/`, `$` and `@` characters are removed, it is lower-cased, and spaces and
+   underscores become hyphens. It must then equal a listed name exactly.
+5. Unknown: `{"name": "", "content": 'No skill is named "<trimmed name, clipped to 57 code points + ...
+   if over 60>". Skills you can load: <names>.'}`.
+6. SKILL.md is read again with READ-SKILL (same checks as above, with this call's `max_skill_bytes`). On a
+   failure: `{"name": "", "content": 'The skill "<name>" could not be loaded: <reason>.'}`. The front matter
+   is not checked again; only the body is used.
+7. Success: `{"name": <name>, "content": ...}` where content is
+
+        <skill name="<name>">
+        Skill folder: <parent folder of the SKILL.md path>
+        Relative paths in these instructions start from that folder.
+
+        <body>
+        </skill>
+
+   No other files of the skill are read or listed.
+
+## Errors
+
+- `skills: max_index_chars must be 1 or more`
+- `skills: max_skill_bytes must be 1 or more`
+- `load_skill: max_skill_bytes must be 1 or more`
+- `load_skill: there are no skills to load` (the tool should not have been offered)
+
+Everything else is reported in `skipped` (by `skills`) or returned as `content` for the model (by
+`load_skill`). Neither function raises for a bad skill file or a bad tool call.
+
+## Integration
+
+- At session start: call `skills` with the caller's folders in precedence order, append `text` to the
+  system prompt (after the agent's own instructions), add `tool` to the tool list when it is not null, and
+  show or log `skipped`. Keep `found["skills"]` for the session.
+- Typical folder lists (pass existing and missing folders alike; missing ones are ignored):
+  - cross-tool: `[<cwd>/.agents/skills, <repo root>/.agents/skills, ~/.agents/skills]`;
+  - Claude-like: `[<project>/.claude/skills, ~/.claude/skills]`;
+  - Codex-like: `.agents/skills` in every folder from the working folder up to the repository root, then
+    `~/.agents/skills`;
+  - Gemini-like: `[<project>/.agents/skills, <project>/.gemini/skills, ~/.agents/skills, ~/.gemini/skills]`;
+  - opencode-like: `[<project>/.opencode/skills, ~/.config/opencode/skills, <project>/.agents/skills,
+    <project>/.claude/skills]`.
+- Project folders come from the repository, which may be untrusted. The agentskills.io guide suggests
+  loading project skills only for trusted folders; leave project folders out of `folders` otherwise.
+- When the model calls `load_skill`, answer with `load_skill(found["skills"], arguments)["content"]` as the
+  tool result for that call id. Track the returned `name` if you want to skip loading the same skill twice
+  or to protect loaded skills from compaction.
+- For a user command such as `/pdf-processing` or `$pdf-processing`, call
+  `load_skill(found["skills"], "/pdf-processing")` yourself and add the content to the conversation.
+- Rebuild the index only when skills change: the index sits in the system prompt, and any change there
+  invalidates a server's prompt cache. The tool's enum changes with it.
+- The model needs a file-reading tool (and maybe a shell) for skills that point at `scripts/` or
+  `references/`; the content names the folder. Allow reads in skill folders in your permission rules
+  (`06-safety/permission-rules`) so they do not prompt every time.
+- With `01-loop/system-prompt`, pass `text` as one of its parts. With `02-context/deferred-tools`, keep
+  `load_skill` among the kept tools, because the index refers to it by name. With `02-context/compact`, the
+  `<skill name="...">` wrapper lets a custom step find loaded skill text; `compact` itself does not protect
+  it, so call `load_skill` again after compacting if the instructions still matter.
+
+## Design rationale
+
+**Strict name checks.** The Agent Skills specification requires `name` (1 to 64 characters, lowercase
+letters, digits and hyphens, no leading, trailing or double hyphen, equal to the folder name) and
+`description` (1 to 1,024 characters). The agentskills.io integration guide recommends lenient loading
+(warn on a name/folder mismatch or a long name, skip only when the description is missing or the YAML is
+unparseable). Claude Code documents every field as optional with the name defaulting to the folder; opencode
+documents ids taken from the path and the name rules not enforced. Here the name is what the model types
+into the tool and the enum value, so it is held to the specification, and the reason tells the author what
+to fix. ASCII `a-z` only is accepted, as the specification's text lists; its reference validator also
+accepts other Unicode lowercase letters.
+
+**Unknown fields ignored.** The reference validator rejects fields outside the specification, but Claude
+Code documents many more (`when_to_use`, `context`, `paths`, ...) and documents ignoring unknown ones.
+Ignoring them lets skills written for any tool load. `disable-model-invocation: true` is honoured because
+Claude Code and opencode both document it as hiding a skill from the model, and the integration guide says
+hidden skills should be left out of the catalog rather than refused at load time.
+
+**No YAML library.** The files use only the standard library, and Python has no YAML parser. The subset read
+here covers the published examples and the colon-in-plain-value case the integration guide warns about.
+Multi-line values become one line because the index is one line per skill.
+
+**First folder wins.** The integration guide documents project skills overriding user skills as the
+universal convention, and first-found or last-found within a scope as acceptable if consistent; Gemini CLI
+documents workspace over user. The caller orders `folders` by precedence. Codex CLI documents not merging
+same-named skills; showing both would make the enum ambiguous, so the later one is reported.
+
+**Index in the system prompt, names in an enum.** The integration guide documents both system-prompt and
+tool-description placement; Gemini CLI documents names and descriptions in the system prompt and an enum
+`name` on `activate_skill`. The enum keeps a constrained decoder to real names; the reply listing the names
+covers servers that do not enforce the schema.
+
+**Shared description limit.** Codex CLI documents a list budget (2% of the context window, or 8,000
+characters when unknown) that shortens descriptions first and may omit skills; Claude Code documents a budget
+of 1% of the window, a 1,536-character cap per entry, and dropping descriptions of the least-used skills.
+Here there is no usage history, so every long description is cut to the same limit (water-filling), short
+ones stay whole, and skills are dropped from the end, lowest precedence first, only when 40 characters each
+will not fit. Dropped skills are also left out of the enum so the model is never offered a skill it knows
+nothing about. Default 4,000 characters suits a 16,000-token window.
+
+**Read at load time.** The integration guide lists both storing the body at discovery and reading it at
+activation; reading later uses less memory and picks up edits. Claude Code documents that a loaded skill
+stays in the conversation and is not re-read.
+
+**Body only, wrapped.** The integration guide documents that most dedicated tools strip the front matter,
+and suggests wrapping content in tags with the skill directory so relative paths resolve and compaction can
+find it. opencode documents returning the body, the base directory and up to ten file paths. Listing files
+would need a bounded tree walk; the model can list the folder itself.
+
+**Replies, not errors, for the model.** A tool call the model got wrong is answered with what it can do
+next (an example call, or the real names), as `02-context/deferred-tools` does for `load_tools`, so one slip
+does not end the agent turn.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- A SKILL.md directly in the skills folder (Gemini CLI documents this), or searching several levels down
+  (opencode documents up to six).
+- `user-invocable`, `paths`, `allowed-tools` and the other tool-specific fields.
+- Listing bundled files in the load reply.
+- Tracking loaded skills to skip repeat loads.
+- A trust check for project folders.
+
+## Local-model notes
+
+- No model is called by these functions. The test driver has a mode that sends the index and tool to a
+  model and runs its `load_skill` calls; two live cases (not yet run, no model was installed) check that a
+  model picks `pdf-processing` for a PDF task and `git-release` for release notes, without being told the
+  names.
+- Loose names (`/PDF_Processing`, `pdf processing`, `$pdf-processing`) are tidied before lookup.
+- Arguments sent as a bare JSON string, as plain text, or with `skill` for `name` are accepted.
+- Wrong calls get a reply with an example and the names, so the model can retry in the next step.
+- Index lines are short and plain, and the intro says when to call the tool and what to do with the result,
+  rather than leaving the model to infer it from the tool description.
+
+## Files
+
+- `skills.py`, `skills.ts`, `skills.rs`: the two functions, same behaviour in each language.
+- `test/scenarios.json`: 23 scripted cases (22 in Rust, which cannot take a negative limit) and 2 live cases.
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: build the index from `folders`, optionally delete
+  files (`remove`), then run `load_skill` for each of `calls`, or for the load_skill calls a model makes
+  when `messages` is given. Print `{"found", "loads"}`.
+- `VERIFIED`: written by `tools/run_tests.py`.

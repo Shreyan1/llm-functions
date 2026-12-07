@@ -1,0 +1,269 @@
+# subagent
+
+> A tool the main model calls to hand a self-contained task to a fresh conversation
+> (system prompt + task only) with its own tool list; runs a bounded agent loop and
+> returns only the final answer as the tool result. Independent reference code, not the
+> source of any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      subagent_tool(tools) -> dict
+                subagent(arguments, llm, tools, run_tools, system=SYSTEM, max_turns=10,
+                         max_answer_chars=4000) -> dict
+                class SubagentError(Exception)
+    TypeScript  subagentTool(tools: Tool[]) -> Tool
+                subagent(argumentsText, llm, tools, runTools,
+                         {system?, maxTurns?, maxAnswerChars?}) -> Promise<SubagentResult>
+                defaults: system = SYSTEM, maxTurns = 10, maxAnswerChars = 4000
+                SYSTEM is exported
+    Rust        subagent_tool(tools: &[Value]) -> Value
+                subagent(arguments: &str,
+                         llm: Llm,             // = &dyn Fn(&[Value], &[Value]) -> Result<Value, String>
+                         tools: &[Value],
+                         run_tools: RunTools,  // = &dyn Fn(&Value) -> Result<Vec<Value>, String>
+                         system: &str,         // pass subagent::SYSTEM for the default
+                         max_turns: usize,     // 10 in the other languages
+                         max_answer_chars: usize)  // 4000 in the other languages
+                         -> Result<Value, String>
+
+## Inputs and outputs
+
+- `tools` (subagent_tool): the helper's tool definitions. Only their names are used, to
+  end the description with "Its tools: a, b." ("none" if empty). A tool named
+  `subagent` is left out of the list.
+- Tool definition returned: name `subagent`, one required string parameter `task`. The
+  description tells the main model the helper starts fresh, cannot see this
+  conversation, returns only its final answer, cannot start helpers of its own, and
+  that the task must stand alone (what to find or do, which files or names matter,
+  what to report). Returned fresh on every call (rule R6).
+- `arguments`: the tool call's `function.arguments`, a JSON string as the model sent it.
+  If you run tools through `01-loop/tool-calling`, its handler gets a parsed dict; pass
+  `json.dumps(args)` (or call with the original string).
+- `llm(messages, tools)`: the model. Called with the helper's tools, or None / null /
+  empty slice when there are none and on the last turn.
+- `tools` (subagent): the helper's own tool list, usually smaller than the main one (for
+  example read-only tools). Any tool named `subagent` is removed before use.
+- `run_tools(assistant_message)`: returns one `tool` message per tool call, in order.
+  It receives a copy of the assistant message whose `tool_calls` holds only the calls to
+  tools in the helper's list. It may be the same runner the main loop uses, including
+  one that handles `subagent`; the guard means it never sees a nested call. Python and
+  TypeScript may raise/throw (TypeScript may return a Promise); Rust returns Err.
+- `system`: the subagent's system message. Default `SYSTEM`.
+- `max_turns`: the most model calls, including the last no-tools call. 1 or more.
+- `max_answer_chars`: the most characters (Unicode code points) of answer text passed
+  back. 1 or more.
+- Result: `{"text", "stop_reason", "turns", "messages"}`.
+  - `text`: what to put in the tool result for the main model. Always a non-empty string.
+  - `stop_reason`: `done`, `max_turns`, `length`, `empty`, `stuck`, `tool_error`,
+    `bad_arguments`.
+  - `turns`: model calls made (0 for bad_arguments).
+  - `messages`: the subagent's whole conversation (system, task, ...), for logs or
+    debugging. `[]` for bad_arguments. Do not add it to the main conversation.
+
+What `text` is for each stop reason:
+
+    done           the answer (trimmed, clipped)
+    max_turns      PARTIAL + answer from the last no-tools call, or NO_ANSWER if it gave no text
+    length         CUT_OFF + the partial text, or NO_ANSWER if the text was empty
+    empty          NO_ANSWER (two empty replies in a row)
+    stuck          NO_ANSWER (same calls three turns running)
+    tool_error     NO_ANSWER including the runner's error text
+    bad_arguments  BAD_ARGUMENTS
+
+## Behaviour
+
+1. If `max_turns < 1` or `max_answer_chars < 1`, raise (see Errors). Checked before
+   anything else.
+2. Parse `arguments` as JSON. The task is the first of `task`, `prompt`, `message`,
+   `description` whose value is a string that is not blank after trimming; it is used
+   trimmed. If parsing fails, the value is not an object, or no such key exists, return
+   `{"text": BAD_ARGUMENTS, "stop_reason": "bad_arguments", "turns": 0, "messages": []}`
+   without calling the model.
+3. Remove every tool whose `function.name` is `subagent` from `tools`. The remaining
+   names are the allowed names.
+4. `convo = [{"role": "system", "content": system}, {"role": "user", "content": task}]`.
+   Nothing from the parent conversation is included.
+5. Loop while `turns < max_turns - 1` (each pass is one model call, as in
+   `01-loop/agent-loop`):
+   a. Call `llm(convo, tools)` (no tools if the list is empty); `turns += 1`.
+      `content` = message content, trimmed.
+   b. `finish_reason == "length"`: append `{"role": "assistant", "content": content}`
+      (calls dropped, never run) and finish with `length`.
+   c. No tool calls and empty content: if a nudge is pending, finish with `empty` and
+      the conversation as it was before the nudge. Otherwise remember the conversation
+      and add `EMPTY_NUDGE` as a user message, or append `"\n\n" + EMPTY_NUDGE` to a
+      last user message. The empty reply is not recorded. Next turn.
+   d. A non-empty reply clears the pending nudge. Append the assistant message as
+      received. No tool calls: finish with `done` and `content` as the answer.
+   e. Signature = list of (name, arguments string) of the calls. Same as the previous
+      tool-calling turn: repeats += 1, else repeats = 0. repeats == 2: answer every call
+      with `STUCK_NOTE`, finish with `stuck`. repeats == 1: answer every call with
+      `REPEAT_NOTE` (not run), next turn.
+   f. Calls to allowed names go to `run_tools` (one call with a copy of the message
+      holding only those calls; not called at all if there are none). If it raises or
+      returns a different number of messages, answer every call of the turn with
+      `"Not run: the tool runner failed: " + error` and finish with `tool_error`.
+   g. Append one result per call in the original call order: the runner's result for
+      allowed calls, and for others `NO_NESTING` (name `subagent`) or
+      `"Not run: there is no tool named <name> here. Tools you can use: <a, b | none>."`.
+6. The last call (always made unless an earlier step finished): if `turns > 0`, add
+   `WRAP_UP` as a user message (or append it to a last user message, for example a
+   pending nudge). Call `llm(convo, None)`; `turns += 1`. Any tool calls in the reply
+   are ignored and never run; append `{"role": "assistant", "content": content}`.
+   `finish_reason == "length"` finishes with `length`; else if this was the only call
+   (`max_turns == 1`) and there is text, `done`; else `max_turns`.
+   With `max_turns == 1` the only call has no tools and no wrap-up note.
+7. Finish: with an empty answer, `text = NO_ANSWER + WHY[stop_reason] + error +
+   ". Do the task another way, or hand over a smaller one."` (error only for
+   tool_error). Otherwise clip the answer to `max_answer_chars` code points, adding
+   `"\n[... N more characters not shown]"`, then prefix `PARTIAL` for max_turns or
+   `CUT_OFF` for length.
+
+Constants (byte-identical in the three files):
+
+    SYSTEM        You are a helper working on one task for another AI assistant. You cannot see its conversation and you cannot ask it or the user anything, so work from the task and your tools alone. When you are done, reply with your final answer as plain text and call no more tools. That reply is all the other assistant will see, so include every fact it needs, such as file paths, names, numbers and what you could not find. Keep it under 300 words.
+    WRAP_UP       You have reached your turn limit and have no tools left. Reply now with your final answer: what you found, and what is still unknown.
+    REPEAT_NOTE   Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer.
+    STUCK_NOTE    Not run: the same call was repeated again, so the loop stopped.
+    EMPTY_NUDGE   Your last reply was empty. Continue the task, or give your final answer.
+    NO_NESTING    Not run: a subagent cannot start another subagent. Do the work yourself with the tools you have.
+    PARTIAL       [The subagent ran out of turns, so this answer may be incomplete.]\n\n
+    CUT_OFF       [The subagent's answer was cut off at its output limit.]\n\n
+    NO_ANSWER     The subagent stopped without an answer because
+    WHY           max_turns: it reached its turn limit
+                  length: its reply was cut off at its output limit
+                  empty: it gave two empty replies in a row
+                  stuck: it repeated the same tool call three turns running
+                  tool_error: its tool runner failed: <error>
+
+## Errors
+
+Raised (Python `SubagentError`, TypeScript `Error`, Rust `Err`):
+
+- `subagent: max_turns must be 1 or more`
+- `subagent: max_answer_chars must be 1 or more`
+- Errors from `llm` propagate unchanged (e.g. `HTTP 500: ...` from the project client);
+  the subagent's conversation so far is lost.
+
+Returned as text, not raised:
+
+- Bad arguments: `subagent: the arguments must be a JSON object with a "task" string saying what to do, such as {"task": "Find where the port is set and report the file and line."}`
+- Runner failure: `stop_reason: "tool_error"`, the runner's message (Python `str(e)`,
+  TypeScript `e.message`, Rust the Err text) or
+  `subagent: run_tools must return one tool message per tool call (got <n>, expected <m>)`
+  where the counts are of allowed calls only.
+
+## Integration
+
+- Put `subagent_tool(helper_tools)` in the main model's tool list. When the main model
+  calls it, run `subagent(call.arguments, ...)` and append
+  `{"role": "tool", "tool_call_id": call.id, "content": result.text}`. With
+  `01-loop/agent-loop`, do this inside the main `run_tools`.
+- The same `run_tools` may serve both loops. The subagent only passes on calls to tools
+  in its own list, so a runner that handles `subagent` is never re-entered from inside
+  a subagent, and a read-only helper cannot reach write tools the runner knows.
+- `run_tools` must limit the size of each result (`01-loop/tool-calling` does, 8000
+  characters by default). The subagent's own conversation grows with every result and
+  has no compaction hook.
+- If `llm` raises inside a subagent, a runner such as `01-loop/tool-calling` turns the
+  exception into an error tool result for the main model. Otherwise catch it yourself.
+- Use a smaller `max_turns` for small models and small windows; each turn adds a call
+  and a result to the subagent's context.
+- To log or show progress, keep `result.messages`; never splice it into the main
+  conversation, which defeats the purpose.
+- The tool name is fixed as `subagent`. To rename it, change `NAME` in the file.
+
+## Design rationale
+
+**Isolation.** The subagent gets only a system prompt and the task. The point is a
+clean context: the parent's history would fill a small window and give the helper the
+parent's goals rather than the one task. The cost is that the main model must write a
+task that stands alone, which the tool description asks for. Claude Code documents the
+same default (a fresh context without the conversation history), with a fork option
+that inherits the parent conversation; a fork is left out here.
+
+**No nesting, enforced twice.** The `subagent` tool is removed from the helper's list,
+and any call to it is still answered with `NO_NESTING` rather than passed to the
+runner. Depth limits exist elsewhere: Gemini CLI documents that subagents cannot call
+other subagents; Claude Code documents nesting up to three layers below the main
+conversation by default (configurable, 1 turns it off); Codex's config has
+`agents.max_depth`, default 1 in its source
+(https://github.com/openai/codex/blob/main/codex-rs/core/src/config/mod.rs), which lets
+the root spawn children but not grandchildren. Depth 1 is the simplest bound on cost
+and the one that prevents a small model handing the same task down a chain.
+
+**Allowed-list enforcement.** Callers commonly share one tool runner between the main
+loop and the subagent. The helper's tool list is the only permission boundary this
+function has, so it is enforced on every call, not only shown to the model. A call to
+a missing tool gets a result naming the tools it can use, so a small model can recover.
+
+**The last turn has no tools.** A turn limit that simply stops would often leave the
+main model with nothing, because small models stop to call tools, not to explain.
+Keeping the last call for a forced text answer, with a short wrap-up note, gives a
+usable partial answer. opencode documents the same at its `steps` limit (tools removed
+on the final step, asked to summarise in text). The answer is marked partial so the main model does not take it as complete. Claude
+Code documents marking output as partial at `maxTurns`.
+
+**Bounded answer.** The answer becomes a tool result in the main conversation, the
+window this function protects. The system prompt asks for under 300 words; the code
+clips at `max_answer_chars` (default 4000 code points, roughly 1000 tokens) and says
+how much was cut. The clip keeps the start, where the system prompt asks the model to
+put the facts.
+
+**Text, not exceptions, for model-caused problems.** Everything the main model might
+cause or be able to work around (bad arguments, no answer, partial answer, runner
+failure) comes back as tool-result text that starts with a plain explanation. Only
+caller mistakes (bad limits) raise. Model errors propagate, as in `agent-loop`.
+
+**Loop copied, not imported.** Project rule: no file imports another. The loop keeps
+`agent-loop`'s exits and note texts exactly (length, empty nudge, repeat note then
+stuck, runner failure), so behaviour is the same in both places. Differences:
+`before_turn` is left out (no compaction inside a subagent), the last turn is reserved,
+and calls are filtered by the allowed list.
+
+**Task aliases.** `prompt`, `message` and `description` are accepted for `task`. Small
+models trained on other agents' traces use those names; the meaning is unambiguous, so
+asking the model to resend would only cost a turn.
+
+**Left out.** Parallel subagents (several calls in one turn are run one after another
+by the caller's runner), background runs, named agent definitions with their own
+model and prompt (pass `system`, `tools` and `llm` per call instead), resuming a
+subagent (keep `messages` if you want to build that), and a wall-clock timeout
+(Gemini CLI documents `timeout_mins`; time is not available inside a deterministic
+function, so put a timeout in `llm`).
+
+Sources read:
+- Claude Code subagents: https://code.claude.com/docs/en/sub-agents
+- Gemini CLI subagents: https://github.com/google-gemini/gemini-cli/blob/main/docs/core/subagents.md
+- opencode agents: https://opencode.ai/docs/agents/
+- Codex subagents: https://learn.chatgpt.com/docs/agent-configuration/subagents
+
+## Local-model notes
+
+- Small models forget the subagent cannot see the conversation and write tasks such as
+  "check that file". The tool description says the helper starts fresh; there is no
+  check for vague tasks, because judging that needs a model.
+- Argument names from other agents (`prompt`, `description`) are accepted.
+- Hallucinated tools, or tools from the main conversation, are answered with a note
+  listing the helper's tools; the loop goes on.
+- A model may write a tool call on the last turn even though no tools are sent (the
+  project client also parses tool calls written as text). The call is ignored; text
+  beside it is the answer; with no text the reply is NO_ANSWER for max_turns.
+- Thinking models can return empty content: one nudge, then `empty`.
+- Repeated identical calls: one note, then `stuck`, as in `agent-loop`.
+- Low output limits: a cut-off reply is never run; its text comes back marked CUT_OFF.
+- Context: with a 16,000-token window and 8000-character tool results, roughly 6 to 8
+  tool turns fit (an estimate at 4 characters per token, not measured). The default of 10 turns assumes the runner clips harder or the files
+  are small.
+
+## Files
+
+- `subagent.py`, `subagent.ts`, `subagent.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 22 scripted cases (exact expected output and model requests)
+  and 2 live cases (behaviour checks on a real model, not yet run).
+- `test/driver.*`: adapters used by `tools/run_tests.py`, with fake `read_file` and
+  `add` tools (any other name gets "error: the runner ran unknown tool", which would
+  show if the allowed-list guard failed), a crash switch and a short-result switch.
+  Input `{"tool": true, "tools"}` returns the tool definition instead.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

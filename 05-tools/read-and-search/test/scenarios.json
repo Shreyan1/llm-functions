@@ -1,0 +1,2212 @@
+{
+  "function": "read_and_search",
+  "scenarios": [
+    {
+      "name": "returns the three tool definitions the model reads",
+      "input": {
+        "tool": true
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Path of the file, relative to the project folder."
+                  },
+                  "start_line": {
+                    "type": "integer",
+                    "description": "First line to read, counting from 1. Default 1."
+                  },
+                  "end_line": {
+                    "type": "integer",
+                    "description": "Last line to read. Default: the end of the file."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_files",
+              "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "description": "What to look for, such as def main or TODO|FIXME."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "File or folder to search in. Default: the whole project."
+                  },
+                  "literal": {
+                    "type": "boolean",
+                    "description": "Match pattern as plain text. Default false."
+                  }
+                },
+                "required": [
+                  "pattern"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_files",
+              "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "description": "A file name pattern, such as *.py. Folders go in path."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Folder to look in. Default: the whole project."
+                  }
+                },
+                "required": [
+                  "pattern"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads a whole small file with numbered lines and no note",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| import os\n2| \n3| \n4| def main():\n5|     print(\"Hello, world\")\n6| \n7| \n8| main()"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reads a line range and says how many lines the file has",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": 4, \"end_line\": 5}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "4| def main():\n5|     print(\"Hello, world\")\n[Showing lines 4-5 of 8.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a line number sent as text is refused, and the error says to leave out the quotes",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": \"4\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: start_line must be a line number of 1 or more, without quotes, such as 10."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops at max_lines and says which start_line to read next",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\"}",
+        "max_lines": 3
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| import os\n2| \n3| \n[Showing lines 1-3 of 8. Call read_file with start_line 4 to read more.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "stops at max_bytes but always shows at least one line",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": 4}",
+        "max_bytes": 10
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "4| def main():\n[Showing lines 4-4 of 8. Call read_file with start_line 5 to read more.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an end_line past the end of the file is cut to the last line",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/util/text.py\", \"end_line\": 99}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| def shout(text):\n2|     return text.upper() + \"!\"  # TODO: handle None"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a CRLF file without a final newline is read as lines without the CR",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"win.txt\"}"
+      },
+      "files": {
+        "win.txt": "first\r\nsecond\r\nthird"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| first\n2| second\n3| third"
+      },
+      "expect_files": {
+        "win.txt": "first\r\nsecond\r\nthird"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty file has no line 1, and the error says it has 0 lines",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"empty.txt\"}"
+      },
+      "files": {
+        "empty.txt": ""
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: start_line 1 is past the end of empty.txt, which has 0 lines."
+      },
+      "expect_files": {
+        "empty.txt": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a line over 500 characters is cut and marked",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"data.py\"}"
+      },
+      "files": {
+        "data.py": "x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab'\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa [line cut]"
+      },
+      "expect_files": {
+        "data.py": "x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab'\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text is read and numbered unchanged",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"notes.md\"}"
+      },
+      "files": {
+        "notes.md": "naïve café 😀 日本語\nsecond line\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| naïve café 😀 日本語\n2| second line"
+      },
+      "expect_files": {
+        "notes.md": "naïve café 😀 日本語\nsecond line\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file with a zero byte is refused as not text",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"blob.bin\"}"
+      },
+      "files": {
+        "blob.bin": "PK\u0000\u0003binary"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: blob.bin is not a text file (it is not UTF-8, or it has zero bytes), so it cannot be shown."
+      },
+      "expect_files": {
+        "blob.bin": "PK\u0000\u0003binary"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file that is not valid UTF-8 is refused as not text",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"latin1.txt\"}",
+        "write_bytes": {
+          "latin1.txt": [
+            99,
+            97,
+            102,
+            233,
+            10
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: latin1.txt is not a text file (it is not UTF-8, or it has zero bytes), so it cannot be shown."
+      },
+      "expect_files": {
+        "latin1.txt": "caf�\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder is not a file, and the error says how to list it",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: src is a folder, not a file. Use find_files with path \"src\" to list its files."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing file is an error that suggests find_files",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"app.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: app.py does not exist. Use find_files to look for it by name."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path that climbs out of the project is refused",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"../secret.txt\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: ../secret.txt is outside the project folder. Give a path inside it, relative to the project folder."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an absolute path outside the project is refused",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"/etc/hosts\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: /etc/hosts is outside the project folder. Give a path inside it, relative to the project folder."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an absolute path inside the project is accepted",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"$WORKDIR/src/util/text.py\"}",
+        "root": "$WORKDIR"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| def shout(text):\n2|     return text.upper() + \"!\"  # TODO: handle None"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a link to a file outside the project is refused",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"hosts.txt\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "links": {
+        "hosts.txt": "/etc/hosts"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: hosts.txt is outside the project folder. Give a path inside it, relative to the project folder."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a link to a file inside the project is followed",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"alias.md\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "links": {
+        "alias.md": "README.md"
+      },
+      "replies": [],
+      "expect": {
+        "result": "1| # Demo\n2| \n3| Run `python src/app.py`.\n4| TODO: write the docs"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "start_line 0 is refused, because lines are numbered from 1",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": 0}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: start_line must be a line number of 1 or more, without quotes, such as 10."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a start_line past the end names the number of lines",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": 20}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: start_line 20 is past the end of src/app.py, which has 8 lines."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an end_line before the start_line is refused",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\", \"start_line\": 5, \"end_line\": 2}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: end_line 2 is before start_line 5."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a whole number written as 2.0 is accepted",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/util/text.py\", \"start_line\": 2.0}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "2|     return text.upper() + \"!\"  # TODO: handle None\n[Showing lines 2-2 of 2.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a guessed argument name such as file_path leaves path missing, and the error shows a correct call",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"file_path\": \"src/app.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: path is missing or empty. Send arguments such as {\"path\": \"src/app.py\"}."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are not JSON are refused with an example",
+      "input": {
+        "name": "read_file",
+        "arguments": "path=src/app.py"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: the arguments are not a JSON object. Send one such as {\"path\": \"src/app.py\"}."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "empty arguments are read as an empty object, so the error names the missing path",
+      "input": {
+        "name": "read_file",
+        "arguments": ""
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_file: path is missing or empty. Send arguments such as {\"path\": \"src/app.py\"}."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown tool name is refused, naming the three tools",
+      "input": {
+        "name": "grep",
+        "arguments": "{\"pattern\": \"TODO\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_and_search: there is no tool called \"grep\". The tools are read_file, search_files and find_files."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a zero limit is refused",
+      "input": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"src/app.py\"}",
+        "max_bytes": 0
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "read_and_search: max_lines, max_bytes, max_results and max_files must each be 1 or more."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "search lists file:line: text in path order and skips .git and node_modules",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"TODO\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md:4: TODO: write the docs\nsrc/util/text.py:2:     return text.upper() + \"!\"  # TODO: handle None"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a regular expression with ^, \\w, + and | alternatives",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"^def \\\\w+\\\\(|^main\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/app.py:4: def main():\nsrc/app.py:8: main()\nsrc/util/text.py:1: def shout(text):"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a pattern with no capital letters ignores case",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"hello|todo\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md:4: TODO: write the docs\nsrc/app.py:5:     print(\"Hello, world\")\nsrc/util/text.py:2:     return text.upper() + \"!\"  # TODO: handle None"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a pattern with a capital letter matches case exactly",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"Todo|Hello\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/app.py:5:     print(\"Hello, world\")"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "literal searches for the text as written, brackets and all",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"print(\\\"Hello\", \"literal\": true}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/app.py:5:     print(\"Hello, world\")"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "literal sent as text is refused, and the error says true or false without quotes",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"print(\", \"literal\": \"true\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "search_files: literal must be true or false, without quotes."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a lazy repeat such as .*? matches like .*",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"re.*?n t\\\\w+\\\\.upper\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/util/text.py:2:     return text.upper() + \"!\"  # TODO: handle None"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "no matches says so",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"hello world\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "No matches for \"hello world\" in the project."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a group in the pattern is refused, saying how to fix it",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"def (main|shout)\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "search_files: the pattern has (, which is not supported. It may use . * + ? \\d \\w \\s ^ $ and |. Put \\ before a character to match it as itself, or set literal to true."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a repeat with nothing before it is refused",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"*.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "search_files: the pattern has a * that has nothing to repeat, which is not supported. It may use . * + ? \\d \\w \\s ^ $ and |. Put \\ before a character to match it as itself, or set literal to true."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an escape that is not supported is refused",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"\\\\bmain\\\\b\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "search_files: the pattern has \\b, which is not supported. It may use . * + ? \\d \\w \\s ^ $ and |. Put \\ before a character to match it as itself, or set literal to true."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_results caps the list and says there are more",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"e\"}",
+        "max_results": 2
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md:1: # Demo\nREADME.md:4: TODO: write the docs\n[Showing only the first 2 matches. Narrow the path or pattern.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path to one file searches only that file",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"TODO\", \"path\": \"README.md\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md:4: TODO: write the docs"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a skipped folder is searched when it is the path asked for",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"TODO\", \"path\": \"node_modules\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "node_modules/pkg/index.js:1: // TODO: from a dependency"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "files that are not text are skipped, and long matching lines are cut",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"abab'$|caf\\u00e9\"}"
+      },
+      "files": {
+        "blob.bin": "café\u0000",
+        "data.py": "x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab'\n",
+        "notes.md": "naïve café 😀 日本語\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "data.py:1: x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa [line cut]\nnotes.md:1: naïve café 😀 日本語"
+      },
+      "expect_files": {
+        "blob.bin": "café\u0000",
+        "data.py": "x = 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab'\n",
+        "notes.md": "naïve café 😀 日本語\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a search that stops at max_files says some files may be missing",
+      "input": {
+        "name": "search_files",
+        "arguments": "{\"pattern\": \"TODO\"}",
+        "max_files": 2
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md:4: TODO: write the docs\n[Looked at only 2 files and folders, so some matches may be missing.]"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "find matches file names in every folder, in path order, skipping node_modules",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"*.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/app.py\nsrc/util/text.py"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a leading **/ is dropped, because every folder is looked in anyway",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"**/text.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/util/text.py"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a name pattern with a folder in it is refused, and the error says to put the folder in path",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"src/*.py\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "find_files: the pattern \"src/*.py\" has a /, but it matches file names only. Put the folder in path instead, such as {\"pattern\": \"*.py\", \"path\": \"src\"}."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "find ignores case, and ? matches one character",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"readme.??\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "README.md"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "find with a path lists only that folder",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"*\", \"path\": \"src/util\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "src/util/text.py"
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "find with no match says so",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"pattern\": \"*.rs\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": "No files match \"*.rs\" in the project."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing pattern is refused with an example",
+      "input": {
+        "name": "find_files",
+        "arguments": "{\"path\": \"src\"}"
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "find_files: pattern is missing or empty. Send arguments such as {\"pattern\": \"*.py\"}."
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "driver: the model finds a file, reads it and answers",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does shout return?"
+          }
+        ]
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "find_files",
+              "arguments": {
+                "pattern": "text.py"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "src/util/text.py"
+              }
+            }
+          ]
+        },
+        {
+          "content": "It returns the text in capitals with an exclamation mark."
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 3,
+          "calls": [
+            "find_files",
+            "read_file"
+          ],
+          "answer": "It returns the text in capitals with an exclamation mark."
+        }
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What does shout return?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What does shout return?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "find_files",
+                    "arguments": "{\"pattern\":\"text.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "src/util/text.py"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What does shout return?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "find_files",
+                    "arguments": "{\"pattern\":\"text.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "src/util/text.py"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"src/util/text.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "1| def shout(text):\n2|     return text.upper() + \"!\"  # TODO: handle None"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "driver: a call with a guessed argument name gets an error and the model corrects it",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Show me README.md."
+          }
+        ]
+      },
+      "files": {
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        ".git/config": "[core]\n\tTODO = no\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "file_path": "README.md"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "README.md"
+              }
+            }
+          ]
+        },
+        {
+          "content": "It is a short readme with a TODO."
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 3,
+          "calls": [
+            "read_file",
+            "read_file"
+          ],
+          "answer": "It is a short readme with a TODO."
+        }
+      },
+      "expect_files": {
+        ".git/config": "[core]\n\tTODO = no\n",
+        "README.md": "# Demo\n\nRun `python src/app.py`.\nTODO: write the docs\n",
+        "node_modules/pkg/index.js": "// TODO: from a dependency\n",
+        "src/app.py": "import os\n\n\ndef main():\n    print(\"Hello, world\")\n\n\nmain()\n",
+        "src/util/text.py": "def shout(text):\n    return text.upper() + \"!\"  # TODO: handle None\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Show me README.md."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Show me README.md."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"file_path\":\"README.md\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "read_file: path is missing or empty. Send arguments such as {\"path\": \"src/app.py\"}."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Show me README.md."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"file_path\":\"README.md\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "read_file: path is missing or empty. Send arguments such as {\"path\": \"src/app.py\"}."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"README.md\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "1| # Demo\n2| \n3| Run `python src/app.py`.\n4| TODO: write the docs"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file. Each line starts with its number and | , which are not part of the file. A long file comes in parts, and the reply says which start_line to read next.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project folder."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "description": "First line to read, counting from 1. Default 1."
+                    },
+                    "end_line": {
+                      "type": "integer",
+                      "description": "Last line to read. Default: the end of the file."
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "description": "Search inside files and list each matching line as path:line: text. pattern is a regular expression with . * + ? \\d \\w \\s ^ $ and |, but no ( ) or [ ], unless literal is true. A pattern with no capital letters ignores case. Skips .git, node_modules and the like.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "What to look for, such as def main or TODO|FIXME."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "File or folder to search in. Default: the whole project."
+                    },
+                    "literal": {
+                      "type": "boolean",
+                      "description": "Match pattern as plain text. Default false."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "find_files",
+                "description": "Find files by name in a folder and all the folders inside it, and list their paths. In pattern, * matches any run of characters and ? any one character, such as *.py or test_*.py. Case is ignored.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string",
+                      "description": "A file name pattern, such as *.py. Folders go in path."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Folder to look in. Default: the whole project."
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "finds the file that defines a function",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the tools to look at the project before you answer. Answer briefly."
+          },
+          {
+            "role": "user",
+            "content": "Which file defines the function parse_config? Answer with the file path."
+          }
+        ]
+      },
+      "files": {
+        "app/main.py": "from app.config.loader import parse_config\n\n\ndef run():\n    return parse_config('settings.ini')\n",
+        "app/config/loader.py": "def parse_config(path):\n    with open(path) as f:\n        return dict(line.split('=', 1) for line in f)\n",
+        "app/config/defaults.py": "PORT = 8443\nHOST = 'localhost'\n",
+        "README.md": "# App\n\nA small app.\n"
+      },
+      "checks": [
+        {
+          "path": "result.failed",
+          "op": "absent"
+        },
+        {
+          "path": "result.answer",
+          "op": "contains",
+          "value": "loader.py"
+        }
+      ]
+    },
+    {
+      "name": "reads a setting from a file it has to find",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Use the tools to look at the project before you answer. Answer briefly."
+          },
+          {
+            "role": "user",
+            "content": "What is the default PORT number in this project?"
+          }
+        ]
+      },
+      "files": {
+        "app/main.py": "from app.config.loader import parse_config\n\n\ndef run():\n    return parse_config('settings.ini')\n",
+        "app/config/loader.py": "def parse_config(path):\n    with open(path) as f:\n        return dict(line.split('=', 1) for line in f)\n",
+        "app/config/defaults.py": "PORT = 8443\nHOST = 'localhost'\n",
+        "README.md": "# App\n\nA small app.\n"
+      },
+      "checks": [
+        {
+          "path": "result.failed",
+          "op": "absent"
+        },
+        {
+          "path": "result.answer",
+          "op": "contains",
+          "value": "8443"
+        }
+      ]
+    }
+  ]
+}

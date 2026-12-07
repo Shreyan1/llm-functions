@@ -1,0 +1,242 @@
+# batch
+
+> A tool the main model calls to run one instruction on every item of a list. Each item
+> becomes its own task, handed to a worker function the caller passes in (usually a
+> fresh `subagent`); at most `concurrency` tasks run at once, a list longer than
+> `max_items` is refused, and one result per item comes back in list order, with each
+> failure recorded as that item's result. Independent reference code, not the source of
+> any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      batch_tool(max_items=10) -> dict
+                batch(arguments, worker, concurrency=1, max_items=10, max_result_chars=1000) -> dict
+                class BatchError(Exception)
+                worker(task: str) -> str            raise to fail the item
+    TypeScript  batchTool(maxItems = 10) -> Tool
+                batch(argumentsText, worker, {concurrency?, maxItems?, maxResultChars?})
+                    -> Promise<BatchResult>
+                defaults: concurrency = 1, maxItems = 10, maxResultChars = 1000
+                type Worker = (task: string) => Promise<string> | string   throw to fail
+                ItemResult and BatchResult are exported types
+    Rust        batch_tool(max_items: usize) -> Value
+                batch(arguments: &str,
+                      worker: Worker,          // = &(dyn Fn(&str) -> Result<String, String> + Sync)
+                      concurrency: usize,      // 1 in the other languages
+                      max_items: usize,        // 10
+                      max_result_chars: usize) // 1000
+                      -> Result<Value, String>
+
+## Inputs and outputs
+
+- `max_items` (batch_tool): written into the tool description as "At most N items per
+  call." Pass the same number to `batch`.
+- Tool definition returned: name `batch`; required parameters `instruction` (string) and
+  `items` (array of strings). The description says each item goes to its own helper that
+  starts fresh and cannot see this conversation or the other items, that the instruction
+  must be doable from the item alone, and that one short answer per item comes back in
+  order with failures marked. Returned fresh on every call (rule R6).
+- `arguments`: the tool call's `function.arguments`, a JSON string as the model sent it.
+  Callers using `batch` from code pass `json.dumps({"instruction": ..., "items": [...]})`.
+- `worker(task)`: does one item. Receives the task text (see Behaviour 5) and returns the
+  answer text. Python raises, TypeScript throws or rejects, Rust returns `Err(why)` to
+  mark the item failed. It is called from several threads at once in Python and Rust
+  (when concurrency > 1), and concurrently on one event loop in TypeScript, so it must
+  not share mutable state without a lock. In Rust it must be `Sync`.
+- `concurrency`: the most worker calls in flight at once. 1 or more.
+- `max_items`: the most items one call may hold, counted after blanks and repeats are
+  dropped. 1 or more.
+- `max_result_chars`: the most characters (Unicode code points) of each answer or error
+  kept. 1 or more.
+- Result: `{"text", "stop_reason", "succeeded", "failed", "results"}`.
+  - `text`: the tool result for the main model. Never empty.
+  - `stop_reason`: `done`, `bad_arguments` or `too_many`.
+  - `succeeded`, `failed`: counts; both 0 unless `done`.
+  - `results`: one `{"item", "ok", "text"}` per item in list order (after blanks and
+    repeats are dropped); `item` is the full item text, `text` is the clipped answer
+    (ok) or the clipped error message (not ok). Empty unless `done`.
+
+## Behaviour
+
+1. Argument checks first: `concurrency < 1`, `max_items < 1`, `max_result_chars < 1`
+   raise, in that order. Rust takes `usize`, so only 0 is possible there.
+2. `arguments` is parsed as JSON. Not JSON, or not an object: `bad_arguments`.
+3. Instruction: the first of `instruction`, `task`, `prompt` that is a string with
+   non-whitespace content, trimmed.
+4. Items: the `items` value.
+   - A string is parsed as JSON; if that gives an array it is used, otherwise the string
+     is split on "\n" (one item per line).
+   - Anything else that is not an array gives no items.
+   - Each entry: a string is used as it is; any other JSON value (number, bool, null,
+     object, array) becomes its compact JSON text, keys in order, non-ASCII unescaped.
+     Then trimmed. Empty entries are dropped. An entry equal to an earlier kept entry is
+     dropped and counted as a repeat. Order of first appearance is kept.
+   - Blank instruction or no items left: `bad_arguments`, no worker call.
+5. More items than `max_items`: `too_many`, no worker call. Text:
+   "batch: N items is more than the limit of M. Call batch again with at most M items at
+   a time."
+6. Task per item, byte for byte:
+   instruction + "\n\nItem: " + item + "\n\n" + NOTE, where NOTE is
+   "Other helpers handle the other items, so work on this item only. Keep your answer
+   under 150 words."
+7. Lanes: min(concurrency, number of items). Each lane repeatedly takes the next untaken
+   index (shared counter; atomic in Rust, single-threaded in TypeScript, the executor's
+   queue in Python) until none are left, and stores the item's result at that index.
+   Items are started in list order; they may finish in any order; results never move.
+8. One item: call the worker. If it raises / throws / returns Err, the result is
+   `ok: false` with the error message (Python: `str(e)`, or the exception class name if
+   that is empty; TypeScript: `e.message`, or `e.name` if empty, or `String(e)` for a
+   non-Error) clipped. Otherwise the answer is trimmed; empty gives `ok: false` with
+   "The worker returned an empty answer."; else `ok: true` with the clipped answer.
+9. Clipping: more than `max_result_chars` code points keeps the first `max_result_chars`
+   and appends "\n[... K more characters not shown]".
+10. Summary text: "Items run: N. Succeeded: S. Failed: F." then, if any repeats were
+    dropped, " Repeated items run once: R."; then for each item in order
+    "\n\n[i] LABEL\n" + ("Failed: " if not ok) + text. LABEL is the item's first line
+    (up to the first "\n"), cut to 100 code points, with "..." appended whenever the label
+    is not the whole item.
+11. A worker failure never stops other items and never raises from `batch`. A Rust
+    worker that panics is a bug: the panic is passed on (`resume_unwind`), not recorded.
+12. The input string is never changed; no clock, randomness or environment is read.
+
+## Errors
+
+Raised (Python `BatchError`, TypeScript `Error`, Rust `Err(String)`):
+
+- `batch: concurrency must be 1 or more`
+- `batch: max_items must be 1 or more`
+- `batch: max_result_chars must be 1 or more`
+
+Returned as text with a stop_reason (the main model should read these and fix its call):
+
+- `bad_arguments`: `batch: the arguments must be a JSON object with an "instruction"
+  string and an "items" list of strings, such as {"instruction": "Say in one line what
+  this file does.", "items": ["a.py", "b.py"]}`
+- `too_many`: see Behaviour 5.
+
+Errors from the worker (including errors from `llm` inside it) are recorded per item and
+never propagate.
+
+## Integration
+
+- Give `batch_tool(max_items)` to the main model only. Do not give it to a subagent that
+  a batch worker runs, or a batch can start batches. `07-multi-agent/subagent` removes
+  only a tool named `subagent` from the helper's list, so filter `batch` out yourself.
+- A typical worker wraps `subagent`:
+  `out = subagent(json.dumps({"task": task}), llm, read_only_tools, run_tools, max_turns=6)`;
+  raise `RuntimeError(out["text"])` when `out["stop_reason"] != "done"` so partial or
+  failed runs are marked failed (their text still reaches the main model, clipped).
+  `subagent`'s own system prompt asks for under 300 words; batch's NOTE asks for under
+  150 and clips at `max_result_chars`.
+- Put `out["text"]` in the `tool` message for the call. `results` is for logs or for
+  code that wants structured answers.
+- Worst-case size of the tool result: about `max_items * (max_result_chars + 150)`
+  characters. With the defaults (10, 1000) that is about 11,500 characters, roughly
+  3,000 tokens. Lower both on a 16,000-token window.
+- Concurrency and the model client:
+  - Python `00-start-here/client` `make_llm` is safe to call from several threads
+    (urllib, a shared counter only used for invented call ids).
+  - TypeScript `makeLlm` uses fetch; concurrent calls are fine.
+  - Rust `make_llm` returns a closure that is not `Sync` (its call counter is a `Cell`),
+    so it cannot be called from worker threads directly. Either build one client per
+    worker call (cheap: it holds a ureq agent and strings), or serve model calls from
+    one thread over a channel, as `test/driver.rs` does.
+- Edits: workers that write files at once can collide. Give each a separate directory
+  or git worktree, or use batch only for read-only work (review, triage, explain).
+- Choosing `concurrency`:
+  - Local server: 1, unless the server was started with several slots, then the slot
+    count. Above the slot count requests only queue at the server, and each request's
+    timeout keeps running while it waits.
+  - Hosted API: a small number such as 4, under the provider's rate limit.
+
+## Design rationale
+
+**Tool with text results, not exceptions.** Like `subagent`, the call comes from the main
+model, so a malformed call returns text telling the model how to fix it. Only caller
+mistakes (bad limits) raise.
+
+**Worker passed in.** Batch is the fan-out; what one item means (a subagent, a single
+request, a shell command plus a model) is the caller's choice. This keeps every file
+standalone and lets tests use a fake worker.
+
+**Refuse over the limit instead of truncating.** Running the first N and skipping the
+rest does half the job silently and leaves the model to work out what remains.
+Refusing costs nothing, states the limit, and the model splits the list. Claude Code's
+subagent limit is documented as failing a spawn past the concurrency limit with an
+error; this applies the same idea to the total.
+
+**Total cap and concurrency cap are separate.** Concurrency protects the server; the
+total protects the main context window (every answer comes back into it) and the bill.
+
+**Order by slot, not by completion.** Results are written into the item's index, so the
+output is the same whatever order items finish in. That keeps test output exact at any
+concurrency and makes "[3]" always mean the third item.
+
+**Python threads.** A model call is a blocking HTTP request; the GIL is released while
+waiting on the socket, so threads overlap them well. `ThreadPoolExecutor.map` hands out
+items in order to at most `max_workers` threads and returns results in input order. The
+executor is created per call and shut down when the call returns.
+
+**TypeScript promise pool.** One event loop, so no locks: `min(concurrency, n)` async
+lanes share a `next` index; `next++` cannot race. `Promise.all` waits for all lanes.
+`runOne` never throws, so one failure cannot reject the pool.
+
+**Rust scoped threads.** `std::thread::scope` lets threads borrow `items` and `tasks`
+without `Arc` or cloning, and joins them before returning. An `AtomicUsize` hands out
+indices. No async runtime, because function files may use only `std` and `serde_json`.
+The worker must be `Sync` because several threads call it.
+
+**Dedupe and blank removal.** Repeating an item doubles cost for the same answer; small
+models do repeat list entries, and newline-split strings have blank lines.
+
+**Strings from other values.** A model may send numbers or objects as items. Compact
+JSON text is a faithful, language-identical rendering.
+
+**The NOTE in each task.** The worker knows nothing of the batch. Telling it that other
+helpers have the other items stops it from trying to do the whole list, and the word
+limit keeps the combined result small.
+
+**Label clipping.** Items can be long (a test log). The full item is in `results`; the
+summary repeats only its first line, up to 100 characters, so the model can tell which
+answer is which without paying for the item twice.
+
+**No retries, timeouts or cancellation.** Each depends on the worker and the server: a
+subagent already has a turn limit, and the model client has a timeout. A batch where
+every item fails (server down) returns quickly with every failure recorded; the model
+sees the shared error and can stop.
+
+**How the tests stay deterministic.** The scripted fake model answers requests in the
+order they arrive, so cases that call it run at concurrency 1. Concurrency cases use a
+fake worker and a barrier sized to the expected number of simultaneous items: the
+barrier only opens when that many are in flight, so a serial implementation fails the
+case (Python times out at 10 s and records failures; TypeScript and Rust never finish),
+and the reported `peak_in_flight` shows the cap was not exceeded.
+
+## Local-model notes
+
+- llama-server (llama.cpp) sets its slot count with `--parallel` (documented default
+  -1, auto) and can share one KV buffer across slots (`--kv-unified`). With a split
+  cache each slot gets only part of the context. Check the slot count before raising
+  `concurrency`.
+- Ollama is documented as serving one request at a time per model on most backends
+  unless `OLLAMA_NUM_PARALLEL` is set, queueing up to 512 (`OLLAMA_MAX_QUEUE`) and
+  answering 503 beyond that. Parallel requests multiply the context memory allocated
+  (4 parallel at 2K needs memory for 8K).
+- Items as one string (JSON text or lines), repeated items, and the instruction under
+  `task` or `prompt` are all handled (Behaviour 3 and 4).
+- Empty replies are failures, not answers.
+- No live run has been made yet; the live case (upper-casing three words, one request
+  each, concurrency 1) is written for a 4B model.
+
+## Files
+
+- `batch.py`, `batch.ts`, `batch.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 19 scripted cases (exact output and exact requests) and one
+  live case.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. Three modes: tool definition;
+  model worker (one request per item: a fixed system message and the task); fake worker
+  (answers looked up by a key found in the task, "raise: ..." fails, optional barrier and
+  `peak_in_flight`). The Rust driver serves model calls on its main thread over a
+  channel because the client is not `Sync`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

@@ -1,0 +1,202 @@
+# init
+
+> Draft a starter instruction file (AGENTS.md or similar) for a project from a bounded set of its files, in
+> one model call, or an improved copy of the file that is already there. The function never writes the file.
+> Independent reference code, not the source of any product. `/init` in Claude Code, Codex CLI, Gemini CLI
+> and opencode is described from public documentation only; this file does not describe how any tool is built.
+
+## Signatures
+
+    Python      init(root, llm, names=("AGENTS.md",), max_chars=2000, max_entries=50, max_bytes=16384,
+                     focus="") -> dict
+                raises InitError
+    TypeScript  init(root: string, llm: LLM, {names?, maxChars?, maxEntries?, maxBytes?, focus?}) -> Promise<Result>
+                throws Error
+                Result = {path: string, mode: string, draft: string, commands: string[], read: string[]}
+    Rust        init(root: &str, llm: Llm, names: &[&str], max_chars: usize, max_entries: usize,
+                     max_bytes: usize, focus: &str) -> Result<Value, String>
+                Llm = &dyn Fn(&[Value], &[Value]) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `root`: the project root, an existing folder. Links are resolved; every file is read relative to the real
+  root. The caller decides what the root is (for example `git rev-parse --show-toplevel`).
+- `llm(messages, tools)`: called exactly once with two messages (system, user) and no tools, unless an
+  argument or the existing file is rejected first, in which case it is not called.
+- `names`: instruction file names in priority order, the same meaning as in `03-memory/instruction-files`.
+  Default `["AGENTS.md"]`. A name may hold a subfolder (`.claude/CLAUDE.md`). Must be non-empty and contain
+  no empty string.
+- `max_chars`: each gathered project file is clipped to this many Unicode code points in the prompt.
+  Default 2000. Must be 1 or more. The existing instruction file is never clipped.
+- `max_entries`: at most this many top-level entries are listed. Default 50. 0 lists none (the
+  "... and N more" line still appears). Negative is an error in Python and TypeScript (Rust cannot express it).
+- `max_bytes`: limit in UTF-8 bytes on the existing instruction file and on the draft. Default 16384, the
+  same as the default total cap of `instruction-files`. Must be 1 or more.
+- `focus`: optional text appended to the request as `"\n\nPay special attention to: " + focus`.
+- Result:
+  - `path`: the file name the draft is for, exactly as given in `names` (relative to `root`).
+  - `mode`: `"improve"` when that file exists with text (the draft is an improved copy), else `"create"`.
+  - `draft`: the file content, with outer whitespace removed and one trailing `"\n"`.
+  - `commands`: the likely commands found in the manifests (rule 6), also shown to the model.
+  - `read`: the names of the files whose text was sent to the model, in prompt order; in improve mode the
+    instruction file itself is last.
+
+## Behaviour
+
+1. Argument checks, in this order: `names`, `max_chars`, `max_entries`, `max_bytes`, `root` is a folder.
+2. A file is *usable* when its real path (links resolved) is a regular file inside the real root. Anything
+   else (missing, a folder, a broken link, a link leading outside the root) is treated as absent.
+3. Current file: for each name in `names`, in order, skip it unless usable; if its size on disk is over
+   `max_bytes`, error; read it (a file over 1 MiB reads as empty); if it cannot be read or is not UTF-8,
+   error; remove a leading BOM; if what is left, stripped of spaces, tabs, CR and LF, is not empty, it is the
+   current file and the search stops. If no name qualifies, `path` is `names[0]` and `mode` is `"create"`.
+   A blank file therefore falls through to the next name, as in `instruction-files`.
+4. Listing: the names in the real root, except `.git`, sorted by code point. A name that is a folder
+   (following links) gets a trailing `/`. The first `max_entries` are kept; if more exist, the line
+   `... and <n> more` follows.
+5. Facts, in this order: the first usable name among `README.md`, `README.rst`, `README.txt`, `README`; then
+   each of `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Makefile`, `.cursorrules`,
+   `.github/copilot-instructions.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` except the one equal to `path`.
+   Each is kept only if usable, at most 1 MiB, valid UTF-8 and not blank. So instruction files of other
+   tools (and other names in `names`) are sent as facts, which migrates their rules into the draft.
+6. Likely commands, built from the full (unclipped) text of the facts, in this order:
+   - `package.json` parsed as JSON; if its `scripts` is an object, each script name containing one of
+     `build test lint check format dev start`, sorted by code point, becomes `<runner> run <name>`, where
+     runner is `pnpm` (pnpm-lock.yaml), `yarn` (yarn.lock), `bun` (bun.lock or bun.lockb), else `npm`. Lock
+     files are checked by existence only. Invalid JSON gives no scripts.
+   - `pyproject.toml`: if its text contains `pytest`, add `pytest`; if it contains `ruff`, add
+     `ruff check .`; each prefixed with `uv run ` when `uv.lock` exists.
+   - `Cargo.toml` present: `cargo build`, `cargo test`, `cargo clippy`.
+   - `go.mod` present: `go build ./...`, `go test ./...`, `go vet ./...`.
+   - `Makefile`: each line split at its first `:`; the part before, stripped of spaces, is a target if it is
+     non-empty, made only of ASCII letters, digits, `-` and `_`, the character after the colon is not `=`,
+     and it contains one of the words above. It becomes `make <target>`. Recipe lines (tab-indented),
+     `.PHONY` and `VAR := x` never match.
+   - Duplicates are removed keeping the first; at most 20 are kept.
+7. Request: system message `SYSTEM`; user message
+   `"<project>\n" + parts joined by "\n\n" + "\n</project>\n\n"`, where parts are
+   `"Top-level entries in the project folder:\n" + listing lines (or "(none)")`, then, if any commands,
+   `"Likely commands, found in the files below:\n" + "- " lines`, then one
+   `<file path="NAME">\nCLIPPED\n</file>` per fact. Clipped text is stripped of outer whitespace; when over
+   `max_chars` it is the first `max_chars` code points, stripped, plus `\n[... <n> more characters not shown]`.
+   In improve mode `<current path="PATH">\nTEXT\n</current>\n\n` follows, with the whole current file.
+   Then `IMPROVE` or `CREATE` with `{name}` replaced by `path`, then the focus line if any.
+8. Reply: content stripped of spaces, tabs, CR and LF, then unwrapped: if the first line ends with `:`, it is
+   skipped, and blank lines after it too; if the next line starts with three backticks, the last line is
+   exactly three backticks (after stripping), and there are at least two lines from the opening fence on,
+   the result is the lines between them, stripped. Otherwise the text is unchanged.
+9. Checks after unwrapping, in order: `finish_reason == "length"` gives one of the two cut-off errors;
+   an empty draft is an error; a draft over `max_bytes` UTF-8 bytes is an error.
+10. Nothing is written. The inputs are not modified.
+
+## Errors
+
+- `init: names must list at least one file name`
+- `init: max_chars must be 1 or more`
+- `init: max_entries must be 0 or more` (Python and TypeScript only)
+- `init: max_bytes must be 1 or more`
+- `init: root is not a folder: <root as given>`
+- `init: <name> is over max_bytes (<max_bytes>), so it cannot be improved safely`
+- `init: <name> cannot be read as UTF-8 text`
+- `init: the reply was cut off before any draft was written. The model probably spent its whole output on thinking: raise the output limit or turn thinking off`
+  (empty draft and `finish_reason` `length`)
+- `init: the draft was cut off at the output limit. Raise the output limit and try again`
+- `init: the model returned an empty draft` (also when the reply is only an empty code fence)
+- `init: the draft is over max_bytes (<max_bytes>). Ask for a shorter file`
+- Rust only: `init: cannot list root: <os error>` if the folder cannot be listed. Python and TypeScript let
+  the operating-system error propagate in that case.
+- Errors raised by `llm` propagate unchanged.
+
+## Integration
+
+- Show the draft before writing it. In improve mode show a diff against the current file; the model may
+  have dropped or reworded a rule. Then write `draft` to `root/path` yourself.
+- Use the same `names` as the agent passes to `instruction-files`, so the drafted file is the one that will
+  load. For a Claude-like setup, `names=["CLAUDE.md", "AGENTS.md"]` improves whichever of the two has text,
+  and creates `CLAUDE.md` when neither has.
+- Show `read` to the user: those files went to the model server.
+- If `path` is a link to another file inside the root (for example `CLAUDE.md` linked to `AGENTS.md`),
+  writing to it changes the target file, which is usually what is wanted. A link leading outside the root is
+  treated as absent, so `mode` is `"create"`; check for a link before writing in that case.
+- Only the root is examined. To draft a file for a package in a monorepo, call it again with that package's
+  folder as `root`; `instruction-files` loads the package file after the root file.
+- The facts are the files named here and nothing else. To pass more (CI workflow, contributing guide),
+  put the important lines into `focus`, or extend `FACT_FILES` in your copy.
+- After writing, rebuild the system prompt (`01-loop/system-prompt`) with the new file. A new instruction
+  file changes the start of the prompt, so a server prompt cache is rebuilt once.
+
+## Design rationale
+
+**Return, do not write.** The public docs of the tools differ on writing: Codex CLI documents a scaffold to
+review, edit and commit; Claude Code documents suggesting improvements instead of overwriting an existing
+CLAUDE.md, and an opt-in flow that presents a reviewable proposal before writing files; opencode documents
+improving an existing AGENTS.md in place. Returning the draft lets the caller do any of these, and makes it
+impossible for this function to overwrite a file nobody has seen.
+
+**Improve rather than refuse or overwrite.** An existing file is the most valuable input there is: it holds
+what people learned the hard way. It goes into the request whole, after the project facts, with an
+instruction to keep every rule the files do not contradict and to fix stale commands. Refusing would push
+users to delete the file; overwriting would lose it.
+
+**Existing file over max_bytes is an error.** Clipping it would make the model rewrite only the start, and a
+caller writing that draft back would silently delete the rest. `max_bytes` shares its default with
+`instruction-files`, which would not have loaded a larger file whole. The draft is held to the same limit.
+
+**A bounded, fixed set of facts.** The request size has a known ceiling (11 files of at most `max_chars`, a
+listing of at most `max_entries`, and the existing file of at most `max_bytes`), about 10,000 tokens with the
+defaults for mostly ASCII text, which leaves room in a 16,000-token window. The tools in "In real tools" let
+an agent explore with tools over several turns; that is out of reach for a single call to a small model.
+
+**Commands found in code.** Exact commands are the content most worth having in an instruction file and the
+content a small model most often invents. Script names and Makefile targets are read without the model and
+listed in the prompt, so the model only needs to copy. The word filter keeps deploy and release scripts out.
+The runner is chosen by lock file because `npm run x` in a pnpm or yarn project can install different
+dependencies.
+
+**Short output.** The prompt asks for three sections (Commands, Layout, Conventions), under 50 lines, facts
+from the input only, no general advice and no description of the code. Gloaguen et al., "Evaluating
+AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?" (arXiv:2602.11988, 2026), report
+that context files did not generally improve task success, raised inference cost by over 20%, and that
+repository overviews were not helpful, while non-standard practices were the useful part.
+
+**Other tools' rule files as input.** `.cursorrules`, `.github/copilot-instructions.md`, `CLAUDE.md`,
+`GEMINI.md` and `AGENTS.md` (other than the target) are read as facts. Claude Code documents its `/init`
+incorporating Cursor and Copilot rules; opencode documents including references to existing instruction
+sources. This turns a migration into the same call.
+
+**Links and privacy.** Every file is checked after resolving links, as in `instruction-files`, so a
+committed symlink named README.md cannot send a key file to the model server. Only names are listed, never
+the content of unlisted files.
+
+**No questions to the user.** opencode and Claude Code's opt-in flow document asking follow-up questions.
+A function with one model call cannot; `focus` is where the caller passes what the user already said.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- CI workflow files (`.github/workflows/*.yml`) as facts; they often hold the exact test command.
+- Lower-level folders in a monorepo (one draft per package).
+- A question round: let the model return questions, ask the user, then draft.
+- More manifests (Gemfile, pom.xml, build.gradle, composer.json, deno.json).
+
+## Local-model notes
+
+- No live model was available when this was written, so the two live cases have not been run. They check
+  that a pnpm project's draft contains `pnpm run test` and not `yarn`, and that an improved file keeps an
+  existing rule ("cents") and names `pytest`, with the instruction file on disk unchanged.
+- Wrapping the whole answer in a Markdown code fence, often after a line like "Here is the file:", is common
+  in small instruction-tuned models; the unwrap rule removes it.
+- Thinking models can spend the whole output limit on reasoning; that gives the cut-off error that says so.
+- `<think>...</think>` text inside the content is removed by the client in `00-start-here/client` before
+  `init` sees the reply.
+
+## Files
+
+- `init.py`, `init.ts`, `init.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (files, links and raw bytes created in a temporary folder; exact
+  expected result, files and request) and two live cases (behaviour checks on a real model, not yet run).
+- `test/driver.*`: adapters used by `tools/run_tests.py`. They accept `write_bytes` to create files that are
+  not valid UTF-8.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.
