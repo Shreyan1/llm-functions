@@ -74,7 +74,7 @@ a { color: #0000EE; } a:visited { color: #551A8B; } a:active { color: #f00; }
 .root .main { grid-column: 1; min-width: 0; } .root .aside { grid-column: 2; padding-top: 78px; } .root .aside .xbox:last-child { margin-bottom: 4px; }
 @media (min-width: 1200px) {
   .page.root { grid-template-columns: minmax(0, 1fr) 436px; column-gap: 30px; }
-  .root .aside { display: flex; gap: 16px; align-items: flex-start; padding-top: 70px; } .root .aside .xbox { flex: 1; margin: 0; } }
+  .root .aside { display: flex; flex-direction: column; gap: 40px; padding-top: 52px; } .root .aside .xbox { margin: 0; padding: 12px 24px 8px 60px; } }
 .root .list, .root .after, .root .foot { grid-column: 1 / -1; }
 .hdr { background: #e4fbdc; border: 1px solid #7fb870; padding: 10px 20px 8px; margin: 4px 0 2px; }
 .hdr .lead { font-size: 20px; margin: 0 0 8px; } .hdr .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
