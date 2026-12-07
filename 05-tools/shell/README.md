@@ -107,6 +107,7 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Who chooses the working folder?** The caller, so a small model has one argument fewer to get wrong. The model can still write `cd sub && make`, and every call starts again in the same folder.
 - **Why cap bytes, not characters?** The cap applies while reading, before decoding, so memory stays bounded however much a command prints. A cut can split a character, which shows as U+FFFD.
 - **What is allowed to run?** Not decided here. Run `check_permission` from 06-safety/permission-rules first.
+- **Is the command isolated?** No. ==It runs with the agent's own rights==, so it can read and change anything the agent can. Wrap it with `06-safety/sandbox` to limit writes and the network, or run the agent in a container.
 
 ## Use it
 

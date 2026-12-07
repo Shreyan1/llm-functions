@@ -110,6 +110,7 @@ Each of these could have gone another way. This is the choice made here, and why
 - **What happens to a cut-off reply?** Half an argument list is worse than none, so the loop keeps the text and stops. Others answer each cut call with an error and go on ([pi](https://github.com/badlogic/pi-mono/blob/main/packages/agent/src/agent-loop.ts)), or continue at most twice ([opencode](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/session/runner/llm.ts)).
 - **What if the tool runner fails?** A single tool's error, such as a missing file, should be an ordinary result. An exception from `run_tools` means the runner is broken, so the loop answers each call and stops rather than lose every turn so far.
 - **Where does compaction go?** In `before_turn`, which runs before every model call, so it plugs in without changing the loop.
+- **Only a turn limit?** Yes, here. For a time, token or cost budget, or a stop button, wrap the `llm` you pass in so it raises an error (Rust: returns `Err`) when the clock, the summed `usage` or a cancel flag says to stop. The error ends the loop, so keep the latest messages yourself, for example from `before_turn`. `08-autonomy/headless` enforces turn and time limits for unattended runs, and `01-loop/streaming-and-interrupt` stops a reply mid-stream.
 - **Who limits the size of tool results?** The loop adds what `run_tools` returns as it is, so ==the runner must limit the size of its results==. `run_tool_calls` in `01-loop/tool-calling` does.
 
 ## Use it

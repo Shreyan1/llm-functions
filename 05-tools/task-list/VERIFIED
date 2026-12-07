@@ -1,5 +1,5 @@
 function: 05-tools/task-list
-scripted: python 31/31, typescript 31/31, rust 31/31  (2026-12-07)
+scripted: python 31/31, typescript 31/31, rust 31/31  (2026-12-08, source 7356ff699710)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 7356ff699710
   python      3/3  writes a plan of several steps with the first one in progress
   python      3/3  moves the list on after the first step is done
   typescript  3/3  writes a plan of several steps with the first one in progress

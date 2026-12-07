@@ -189,8 +189,13 @@ def save(target, text, result, eol):
     # Keep the final newline if the file had one: models often drop it when they edit the last line.
     if text.endswith("\n") and result and not result.endswith("\n"):
         result += eol
-    with open(target, "wb") as f:
+    # Write a new file beside the target and rename it over, so a crash leaves the old file or the new one.
+    temp = target + ".edit-tmp"
+    with open(temp, "wb") as f:
         f.write(result.encode("utf-8"))
+    if os.path.exists(target):
+        os.chmod(temp, os.stat(target).st_mode & 0o7777)  # keep the file's permissions
+    os.replace(temp, target)
 
 
 def fail(key, *values):

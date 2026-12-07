@@ -2,7 +2,7 @@
 //
 // Ops: begin, before_write, write and delete (the agent's edit tool: before_write,
 // then change the file), shell_write, shell_remove and shell_link (changes the checkpoints
-// never see: a file written, a folder removed, a file replaced by a symbolic link), rewind, list.
+// never see: a file written, a folder removed, a file or folder replaced by a symbolic link), rewind, list.
 // A failing op records {"error": ...} and the next op runs.
 
 use serde_json::{json, Value};
@@ -36,7 +36,8 @@ fn apply(op: &Value, root: &str, store: &str, cap: usize) -> Result<Value, Strin
     let full = Path::new(root).join(path);
     let done = if kind == "shell_link" {
         let target = op["target"].as_str().unwrap_or("");
-        fs::remove_file(&full).and_then(|_| std::os::unix::fs::symlink(target, &full))
+        let removed = if full.is_dir() { fs::remove_dir_all(&full) } else { fs::remove_file(&full) };
+        removed.and_then(|_| std::os::unix::fs::symlink(target, &full))
     } else if kind == "shell_remove" {
         fs::remove_dir_all(&full)
     } else if kind == "delete" {

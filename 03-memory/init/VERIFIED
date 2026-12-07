@@ -1,5 +1,5 @@
 function: 03-memory/init
-scripted: python 24/24, typescript 24/24, rust 23/23  (2026-12-07)
+scripted: python 24/24, typescript 24/24, rust 23/23  (2026-12-08, source 94c5b03894e1)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 94c5b03894e1
   python      0/3  a new file keeps the real test command and invents none
   python      3/3  an improved file keeps the existing rule and fixes the stale test command
   typescript  0/3  a new file keeps the real test command and invents none
@@ -20,6 +21,7 @@ live: Qwen3.5-4B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 94c5b03894e1
   python      3/3  a new file keeps the real test command and invents none
   python      3/3  an improved file keeps the existing rule and fixes the stale test command
   typescript  3/3  a new file keeps the real test command and invents none

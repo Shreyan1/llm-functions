@@ -90,7 +90,7 @@ EDIT_FILE(path, old, new, replace_all, root)
 Two helpers do the line work:
 
 - `FIND` lists every place where the lines match once both sides go through the same key (trailing whitespace removed, for example). It finds nothing when every wanted line is blank, because blank lines alone match too many places.
-- `SAVE` keeps the final newline if the file had one, because models often drop it when they edit the last line.
+- `SAVE` keeps the final newline if the file had one, because models often drop it when they edit the last line. It writes `<file>.edit-tmp` beside the file, gives it the file's permissions and renames it over the file, so a crash leaves the old file or the new one, never half of each. A hard link to the file keeps the old text.
 
 ## Key decisions
 

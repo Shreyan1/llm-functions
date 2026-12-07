@@ -5,8 +5,10 @@
 //   {path, task}                            give the model the file and the tool, apply its
 //                                           call; on an error, feed it back once (one retry round)
 // "write_bytes" writes raw bytes first, for files that are not valid UTF-8.
+// "mode" (octal text) sets the file's permissions first, and the result then reports them after the edit.
 
 use serde_json::{json, Value};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 #[path = "../edit_file.rs"]
@@ -77,6 +79,11 @@ pub fn run(input: &Value, llm: Llm) -> Result<Value, String> {
     }
     let root = input["root"].as_str().unwrap_or(".");
     let path = input["path"].as_str().ok_or("input.path must be a string")?;
+    let mode = input["mode"].as_str().map(|m| u32::from_str_radix(m, 8).unwrap_or(0o644));
+    if let Some(mode) = mode {
+        let permissions = std::fs::Permissions::from_mode(mode);
+        std::fs::set_permissions(Path::new(root).join(path), permissions).map_err(|e| e.to_string())?;
+    }
     let mut result = if input.get("task").is_some() {
         run_live(input, llm)?
     } else {
@@ -88,5 +95,9 @@ pub fn run(input: &Value, llm: Llm) -> Result<Value, String> {
     // Rust does not translate newlines, so "\r\n" shows in the result.
     let file = std::fs::read_to_string(Path::new(root).join(path)).map_err(|e| e.to_string())?;
     result["file"] = json!(file);
+    if mode.is_some() {
+        let after = std::fs::metadata(Path::new(root).join(path)).map_err(|e| e.to_string())?;
+        result["mode"] = json!(format!("{:o}", after.permissions().mode() & 0o777));
+    }
     Ok(result)
 }

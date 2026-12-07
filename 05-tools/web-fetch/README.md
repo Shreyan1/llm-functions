@@ -21,7 +21,7 @@ web_fetch("example.com/install")
     Run the installer, then restart.
 ```
 
-Every request goes through a getter, a function you pass in. The default uses the standard library, and the tests pass a scripted one, so ==no test touches the network==.
+Every request goes through a getter, a function you pass in. The default uses the standard library, looks the host name up itself and connects only to a public address it has checked. The tests pass a scripted getter, so ==no test touches the network==.
 
 ## The problem
 
@@ -107,14 +107,14 @@ CHECK(url, allow_private)
  7  if host is in brackets (IPv6) then error NUMERIC
  8  if the last label of host is a number or starts with "0x" then
  9      if host is not four plain numbers from 0 to 255 then error NUMERIC
-10      if host is private, loopback, link-local or multicast then error PRIVATE
+10      if not IS_PUBLIC(host) then error PRIVATE
 11  else if host has no dot or ends in localhost, local, internal then error PRIVATE
 ```
 
 Notes on the helpers:
 
 - `HTML_TO_TEXT` makes one pass over the tags. It skips `script`, `style`, `nav`, `footer` and a few more, writes `#` before headings and `- ` before list items, and keeps spacing only inside `pre`.
-- The ranges on `CHECK` line 10 are 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16 and everything from 224 up.
+- `IS_PUBLIC` (line 10) refuses 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16 and everything from 224 up. For IPv6 it accepts only global addresses (2000::/3, less tunnel and example ranges). It is public as `is_public_address`, and the default getter runs it on every address a name resolves to.
 
 ## Key decisions
 
@@ -122,8 +122,8 @@ Each of these could have gone another way. This is the choice made here, and why
 
 - **Plain text, or a model-written answer?** Plain text. Claude Code and Gemini CLI document passing the page to a model with a question, which costs a model call. The caller can add one.
 - **Follow redirects, or report them?** Follow up to five, checking each new address. Claude Code documents returning a redirect to another host instead. Following saves a small model a turn.
-- **What does the address check catch?** The URL as written, so `localhost`, private and metadata addresses, and tricks such as `2130706433` for 127.0.0.1. It ==cannot catch a public name that resolves to a private address==, because names are not resolved here. For that, make your getter resolve, check and connect to the checked address, or use a proxy that blocks private ranges.
-- **Why refuse IPv6 literals?** Checking them needs an IPv6 parser in three languages, and models rarely write them.
+- **What does the address check catch?** On the URL text, `localhost`, private and metadata addresses, and tricks such as `2130706433` for 127.0.0.1. A public name that resolves to a private address is caught by the default getter in Python and TypeScript. It looks the name up once, refuses it if any answer fails `is_public_address`, and connects only to a checked address, so a second lookup cannot change the answer (DNS rebinding). ==A getter of your own must do the same==, and Rust has no default getter. A proxy does its own lookups, so it must block private ranges itself.
+- **Why refuse IPv6 literals in URLs?** Models rarely write them, and the URL check stays short. IPv6 answers from DNS are still checked by the default getter.
 - **Why a getter argument?** Tests stay off the network, and you can add a cache, proxy or allowlist without touching this file. Rust's standard library has no TLS, so Rust needs one passed in.
 - **Why windows of text?** A long page does not fit a small context. The reply gives the next `start`, as Claude Code documents for reading on.
 - **Why no links?** Keeping link targets made the converter about a third longer. The text keeps the link words.
@@ -155,7 +155,7 @@ The same function in three languages. Each file is complete on its own, with the
 
 ## On local models
 
-The slips a small model is likely to make, each with a scripted test. No local model has been run against this function yet.
+The slips a small model is likely to make, each with a scripted test.
 
 - **URLs written loosely:** Quotes, angle brackets, a missing scheme, capitals and a `#fragment` are all cleaned before the check (pseudocode lines 1-3).
 - **A wrong argument name:** In a scripted case the model sends `link` instead of `url`. The test driver answers with an error naming the right fields, and the retry works.

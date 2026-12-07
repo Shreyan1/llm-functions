@@ -8,7 +8,10 @@
 # Independent reference code. Not the source of any product.
 
 import http.client
+import ipaddress
 import re
+import socket
+import ssl
 import urllib.parse
 
 USER_AGENT = "web-fetch/1.0 (reference agent tool)"
@@ -36,6 +39,7 @@ ERRORS = {  # rule: allow R6 because this table is only read. Every error text; 
     "private": "{} is a local, private or internal address, so it is not fetched. Only public web addresses can be.",
     "numeric": "{} is an IPv6 address or an unusual IPv4 form, which this tool does not check. Use a host name.",
     "network": "could not fetch {}: {}.",
+    "resolved": "{} resolves to {}, which is a local, private or internal address, so it is not fetched",
     "redirects": "{} redirected more than {} times, so the fetch stopped at {}.",
     "status": "{} answered with HTTP status {}. Check the address, or try again later if the server failed.",
     "binary": "{} is {}, not text, so it cannot be shown. This tool reads web pages and other text only.",
@@ -87,8 +91,8 @@ def web_fetch(url, start=0, get=None, max_bytes=2_000_000, max_chars=10000, max_
     for _ in range(max_redirects + 1):
         url = check_url(url, allow_private)
         first = first or url
-        try:
-            reply = (get or default_get)(url, timeout, max_bytes + 1)  # one byte over the cap shows a cut
+        try:  # one byte over the cap shows a cut
+            reply = get(url, timeout, max_bytes + 1) if get else default_get(url, timeout, max_bytes + 1, allow_private)
         except Exception as e:  # the getter's own errors: timeouts, unknown hosts, refused connections
             raise fail("network", clip(url), clip(str(e))) from None
         location = reply["headers"].get("location")
@@ -130,12 +134,26 @@ def check_address(host):
         plain = len(labels) == 4 and all(x == "0" or (is_number(x) and len(x) <= 3 and x[0] != "0") for x in labels)
         if not plain or any(int(x) > 255 for x in labels):
             raise fail("numeric", host)  # 2130706433, 0x7f.1 and 127.1 all mean 127.0.0.1
-        a, b = int(labels[0]), int(labels[1])
-        private = a in (0, 10, 127) or a >= 224 or (a, b) in ((169, 254), (192, 168))
-        if private or (a == 172 and 16 <= b <= 31) or (a == 100 and 64 <= b <= 127):
+        if not is_public_address(host):
             raise fail("private", host)
     elif len(labels) < 2 or labels[-1] in ("localhost", "local", "internal"):
         raise fail("private", host)
+
+
+def is_public_address(ip):
+    # True only for a public internet address. A getter checks every address a name resolves to before connecting.
+    try:
+        raw = ipaddress.ip_address(ip.split("%")[0]).packed  # a zone such as %en0 does not change the address
+    except ValueError:
+        return False
+    a, b = raw[0], raw[1]
+    if len(raw) == 4:  # not this machine, a private network, link-local (cloud metadata), shared, multicast
+        return not (a in (0, 10, 127) or a >= 224 or (a, b) in ((169, 254), (192, 168))
+                    or (a == 172 and 16 <= b <= 31) or (a == 100 and 64 <= b <= 127))
+    # IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
+    first, second = a << 8 | b, raw[2] << 8 | raw[3]
+    special = first == 0x2002 or (first == 0x2001 and (second < 0x200 or second == 0xDB8))
+    return 0x2000 <= first <= 0x3FFF and not special
 
 
 def read_page(first, url, reply, start, max_bytes, max_chars):
@@ -270,11 +288,23 @@ def fail(key, *values):
     return WebFetchError("web_fetch: " + parts[0] + "".join(str(v) + p for v, p in zip(values, parts[1:], strict=True)))
 
 
-def default_get(url, timeout, max_bytes):
-    # A getter on the standard library: one GET, no redirects followed, at most max_bytes read.
+def default_get(url, timeout, max_bytes, allow_private=False):
+    # A getter on the standard library: one GET, no redirects followed, at most max_bytes read. It looks the name
+    # up itself and connects only to an address it checked, so DNS cannot send a public name to a private address.
     parts = urllib.parse.urlsplit(url)
-    connection = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-    conn = connection(parts.hostname, parts.port, timeout=timeout)
+    https = parts.scheme == "https"
+    port = parts.port or (443 if https else 80)
+    # AI_ADDRCONFIG leaves out IPv6 answers on a machine with no IPv6, so the first address is one it can reach.
+    infos = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM, flags=socket.AI_ADDRCONFIG)
+    found = [info[4][0] for info in infos]
+    bad = [] if allow_private else [a for a in found if not is_public_address(a)]
+    if bad:  # one private answer refuses the name: the server could pick it on another try
+        raise OSError(ERRORS["resolved"].format(parts.hostname, bad[0]))
+    sock = socket.create_connection((found[0], port), timeout)
+    if https:  # TLS checks the certificate against the name, not the address
+        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=parts.hostname)
+    conn = (http.client.HTTPSConnection if https else http.client.HTTPConnection)(parts.hostname, parts.port)
+    conn.sock = sock  # already connected, so the connection never looks the name up again
     try:
         path = urllib.parse.quote(parts.path + ("?" + parts.query if parts.query else ""), safe="/?&=%:@!$'()*+,;~")
         conn.request("GET", path, headers={"User-Agent": USER_AGENT, "Accept": ACCEPT})

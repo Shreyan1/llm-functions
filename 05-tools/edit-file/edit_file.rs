@@ -196,7 +196,15 @@ fn without_line_number(line: &str) -> Option<&str> {
 fn save(target: &Path, text: &str, mut result: String, eol: &str, path: &str) -> Result<(), String> {
     // Keep the final newline if the file had one: models often drop it when they edit the last line.
     if text.ends_with('\n') && !result.is_empty() && !result.ends_with('\n') { result.push_str(eol); }
-    fs::write(target, result).map_err(|e| format!("edit_file: cannot write {}: {}", path, e))
+    // Write a new file beside the target and rename it over, so a crash leaves the old file or the new one.
+    let mut temp = target.as_os_str().to_owned();
+    temp.push(".edit-tmp");
+    let error = |e: std::io::Error| format!("edit_file: cannot write {}: {}", path, e);
+    fs::write(&temp, result).map_err(error)?;
+    if let Ok(old) = fs::metadata(target) {
+        fs::set_permissions(&temp, old.permissions()).map_err(error)?; // keep the file's permissions
+    }
+    fs::rename(&temp, target).map_err(error)
 }
 
 fn fail(key: &str, values: &[&dyn Display]) -> String {

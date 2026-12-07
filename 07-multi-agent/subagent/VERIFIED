@@ -1,5 +1,5 @@
 function: 07-multi-agent/subagent
-scripted: python 22/22, typescript 22/22, rust 22/22  (2026-12-07)
+scripted: python 22/22, typescript 22/22, rust 22/22  (2026-12-08, source 0f51f34a232c)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 0f51f34a232c
   python      3/3  reads a file with its own tools and reports the fact back
   python      3/3  finds the release name and returns a short answer
   typescript  3/3  reads a file with its own tools and reports the fact back
@@ -20,6 +21,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0f51f34a232c
   python      3/3  reads a file with its own tools and reports the fact back
   python      3/3  finds the release name and returns a short answer
   typescript  3/3  reads a file with its own tools and reports the fact back
@@ -33,6 +35,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0f51f34a232c
   python      0/3  reads a file with its own tools and reports the fact back
   python      3/3  finds the release name and returns a short answer
   typescript  0/3  reads a file with its own tools and reports the fact back
@@ -46,6 +49,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0f51f34a232c
   python      0/3  reads a file with its own tools and reports the fact back
   python      0/3  finds the release name and returns a short answer
   typescript  0/3  reads a file with its own tools and reports the fact back

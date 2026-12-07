@@ -1,5 +1,5 @@
 function: 02-context/auto-compact
-scripted: python 14/14, typescript 14/14, rust 14/14  (2026-12-07)
+scripted: python 14/14, typescript 14/14, rust 14/14  (2026-12-08, source 09422ee3fa53)
 
 live: gemma-4-E2B-it-Q4_K_M.gguf
   sha256: 740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8
@@ -7,6 +7,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 09422ee3fa53
   python      3/3  compacts a padded conversation under the threshold and keeps the planted fact
   typescript  3/3  compacts a padded conversation under the threshold and keeps the planted fact
   rust        3/3  compacts a padded conversation under the threshold and keeps the planted fact
@@ -17,6 +18,7 @@ live: DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 09422ee3fa53
   python      3/3  compacts a padded conversation under the threshold and keeps the planted fact
   typescript  3/3  compacts a padded conversation under the threshold and keeps the planted fact
   rust        3/3  compacts a padded conversation under the threshold and keeps the planted fact
@@ -27,6 +29,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 09422ee3fa53
   python      3/3  compacts a padded conversation under the threshold and keeps the planted fact
   typescript  3/3  compacts a padded conversation under the threshold and keeps the planted fact
   rust        3/3  compacts a padded conversation under the threshold and keeps the planted fact
@@ -37,6 +40,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 09422ee3fa53
   python      3/3  compacts a padded conversation under the threshold and keeps the planted fact
   typescript  3/3  compacts a padded conversation under the threshold and keeps the planted fact
   rust        3/3  compacts a padded conversation under the threshold and keeps the planted fact
@@ -47,6 +51,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 09422ee3fa53
   python      0/3  compacts a padded conversation under the threshold and keeps the planted fact
   typescript  0/3  compacts a padded conversation under the threshold and keeps the planted fact
   rust        0/3  compacts a padded conversation under the threshold and keeps the planted fact

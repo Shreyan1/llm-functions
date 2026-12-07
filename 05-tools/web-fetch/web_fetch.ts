@@ -7,9 +7,15 @@
 // Returns a text for the model. Throws an Error whose text is for the model too. No model calls.
 // Independent reference code. Not the source of any product.
 
+import { ADDRCONFIG, lookup, type LookupAddress } from "node:dns";
+import { get as httpGet, type IncomingMessage } from "node:http";
+import { get as httpsGet } from "node:https";
+import { isIPv4, isIPv6 } from "node:net";
+
 type Tool = { type: "function"; function: { name: string; description?: string; parameters?: unknown } };
 export type HttpReply = { status: number; headers: Record<string, string>; body: Uint8Array };
 export type Get = (url: string, timeout: number, maxBytes: number) => Promise<HttpReply>;
+type LookupDone = (error: Error | null, address: string | LookupAddress[], family?: number) => void;
 type WebFetchOptions = { start?: number; get?: Get; maxBytes?: number; maxChars?: number; maxRedirects?: number;
   timeout?: number; allowPrivate?: boolean };
 
@@ -37,6 +43,7 @@ const ERRORS = { // every error text; each {} is filled in order
   private: "{} is a local, private or internal address, so it is not fetched. Only public web addresses can be.",
   numeric: "{} is an IPv6 address or an unusual IPv4 form, which this tool does not check. Use a host name.",
   network: "could not fetch {}: {}.",
+  resolved: "{} resolves to {}, which is a local, private or internal address, so it is not fetched",
   redirects: "{} redirected more than {} times, so the fetch stopped at {}.",
   status: "{} answered with HTTP status {}. Check the address, or try again later if the server failed.",
   binary: "{} is {}, not text, so it cannot be shown. This tool reads web pages and other text only.",
@@ -63,7 +70,7 @@ export function webFetchTool(maxChars = 10000): Tool {
 }
 
 export async function webFetch(url: string, options: WebFetchOptions = {}): Promise<string> {
-  const { start = 0, get = defaultGet, maxBytes = 2_000_000, maxChars = 10000, maxRedirects = 5 } = options;
+  const { start = 0, get, maxBytes = 2_000_000, maxChars = 10000, maxRedirects = 5 } = options;
   const { timeout = 30, allowPrivate = false } = options;
   const limits = [["start", start, 0], ["max_bytes", maxBytes, 1], ["max_chars", maxChars, 1],
     ["max_redirects", maxRedirects, 0], ["timeout", timeout, 1]] as const;
@@ -80,7 +87,8 @@ export async function webFetch(url: string, options: WebFetchOptions = {}): Prom
     first = first || url;
     let reply: HttpReply;
     try {
-      reply = await get(url, timeout, maxBytes + 1); // one byte over the cap shows a cut
+      // one byte over the cap shows a cut
+      reply = await (get ? get(url, timeout, maxBytes + 1) : defaultGet(url, timeout, maxBytes + 1, allowPrivate));
     } catch (e) { // the getter's own errors: timeouts, unknown hosts, refused connections
       throw fail("network", clip(url), clip(e instanceof Error ? e.message : String(e)));
     }
@@ -124,13 +132,25 @@ function checkAddress(host: string): void {
     const plain = labels.length === 4 &&
       labels.every((x) => x === "0" || (isNumber(x) && x.length <= 3 && x[0] !== "0"));
     if (!plain || labels.some((x) => Number(x) > 255)) throw fail("numeric", host); // 2130706433, 0x7f.1, 127.1
-    const [a, b] = [Number(labels[0]), Number(labels[1])];
-    const isPrivate = a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) ||
-      (a === 192 && b === 168) || (a === 172 && 16 <= b && b <= 31) || (a === 100 && 64 <= b && b <= 127);
-    if (isPrivate) throw fail("private", host);
+    if (!isPublicAddress(host)) throw fail("private", host);
   } else if (labels.length < 2 || ["localhost", "local", "internal"].includes(last)) {
     throw fail("private", host);
   }
+}
+
+export function isPublicAddress(ip: string): boolean {
+  // True only for a public internet address. A getter checks every address a name resolves to before connecting.
+  const text = ip.split("%")[0]; // a zone such as %en0 does not change the address
+  if (isIPv4(text)) { // not this machine, a private network, link-local (cloud metadata), shared, multicast
+    const [a, b] = text.split(".").map(Number);
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 192 && b === 168) ||
+      (a === 172 && 16 <= b && b <= 31) || (a === 100 && 64 <= b && b <= 127));
+  }
+  // IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
+  // The first two groups are written before any "::", which stands for groups of zeros.
+  const [first, second] = [0, 1].map((i) => parseInt(text.split("::")[0].split(":")[i] || "0", 16));
+  const special = first === 0x2002 || (first === 0x2001 && (second < 0x200 || second === 0xdb8));
+  return isIPv6(text) && 0x2000 <= first && first <= 0x3fff && !special;
 }
 
 function readPage(first: string, url: string, reply: HttpReply, start: number, maxBytes: number,
@@ -276,22 +296,33 @@ function fail(key: keyof typeof ERRORS, ...values: (string | number)[]): Error {
   return new Error("web_fetch: " + parts[0] + parts.slice(1).map((part, i) => String(values[i]) + part).join(""));
 }
 
-async function defaultGet(url: string, timeout: number, maxBytes: number): Promise<HttpReply> {
-  // A getter on the built-in fetch: one GET, no redirects followed, at most maxBytes read.
-  const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(timeout * 1000),
-    headers: { "User-Agent": USER_AGENT, Accept: ACCEPT } });
-  const reader = response.body?.getReader();
-  const chunks: Uint8Array[] = [];
+async function defaultGet(url: string, timeout: number, maxBytes: number, allowPrivate = false): Promise<HttpReply> {
+  // A getter on node:http: one GET, no redirects followed, at most maxBytes read. It looks the name up itself and
+  // connects only to addresses it checked, so DNS cannot send a public name to a private address.
+  const send = url.startsWith("https:") ? httpsGet : httpGet;
+  const options = { headers: { "User-Agent": USER_AGENT, Accept: ACCEPT }, signal: AbortSignal.timeout(timeout * 1000),
+    lookup: allowPrivate ? undefined : checkedLookup };
+  const response = await new Promise<IncomingMessage>((done, failed) => send(url, options, done).on("error", failed));
+  const chunks: Buffer[] = [];
   let size = 0;
-  while (reader && size < maxBytes) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    size += value.length;
+  for await (const chunk of response as AsyncIterable<Buffer>) {
+    chunks.push(chunk);
+    size += chunk.length;
+    if (size >= maxBytes) break; // leaving the loop closes the connection
   }
-  await reader?.cancel();
-  const body = new Uint8Array(Buffer.concat(chunks)).subarray(0, maxBytes);
   const headers: Record<string, string> = {};
-  response.headers.forEach((value, name) => { headers[name] = value; });
-  return { status: response.status, headers, body };
+  for (const [name, value] of Object.entries(response.headers)) headers[name] = [value ?? ""].flat().join(", ");
+  const body = new Uint8Array(Buffer.concat(chunks)).subarray(0, maxBytes);
+  return { status: response.statusCode ?? 0, headers, body };
+}
+
+function checkedLookup(host: string, options: { all?: boolean }, done: LookupDone): void {
+  // One lookup, refused if any answer is private, so the connection can only use the addresses checked here.
+  // ADDRCONFIG leaves out IPv6 answers on a machine with no IPv6.
+  lookup(host, { all: true, hints: ADDRCONFIG }, (error, found) => {
+    const bad = error ? undefined : found.find((a) => !isPublicAddress(a.address));
+    const refused = bad && new Error(ERRORS.resolved.replace("{}", host).replace("{}", bad.address));
+    if (error || refused) return done(error ?? refused ?? null, "");
+    return options.all ? done(null, found) : done(null, found[0].address, found[0].family);
+  });
 }

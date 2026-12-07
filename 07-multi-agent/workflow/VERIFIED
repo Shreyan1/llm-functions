@@ -1,5 +1,5 @@
 function: 07-multi-agent/workflow
-scripted: python 21/21, typescript 21/21, rust 21/21  (2026-12-07)
+scripted: python 21/21, typescript 21/21, rust 21/21  (2026-12-08, source 0391577b9f15)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 0391577b9f15
   python      3/3  carries a fact from a reading step through a computing step to a passing check
   python      3/3  a check that should fail stops the run before the last step
   typescript  3/3  carries a fact from a reading step through a computing step to a passing check
@@ -20,6 +21,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0391577b9f15
   python      3/3  carries a fact from a reading step through a computing step to a passing check
   python      3/3  a check that should fail stops the run before the last step
   typescript  3/3  carries a fact from a reading step through a computing step to a passing check
@@ -33,6 +35,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0391577b9f15
   python      0/3  carries a fact from a reading step through a computing step to a passing check
   python      3/3  a check that should fail stops the run before the last step
   typescript  0/3  carries a fact from a reading step through a computing step to a passing check
@@ -46,6 +49,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 0391577b9f15
   python      0/3  carries a fact from a reading step through a computing step to a passing check
   python      0/3  a check that should fail stops the run before the last step
   typescript  0/3  carries a fact from a reading step through a computing step to a passing check

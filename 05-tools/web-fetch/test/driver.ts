@@ -6,11 +6,12 @@
 //   {url, start?, options...}                call webFetch once
 //   {urls, options...}                       call webFetch for each URL in turn
 //   {task}                                   give the model the tool and run its calls, at most 6 rounds
+//   {addresses}                              sort IP addresses into public and refused
 // options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { webFetch, webFetchTool } from "../web_fetch.ts";
+import { isPublicAddress, webFetch, webFetchTool } from "../web_fetch.ts";
 import type { Get } from "../web_fetch.ts";
 import { fromEnv } from "../../../00-start-here/client/llm.ts";
 import type { LLM, Message } from "../../../00-start-here/client/llm.ts";
@@ -81,6 +82,9 @@ try {
   let result: unknown;
   if ("tool" in args) {
     result = webFetchTool(args.max_chars ?? 10000);
+  } else if ("addresses" in args) {
+    const addresses = args.addresses as string[];
+    result = { public: addresses.filter(isPublicAddress), refused: addresses.filter((a) => !isPublicAddress(a)) };
   } else if ("task" in args) {
     result = { ...(await runModel(args.task, args, get, fromEnv())), requests };
   } else if ("urls" in args) {

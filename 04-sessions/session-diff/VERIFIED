@@ -1,2 +1,2 @@
 function: 04-sessions/session-diff
-scripted: python 17/17, typescript 17/17, rust 17/17  (2026-12-08)
+scripted: python 17/17, typescript 17/17, rust 17/17  (2026-12-08, source fd0ba14b9bd2)

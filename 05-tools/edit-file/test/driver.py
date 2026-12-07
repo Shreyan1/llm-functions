@@ -4,7 +4,8 @@
 #   {"path", "old", "new", "replace_all"?, "root"?}   call edit_file directly (no model)
 #   {"path", "task"}                                   give the model the file and the tool, apply its
 #                                                      call; on an error, feed it back once (one retry round)
-# "write_bytes" writes raw bytes first, for files that are not valid UTF-8.
+# "write_bytes" writes raw bytes first, for files that are not valid UTF-8. "mode" (octal text) sets the
+# file's permissions first, and the result then reports them after the edit.
 
 import copy
 import json
@@ -66,6 +67,8 @@ for name, values in (args.get("write_bytes") or {}).items():
 before = copy.deepcopy(args)
 try:
     root = args.get("root", ".")
+    if "mode" in args:
+        os.chmod(os.path.join(root, args["path"]), int(args["mode"], 8))
     if "task" in args:
         result = run_live(args, from_env())
     else:
@@ -74,6 +77,8 @@ try:
     # Read the file back without newline translation, so "\r\n" shows in the result.
     with open(os.path.join(root, args["path"]), encoding="utf-8", newline="") as f:
         result["file"] = f.read()
+    if "mode" in args:
+        result["mode"] = format(os.stat(os.path.join(root, args["path"])).st_mode & 0o777, "o")
     out = {"result": result} if args == before else {"error": "driver: the function changed its input"}
 except Exception as e:
     out = {"error": str(e)}

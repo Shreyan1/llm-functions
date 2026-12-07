@@ -122,6 +122,7 @@ Each of these could have gone another way. This is the choice made here, and why
 - **How does the model pick a note to change?** By quoting words from it in `old`. Numbers shift after a removal and small models copy ids badly.
 - **What counts as a repeat?** The same words, ignoring case and punctuation. Catching a paraphrase would need a model call.
 - **How are secrets caught?** By four simple patterns, namely a private key block, a known key prefix such as `sk-` or `ghp_`, a password in a URL, and a word such as `password` followed by `:` or `=` and a value. ==They catch accidents, not a determined model.== The error never repeats the secret.
+- **What does it not track?** Where a note came from, when it expires, or which project it belongs to beyond the file you name. There is no lock either, so two agents writing one file at once can lose a change. Use one file per running agent.
 - **What happens when memory is full?** The note is refused and the model is asked to remove one, because dropping the oldest silently could lose what matters most.
 - **Why refuse a file with other text in it?** So that pointing the tool at `AGENTS.md` by mistake stops with an error instead of rewriting it as a list.
 

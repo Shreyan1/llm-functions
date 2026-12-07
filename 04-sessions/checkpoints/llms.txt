@@ -64,8 +64,11 @@ Store layout (written with two-space indentation, one value per line, trailing n
    both are split on `/`, empty parts and `.` dropped, `..` removes the previous
    part (nothing at the top). The result must start with all of root's parts and
    be strictly longer. `sub/../../x` and `/work/app/../x` are outside;
-   `sub/../ok.txt` is `ok.txt`; `root` itself is outside. Symbolic links are not
-   resolved.
+   `sub/../ok.txt` is `ok.txt`; `root` itself is outside. Then each part of
+   `rel` below `root` is checked with lstat, the file itself included: if any is
+   a symbolic link (even a dangling one, or one that points back inside root):
+   `checkpoints: path goes through a symbolic link: <rel up to that part>`.
+   So a file outside root is never copied into the store.
 5. If `root/rel` exists (following symlinks) and is not a regular file: error.
    If it is a file: its bytes are copied to `copies/<next_copy>`, `next_copy`
    increments, `saved` is that number as a string. If it does not exist: `saved`
@@ -82,8 +85,10 @@ Store layout (written with two-space indentation, one value per line, trailing n
    file hard-linked elsewhere. A directory at the path is not removed; the write
    then fails with the native error. Missing parent folders are created and the
    path is listed in `restored` (always, even if the content was already equal).
-   Parent folders are not checked for links: a folder replaced by a link is
-   still followed.
+   Before any path is touched, every path's parent folders are checked as in
+   rule 4 (the file itself is not, see above); one link anywhere refuses the
+   whole rewind with the same error and nothing on disk or in the index changes.
+   A link made between the check and the write is not caught.
 8. Copies of all undone checkpoints are deleted (missing copies ignored), the
    index keeps only the checkpoints before the target, and is saved.
    Every save writes `index.json.tmp` in the store and renames it over
@@ -202,8 +207,13 @@ invalid JSON and every checkpoint unreadable; temp file plus rename costs two
 lines.
 
 **Paths outside the root** are refused before anything is saved. The check is
-textual; a symbolic link inside the root that points outside is not caught, so
-the edit tool should refuse those itself. Windows paths are not handled.
+textual, then every part of the path below the root is checked for symbolic
+links. Any link is refused, even one that stays inside, because telling the two
+apart means resolving the whole path, and a refused link is easy to explain to a
+model. `rewind` checks all its paths before it changes anything, so a folder
+replaced by a link (for example `rm -r src && ln -s ~ src` in a shell) cannot
+make it write outside the root, and a refusal leaves no half-done rewind.
+Windows paths are not handled.
 
 **Cap.** 100 by default. Each checkpoint holds only the files changed in it, but
 a session that rewrites a large generated file every prompt would grow without a
@@ -240,9 +250,9 @@ https://code.claude.com/docs/en/checkpointing.
 ## Files
 
 - `checkpoints.py`, `checkpoints.ts`, `checkpoints.rs`: the three implementations, same steps.
-- `test/scenarios.json`: 14 scripted cases run as sequences of operations in a temporary directory.
+- `test/scenarios.json`: 19 scripted cases (18 in Rust, whose `usize` cannot hold a negative limit) run as sequences of operations in a temporary directory.
 - `test/driver.*`: adapters; ops `begin`, `before_write`, `write`, `delete`,
-  `shell_write`, `shell_remove`, `shell_link` (replace a file with a symbolic
-  link to `target`), `rewind`, `list`.
+  `shell_write`, `shell_remove`, `shell_link` (replace a file or folder with
+  a symbolic link to `target`), `rewind`, `list`.
 - `VERIFIED`: test results, written by the test runner.
 - `README.md`: the short page for people.

@@ -36,8 +36,9 @@ export function begin(store: string, checkpointId: string, messageIndex: number,
 }
 
 export function beforeWrite(store: string, root: string, path: string): boolean {
-  // 1. Make the path relative to root; refuse anything outside it.
+  // 1. Make the path relative to root; refuse anything outside it or through a link.
   const rel = relativePath(root, path);
+  checkLinks(root, rel, true);
   const index = loadIndex(store);
   const current = index.checkpoints.at(-1);
   if (!current) {
@@ -85,6 +86,10 @@ export function rewind(store: string, root: string, checkpointId: string, messag
   }
 
   // 3. In sorted order: write the copy back, or delete a file that did not exist then.
+  //    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+  for (const rel of wanted.keys()) {
+    checkLinks(root, rel, false);
+  }
   const restored: string[] = [];
   const deleted: string[] = [];
   for (const rel of [...wanted.keys()].sort(byCodePoint)) {
@@ -130,7 +135,7 @@ export function listCheckpoints(store: string): { id: string; message_index: num
 }
 
 function relativePath(root: string, path: string): string {
-  // Worked out on the text only: a symbolic link inside root that points outside is not caught.
+  // Worked out on the text; checkLinks then looks at the disk.
   if (!root.startsWith("/")) {
     throw new Error("checkpoints: root must be an absolute path: " + root);
   }
@@ -140,6 +145,17 @@ function relativePath(root: string, path: string): string {
     throw new Error("checkpoints: path is outside the root: " + path);
   }
   return parts.slice(rootParts.length).join("/");
+}
+
+function checkLinks(root: string, rel: string, last: boolean): void {
+  // Refuse a symbolic link in a folder of the path (or the file itself, if last): it could lead outside root.
+  const parts = rel.split("/");
+  for (let i = 1; i < parts.length + (last ? 1 : 0); i++) {
+    const prefix = parts.slice(0, i).join("/");
+    if (lstatSync(join(root, prefix), { throwIfNoEntry: false })?.isSymbolicLink()) {
+      throw new Error("checkpoints: path goes through a symbolic link: " + prefix);
+    }
+  }
 }
 
 function normalise(path: string): string[] {

@@ -445,7 +445,11 @@ Work in this order. Do not skip a step.
    (the rules above, plus ruff, tsc and clippy).
 6. Read the three files side by side once more: same steps, same comments, same
    names (allowing for each language's naming style).
-7. `python3 tools/run_tests.py <dir> --write-verified` to write `VERIFIED`.
+7. `python3 tools/run_tests.py <dir> --write-verified` to write `VERIFIED`. Each
+   result there carries a source hash of the three code files, the drivers and
+   `scenarios.json`. Change any of them and the plain test run fails until you
+   write `VERIFIED` again; real-model runs keep the hash they ran on, and the page
+   marks them as run on an earlier version until they are repeated.
 8. Write the README and llms.txt last, so they describe what the code really does.
 
 Stay inside your own function directory. Do not edit `tools/`, the client, or

@@ -1,5 +1,5 @@
 function: 07-multi-agent/batch
-scripted: python 19/19, typescript 19/19, rust 19/19  (2026-12-07)
+scripted: python 19/19, typescript 19/19, rust 19/19  (2026-12-08, source a1a784db9319)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: a1a784db9319
   python      3/3  runs each word as its own task and returns the answers in order
   typescript  3/3  runs each word as its own task and returns the answers in order
   rust        3/3  runs each word as its own task and returns the answers in order
@@ -17,6 +18,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: a1a784db9319
   python      3/3  runs each word as its own task and returns the answers in order
   typescript  3/3  runs each word as its own task and returns the answers in order
   rust        3/3  runs each word as its own task and returns the answers in order
@@ -27,6 +29,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: a1a784db9319
   python      3/3  runs each word as its own task and returns the answers in order
   typescript  3/3  runs each word as its own task and returns the answers in order
   rust        3/3  runs each word as its own task and returns the answers in order
@@ -37,6 +40,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: a1a784db9319
   python      3/3  runs each word as its own task and returns the answers in order
   typescript  3/3  runs each word as its own task and returns the answers in order
   rust        3/3  runs each word as its own task and returns the answers in order

@@ -1,5 +1,5 @@
 function: 01-loop/agent-loop
-scripted: python 16/16, typescript 16/16, rust 16/16  (2026-12-07)
+scripted: python 16/16, typescript 16/16, rust 16/16  (2026-12-08, source f48c4e54eea6)
 
 live: gemma-4-E2B-it-Q4_K_M.gguf
   sha256: 740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8
@@ -7,6 +7,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: f48c4e54eea6
   python      3/3  reads a file and adds with the tools, then answers with the sum
   python      3/3  finds a fact in a file and stops without further tool calls
   typescript  3/3  reads a file and adds with the tools, then answers with the sum
@@ -20,6 +21,7 @@ live: DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: f48c4e54eea6
   python      0/3  reads a file and adds with the tools, then answers with the sum
   python      0/3  finds a fact in a file and stops without further tool calls
   typescript  0/3  reads a file and adds with the tools, then answers with the sum
@@ -33,6 +35,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: f48c4e54eea6
   python      3/3  reads a file and adds with the tools, then answers with the sum
   python      3/3  finds a fact in a file and stops without further tool calls
   typescript  3/3  reads a file and adds with the tools, then answers with the sum
@@ -46,6 +49,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: f48c4e54eea6
   python      3/3  reads a file and adds with the tools, then answers with the sum
   python      0/3  finds a fact in a file and stops without further tool calls
   typescript  3/3  reads a file and adds with the tools, then answers with the sum
@@ -59,6 +63,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: f48c4e54eea6
   python      0/3  reads a file and adds with the tools, then answers with the sum
   python      0/3  finds a fact in a file and stops without further tool calls
   typescript  0/3  reads a file and adds with the tools, then answers with the sum

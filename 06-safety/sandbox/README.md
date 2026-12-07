@@ -98,7 +98,7 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Deny by default, or only deny writes?** Deny by default on macOS. A profile that blocks only writes still lets a command ask a program outside the sandbox, such as Terminal through AppleScript, to act for it.
 - **Why pass folders as parameters?** A folder name pasted into the profile could contain `")`, close the rule early and add its own. A `-D` parameter is a plain value.
 - **Why use a deprecated program?** Apple's manual page marks `sandbox-exec` as deprecated in favour of the App Sandbox, which is for apps, not command lines. It still ships with macOS 27, and the tools below use it.
-- **What does it not stop?** Reading your files, using all the CPU and memory, and on Linux connecting to a Unix socket on disk, such as Docker's. Read limits, a `.git` kept read-only, a host allowlist and Windows are left out, because each needs much more code.
+- **What does it not stop?** Reading your files, using all the CPU and memory, and on Linux connecting to a Unix socket on disk, such as Docker's. So it ==limits writes and the network, and is not full isolation==. For a model that may be hostile, use a container or a virtual machine. Read limits, a `.git` kept read-only, a host allowlist and Windows are left out, because each needs much more code.
 
 ## Use it
 

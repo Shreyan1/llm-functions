@@ -4,7 +4,9 @@
 > plus a handler that cleans the URL, refuses local, private and oddly written addresses (also after every
 > redirect), follows at most a few redirects, refuses binary content, caps the download and the text, turns
 > HTML into plain text with Markdown headings and lists, and returns one window of the text with a header.
-> All network access goes through a getter passed in as an argument. Independent reference code, not the
+> All network access goes through a getter passed in as an argument; the Python and TypeScript defaults look
+> the name up, refuse it if any answer is not a public address, and connect only to a checked address.
+> `is_public_address` is that check, for getters of your own. Independent reference code, not the
 > source of any product. Comparable to `WebFetch` (Claude Code), `web_fetch` (Gemini CLI) and `webfetch`
 > (opencode); this file does not describe how any of them is built.
 
@@ -16,18 +18,23 @@
                 raises WebFetchError
                 get(url: str, timeout: int, max_bytes: int) -> {"status": int, "headers": {lower-case name: str},
                                                                 "body": bytes}
-                default_get: http.client, one GET, no redirects followed, reads at most max_bytes
+                is_public_address(ip: str) -> bool
+                default_get: getaddrinfo, every answer checked, http.client on a socket connected to the first
+                answer; one GET, no redirects followed, reads at most max_bytes
     TypeScript  webFetchTool(maxChars = 10000) -> Tool
                 webFetch(url: string, {start?, get?, maxBytes?, maxChars?, maxRedirects?, timeout?,
                          allowPrivate?} = {}) -> Promise<string>
                 throws Error
                 type Get = (url: string, timeout: number, maxBytes: number) => Promise<HttpReply>
                 type HttpReply = {status: number, headers: Record<lower-case name, string>, body: Uint8Array}
-                defaultGet: global fetch with redirect "manual", AbortSignal.timeout, reads at most maxBytes
+                isPublicAddress(ip: string) -> boolean
+                defaultGet: node:http or node:https get with a lookup hook that checks every answer,
+                AbortSignal.timeout, no redirects followed, reads at most maxBytes
     Rust        web_fetch_tool(max_chars: usize) -> Value
                 web_fetch(url: &str, start: usize, get: Get, options: &Options) -> Result<String, String>
                 pub type Get<'a> = &'a dyn Fn(&str, u64, usize) -> Result<HttpReply, String>
                 pub struct HttpReply { status: u16, headers: Vec<(String, String)>, body: Vec<u8> }
+                is_public_address(ip: &str) -> bool
                 pub struct Options { max_bytes, max_chars, max_redirects, timeout: u64, allow_private }
                 Options::default() = 2_000_000, 10000, 5, 30, false
                 No default getter: Rust's standard library has no TLS. Wrap your HTTP crate, for example
@@ -97,10 +104,24 @@ timeout is passed to the getter, which enforces it.
    - Starts with `[` or contains `:` (IPv6) -> `numeric`. IPv6 literals are refused, not checked.
    - Last dot-separated label all digits or starting with `0x`: the host must be exactly four labels, each
      `0` or 1 to 3 digits without a leading zero, each at most 255; else `numeric` (catches `2130706433`,
-     `0x7f.0.0.1`, `127.1`, `017.0.0.1`, `256.1.1.1`). Then `private` if the first octet is 0, 10, 127 or
-     224 and above, or the first two are 169.254, 192.168, 172.16-31 or 100.64-127.
+     `0x7f.0.0.1`, `127.1`, `017.0.0.1`, `256.1.1.1`). Then `private` unless `is_public_address` (rule 5a).
    - Otherwise a name: `private` if it has no dot (`intranet`, `localhost`) or its last label is
      `localhost`, `local` or `internal` (`app.localhost`, `printer.local`, `metadata.google.internal`).
+5a. `is_public_address(ip)`: a zone (`%en0`) is dropped, then anything that is not a plain IPv4 address
+   (four decimal numbers, no leading zeros) or an IPv6 address is false. IPv4 is false in 0/8, 10/8,
+   100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16 and 224/3 (multicast, reserved, broadcast). IPv6 is
+   true only in 2000::/3 (global unicast) outside 2001::/23 (Teredo and other protocol ranges),
+   2001:db8::/32 (examples) and 2002::/16 (6to4). So `::1`, `::`, `fc00::/7`, `fe80::/10`, `ff00::/8`,
+   `64:ff9b::/96` and IPv4-mapped `::ffff:a.b.c.d` are false, the last even when the IPv4 address inside is
+   public (resolvers return IPv4 answers as IPv4).
+5b. Default getters (Python, TypeScript), unless `allow_private`: one lookup of the host with ADDRCONFIG
+   (no IPv6 answers on a machine without IPv6). If any answer fails `is_public_address`, the getter fails
+   with `<host> resolves to <address>, which is a local, private or internal address, so it is not
+   fetched`, which reaches the model inside `network`. One private answer is enough, because a server
+   could be handed it on another try. Otherwise it connects only to a checked answer: Python to the
+   first, keeping the host name for TLS (SNI and certificate) and the Host header; TypeScript through a
+   `lookup` hook that gives Node only the checked answers. No second lookup happens, so DNS rebinding
+   cannot swap the address. With `allow_private` the system resolver is used as usual.
 6. Fetch: `get(url, timeout, max_bytes + 1)`. An exception/Err -> `network` with the URL and the error text,
    each cut to 200 code points.
 7. Redirect: status 301, 302, 303, 307 or 308 with a non-empty `location` header. The location is
@@ -160,6 +181,7 @@ Every message starts with `web_fetch: ` and is written to be sent to the model a
 - `private`: `<host> is a local, private or internal address, so it is not fetched. Only public web addresses can be.`
 - `numeric`: `<host> is an IPv6 address or an unusual IPv4 form, which this tool does not check. Use a host name.`
 - `network`: `could not fetch <url>: <getter's error text>.`
+- `resolved` (default getters, inside `network`): `<host> resolves to <address>, which is a local, private or internal address, so it is not fetched`
 - `redirects`: `<first url> redirected more than <max_redirects> times, so the fetch stopped at <last url>.`
 - `status`: `<url> answered with HTTP status <n>. Check the address, or try again later if the server failed.`
 - `binary`: `<url> is <type or "binary data">, not text, so it cannot be shown. This tool reads web pages and other text only.`
@@ -176,11 +198,12 @@ Every message starts with `web_fetch: ` and is written to be sent to the model a
   message with the call's `tool_call_id`.
 - Permission: this function has no allow or ask step. Put `06-safety/permission-rules` (or your own prompt)
   in front of it if the user should approve domains. A domain allowlist can also live in the getter.
-- DNS rebinding and names that resolve to private addresses: the address check reads the URL only. For a
-  real defence, make the getter resolve the name, refuse private, loopback, link-local and multicast
-  addresses (Python `ipaddress.ip_address(a).is_global`), and connect to that checked address (keeping the
-  host name for TLS and the Host header). Or route all fetches through an egress proxy that blocks private
-  ranges. Run the agent without cloud credentials it does not need.
+- DNS rebinding and names that resolve to private addresses: the URL check reads the text only; the
+  Python and TypeScript default getters close the gap (rule 5b). A getter of your own (and every Rust
+  getter) must resolve the name, refuse it if any answer fails `is_public_address`, and connect to a
+  checked address, keeping the host name for TLS and the Host header. Through an HTTP proxy the proxy does
+  the lookup, so it must block private ranges itself. Not caught: a public address that forwards inward,
+  such as an open proxy. Run the agent without cloud credentials it does not need.
 - Prompt injection: fetched text can contain instructions. The reply and the tool description say to treat
   it as information. This lowers the risk, it does not remove it; keep side-effecting tools behind approval
   (`06-safety/approval-modes`) when the model has read web content.
@@ -189,12 +212,13 @@ Every message starts with `web_fetch: ` and is written to be sent to the model a
 - Caching: none here. A getter can cache by URL (Claude Code documents a 15-minute cache).
 - A model-written answer instead of the page (as Claude Code and Gemini CLI document): call your model with
   the returned text and the question, as a separate step after `web_fetch`.
-- Python default getter: `http.client`, so no gzip (no `Accept-Encoding` is sent), and HTTPS uses the
+- Python default getter: `http.client` on a socket it connected to the checked address, so no gzip (no `Accept-Encoding` is sent), and HTTPS uses the
   system certificates through `ssl`. On a python.org build for macOS, run "Install Certificates.command"
   once, or HTTPS fails with CERTIFICATE_VERIFY_FAILED (seen while writing this function). Non-ASCII in the
   path or query is percent-encoded; non-ASCII host names are not converted to punycode.
-- TypeScript default getter: Node's global `fetch` with `redirect: "manual"`, which in Node returns the 3xx
-  reply with its headers. It decompresses gzip and brotli. Header names come back lower-case.
+- TypeScript default getter: `get` from `node:http` or `node:https` with the checking `lookup` hook. It
+  never follows redirects. No `Accept-Encoding` is sent, so pages come uncompressed. Header names come back
+  lower-case; a repeated header is joined with `, `.
 - Both default getters send `User-Agent: web-fetch/1.0 (reference agent tool)` and an `Accept` header that
   prefers Markdown, then HTML, then plain text. Some sites block unknown clients; change the getter if so.
 
@@ -207,8 +231,8 @@ URLs and returning a synthesised response. Both cost an extra model call per fet
 of models and lets the caller add a summarising step if wanted.
 
 **Getter as an argument.** The brief for the project is that tests never touch the network, and every
-other dependency (model, clock, runner) is passed in. It also lets the caller add caching, proxies,
-allowlists or the DNS check without editing this file. Rust's std has no TLS, so Rust has no default.
+other dependency (model, clock, runner) is passed in. It also lets the caller add caching, proxies or
+allowlists without editing this file. Rust's std has no TLS, so Rust has no default.
 
 **Redirects followed here, checked every time.** The getter must not follow redirects, so each target goes
 through the same check: a public URL that redirects to `http://169.254.169.254/` is refused before the
@@ -220,12 +244,12 @@ follows up to 5.
 
 **Address check on the text of the URL.** Claude Code documents refusing `localhost` and host names without
 a dot. Gemini CLI documents checking destination URLs and resolved IPs against private, reserved, loopback
-and internal networks and pinning the connection to the checked IP; its source blocks `localhost`,
-`127.0.0.1` and names ending in `.localhost`, `.local` and `.internal`. Resolving names here would need DNS
-in all three languages and would make tests depend on a resolver, so it is left to the getter (see
-Integration). Numeric hosts in any form other than four plain decimal numbers are refused outright, because
-URL parsers in browsers and libraries read `2130706433`, `0x7f.1`, `127.1` and `017.0.0.1` as IPv4
-addresses and a careful check of every form is long. IPv6 literals are refused for the same reason.
+and internal networks and pinning the connection to the checked IP. Resolving names in `web_fetch` itself
+would make every test depend on a resolver, and only the code that opens the connection can pin it, so the
+lookup lives in the default getters (rule 5b) and the URL check stays free of DNS. Numeric hosts in any form
+other than four plain decimal numbers are refused outright, because URL parsers in browsers and libraries
+read `2130706433`, `0x7f.1`, `127.1` and `017.0.0.1` as IPv4 addresses and a careful check of every form is
+long. IPv6 literals are refused for the same reason.
 
 **Text types only.** opencode documents accepting textual responses only, "not images or other binary
 downloads". A model cannot use raw image bytes as text, and a clear error is cheaper than a page of noise.
@@ -280,11 +304,12 @@ Also measured (Q4_K_M, same settings, 3 runs per case in each language):
 ## Files
 
 - `web_fetch.py`, `web_fetch.ts`, `web_fetch.rs`: the three implementations, same steps, same texts.
-- `test/scenarios.json`: 30 scripted cases (29 in Rust, which cannot take a negative start), with exact
+- `test/scenarios.json`: 31 scripted cases (30 in Rust, which cannot take a negative start), with exact
   outputs and the getter's requests, and 2 live cases. The scripted web is the `pages` table in each input.
 - `test/driver.*`: adapters used by `tools/run_tests.py`. Input `{"tool": true}` returns the definition;
   `{"url", "start"?, options}` calls the handler once; `{"urls", options}` calls it for each URL;
-  `{"task", "pages"}` gives the model the tool and runs its calls for at most 6 rounds. Every result lists
+  `{"task", "pages"}` gives the model the tool and runs its calls for at most 6 rounds; `{"addresses"}`
+  sorts addresses with `is_public_address` into `public` and `refused`. Every result lists
   the requests the scripted getter received, so refused addresses can be seen to cause no request.
 - `VERIFIED`: test results, written by the test runner.
 - `README.md`: the short page for people.

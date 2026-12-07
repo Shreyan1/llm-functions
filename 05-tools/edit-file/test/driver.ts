@@ -5,8 +5,9 @@
 //   {path, task}                            give the model the file and the tool, apply its
 //                                           call; on an error, feed it back once (one retry round)
 // "write_bytes" writes raw bytes first, for files that are not valid UTF-8.
+// "mode" (octal text) sets the file's permissions first, and the result then reports them after the edit.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { editFile, editFileTool } from "../edit_file.ts";
@@ -69,6 +70,7 @@ try {
   }
   const before = structuredClone(args);
   const root = args.root ?? ".";
+  if ("mode" in args) chmodSync(resolve(root, args.path), parseInt(args.mode, 8));
   let result: Record<string, unknown>;
   if ("task" in args) {
     result = await runLive(args, fromEnv());
@@ -77,6 +79,7 @@ try {
   }
   // Node does not translate newlines, so "\r\n" shows in the result.
   result.file = readFileSync(resolve(root, args.path), "utf8");
+  if ("mode" in args) result.mode = (statSync(resolve(root, args.path)).mode & 0o777).toString(8);
   const changed = !isDeepStrictEqual(args, before);
   console.log(JSON.stringify(changed ? { error: "driver: the function changed its input" } : { result }));
 } catch (e) {

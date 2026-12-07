@@ -1,5 +1,5 @@
 function: 08-autonomy/loop
-scripted: python 17/17, typescript 17/17, rust 15/15  (2026-12-07)
+scripted: python 17/17, typescript 17/17, rust 15/15  (2026-12-08, source 2f8b6d5dd2ea)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 2f8b6d5dd2ea
   python      0/3  stops with the done marker once the build status says passed
   python      3/3  self-paced loop keeps going while the build is still running
   typescript  0/3  stops with the done marker once the build status says passed
@@ -20,6 +21,7 @@ live: Qwen3.5-4B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 2f8b6d5dd2ea
   python      3/3  stops with the done marker once the build status says passed
   python      3/3  self-paced loop keeps going while the build is still running
   typescript  3/3  stops with the done marker once the build status says passed

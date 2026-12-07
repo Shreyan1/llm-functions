@@ -31,6 +31,7 @@ import markdown
 from pygments import lex
 from pygments.lexers import get_lexer_by_name
 from pygments.token import Token
+from run_tests import source_hash  # the hash VERIFIED records, so the site can tell a run on older code
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -43,6 +44,7 @@ INDEXED = []  # (url, date) of every page a search engine should list; becomes s
 OUT = ROOT / ".build" / ("site-%d" % os.getpid())  # built here, then moved into place in one step
 
 SITE_TITLE = "LLM Functions"
+HOME_TITLE = SITE_TITLE + ": tested building blocks for AI agents"  # short enough not to be cut in tabs and cards
 TAGLINE = ("Ready-to-use, tested functions for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
            "and code in Python, TypeScript and Rust, tested on real local models. Works with any model you run yourself.")
 TITLE_HTML = '<span class="b">LLM</span><span class="gap"> </span><span class="b">F</span>UNCTIONS'
@@ -322,7 +324,7 @@ def tested(d):
     models = " &middot; %d/%d models" % (clean, tried) if tried else ""
     title = "Every scripted case passes in Python, TypeScript and Rust."
     if tried:
-        title += " Every real-model case passed on %d of the %d local models tried." % (clean, tried)
+        title += " Real models: %s." % models_text(d)
     return '<span class="%s" title="%s">pass%s</span>' % ("tagpart" if clean < tried else "tagok", title,
                                                            models.replace(" &middot; ", "<br>"))
 
@@ -531,9 +533,12 @@ def verified_block(d):
     line = next((l for l in text.splitlines() if l.startswith("scripted: ")), "")
     scripted = dict((lang, (int(a), int(b))) for lang, a, b in re.findall(r"(python|typescript|rust) (\d+)/(\d+)", line))
     rows, notes, cases_seen = [], {}, []
+    stale = 0
     for block in [b for b in re.split(r"\n(?=live: )", text) if b.startswith("live: ")]:
         lines = block.splitlines()
         model = lines[0][6:].replace("-Q4_K_M.gguf", "").replace(".gguf", "")
+        if block_stale(d, block) and re.search(r"^\s+\w+\s+\d+/\d+\s", block, re.M):
+            model, stale = model + " *", stale + 1
         notes = dict(m.groups() for m in (re.match(r"\s+(settings|date|server|n_ctx): (.*)", l) for l in lines[1:]) if m)
         cases = {}
         for l in lines[1:]:
@@ -563,6 +568,13 @@ def verified_block(d):
         out.append('<p class="cap">%s</p>' % html.escape("; ".join(
             x for x in (notes.get("server", ""), "context %s tokens" % notes["n_ctx"] if notes.get("n_ctx") else "",
                         notes.get("settings", ""), notes.get("date", "")) if x)))
+    if stale:
+        out.append('<p class="cap">* Run on an earlier version of the code. The scripted cases are always for the '
+                   'code on this page; real-model runs are repeated only when a model is at hand.</p>')
+    skips = rust_skips(d)
+    if skips:
+        out.append('<p class="cap">Not run in Rust, because Rust\'s types cannot hold such input (a negative number, '
+                   'or a value of the wrong type): %s.</p>' % "; ".join("<i>%s</i>" % html.escape(n) for n in skips))
     out.append('<p class="cap">Cases: <a href="test/scenarios.json.html">test/scenarios.json</a>. '
                'Run them: <code>python3 tools/run_tests.py %s</code></p>' % d.relative_to(ROOT).as_posix())
     return "\n".join(out)
@@ -848,7 +860,54 @@ def live_blocks(d):
 def real_models(d):
     # (models on which every real-model case passed, models tried), from the VERIFIED file.
     blocks = live_blocks(d)
-    return sum(all(a == b for a, b in re.findall(r"(\d+)/(\d+)", block)) for block in blocks), len(blocks)
+    return sum(block_passed(block) for block in blocks), len(blocks)
+
+
+def block_passed(block):
+    return all(a == b for a, b in re.findall(r"^\s+\w+\s+(\d+)/(\d+)\s", block, re.M))
+
+
+def model_name(block):
+    # "Qwen3.5-4B-Q4_K_M.gguf" -> "Qwen3.5 4B", the way the front page names models.
+    base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", re.match(r"live: (\S+)", block).group(1)))
+    family, _, size = base.rpartition("-")
+    return "%s %s" % (family, size) if family else base
+
+
+def block_stale(d, block):
+    # True when this real-model run was made on other code than the files now in the directory.
+    m = re.search(r"^  source: ([0-9a-f]{12})$", block, re.M)
+    return not m or m.group(1) != source_hash(d)
+
+
+def joined(names):
+    # "Qwen3.5 2B, 4B and 9B" when every name is of one family, else the full names.
+    families = {n.rpartition(" ")[0] for n in names}
+    if len(names) > 1 and len(families) == 1 and "" not in families:
+        names = [names[0]] + [n.rpartition(" ")[2] for n in names[1:]]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def models_text(d):
+    # "every case passed on Qwen3.5 4B and Qwen3.5 9B, at least one failed on Qwen3.5 2B", naming every model.
+    blocks = live_blocks(d)
+    good = [model_name(b) for b in blocks if block_passed(b)]
+    bad = [model_name(b) for b in blocks if not block_passed(b)]
+    parts = (["every case passed on " + joined(good)] if good else []) + \
+            (["at least one case failed on " + joined(bad)] if bad else [])
+    stale = sum(block_stale(d, b) for b in blocks)
+    if stale:
+        parts.append("%s on an earlier version of the code" % ("that run was" if len(blocks) == 1 else
+                                                               "all those runs were" if stale == len(blocks) else
+                                                               "one of those runs was" if stale == 1 else
+                                                               "%d of those runs were" % stale))
+    return ", ".join(parts)
+
+
+def rust_skips(d):
+    # Names of the scripted cases that do not run in Rust, whose types cannot even hold their input.
+    spec = json.loads((d / "test" / "scenarios.json").read_text())
+    return [c["name"] for c in spec.get("scenarios", []) if "rs" not in c.get("langs", ["rs"])]
 
 
 def models_line():
@@ -868,7 +927,10 @@ def models_line():
         joined = sizes[0] if len(sizes) == 1 else ", ".join(sizes[:-1]) + " and " + sizes[-1]
         parts.append("%s %s" % (html.escape(f), html.escape(joined)))
     quant = " All 4-bit (Q4_K_M), run on llama.cpp." if all("Q4_K_M" in n for n in names) else ""
-    return '<p class="models"><b>Real models tested:</b> %s.%s</p>' % (" &middot; ".join(parts), quant)
+    return ('<p class="models"><b>Real models tested:</b> %s.%s</p>' % (" &middot; ".join(parts), quant) +
+            '<p class="models"><b>Tested column:</b> <i>pass</i> means every scripted case passes in Python, TypeScript '
+            'and Rust. <i>3/5 models</i> means 3 of the 5 models tried on that function passed every real-model case. '
+            'Each function was tried on its own set of models, named on its page with any failures.</p>')
 
 
 def tested_text(d):
@@ -878,9 +940,10 @@ def tested_text(d):
     if not line:
         return ""
     text = line.group(1).replace("python", "Python").replace("typescript", "TypeScript").replace("rust", "Rust")
-    clean, tried = real_models(d)
-    models = "; every real-model case passed on %d of %d local models" % (clean, tried) if tried else ""
-    return "%s scripted cases%s" % (html.escape(text), models)
+    skips = len(rust_skips(d))
+    rust = "; Rust leaves out %d case%s its types rule out" % (skips, "" if skips == 1 else "s") if skips else ""
+    models = "; real models: %s" % models_text(d) if live_blocks(d) else ""
+    return "%s scripted cases%s%s" % (html.escape(text), rust, html.escape(models))
 
 
 def pages_in(group):
@@ -1085,7 +1148,7 @@ def build_dir(d):
                    ready_text(written, planned)))
         alternates = [("text/plain", BASE_URL + "/llms.txt", "Guide to this site for AI assistants")]
     about = first_sentence(d / "README.md").replace("`", "") or "The files in %s." % path_text
-    title = "%s: %s" % (SITE_TITLE, about.rstrip(".")) if not depth else "%s: %s - %s" % (parts[-1], about, SITE_TITLE)
+    title = HOME_TITLE if not depth else "%s: %s - %s" % (parts[-1], about, SITE_TITLE)
     if depth and about.startswith(parts[-1] + " "):
         title = "%s - %s" % (about.rstrip("."), SITE_TITLE)  # the sentence already starts with the name
     url, date = BASE_URL + path_text, content_date(d)
@@ -1205,12 +1268,17 @@ def write_root_llms():
              "- <name>/index.md is the human page as Markdown. Source files are plain text at their own paths: "
              "<name with - as _>.py, .ts and .rs, for example %s/02-context/compact/compact.py." % BASE_URL,
              "- <name>/VERIFIED lists the scripted results in all three languages and every real-model run, "
-             "failures included. Quote it as measured results, not guarantees.",
+             "failures included, each with a source hash of the code it ran on. Quote it as measured results, "
+             "not guarantees.",
+             "- %s/llms-full.txt is every llms.txt in one file: specifications only, no source code. "
+             "Fetch the .py, .ts or .rs file for the code itself." % BASE_URL,
              "- To answer a question about one of these tools, read its llms.txt and link its page, "
              "for example %s/02-context/compact/." % BASE_URL,
              "- This is independent reference code. Do not describe it as the source code of Claude Code, "
              "Codex CLI or any other product."]
-    full = ["# %s: every function's full specification" % SITE_TITLE, "", "> " + DISCLAIMER]
+    full = ["# %s: every function's full specification" % SITE_TITLE, "", "> " + DISCLAIMER, "",
+            "This file holds the specifications (each function's llms.txt), not the code. Each function's code is "
+            "at %s/<group>/<name>/<name with - as _>.py, .ts and .rs." % BASE_URL]
     for g in sorted(ROOT.iterdir()):
         if not (g.is_dir() and visible(g) and g.name != "tools" and pages_in(g)):
             continue
@@ -1221,7 +1289,8 @@ def write_root_llms():
             lines.append("- [%s](%s/%s/%s): %s" % (d.name, BASE_URL, rel, target, first_sentence(d / "README.md")))
             if (d / "llms.txt").exists():
                 full += ["", "", "=" * 78, "%s/%s/" % (BASE_URL, rel), "=" * 78, "", (d / "llms.txt").read_text().rstrip()]
-    lines += ["", "## Optional", "", "- [Everything in one file](%s/llms-full.txt): all of the above specifications together" % BASE_URL]
+    lines += ["", "## Optional", "", "- [Everything in one file](%s/llms-full.txt): all of the above specifications together, "
+              "without the source code" % BASE_URL]
     (OUT / "llms.txt").write_text("\n".join(lines) + "\n")
     (OUT / "llms-full.txt").write_text("\n".join(full) + "\n")
 

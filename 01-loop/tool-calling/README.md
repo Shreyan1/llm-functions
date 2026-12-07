@@ -113,7 +113,7 @@ REPAIR-STRINGS(text)                                ▷ changes string literals 
  6      else write c
 ```
 
-Every argument error ends with the parameter list, for example `path (string, required)`, so the model can rebuild the whole call. The check is a small subset of JSON Schema, namely top-level `type`, `required`, `enum` and `properties`. The rest is ignored.
+Every argument error ends with the parameter list, for example `path (string, required)`, so the model can rebuild the whole call. The check is basic checking and repair, not JSON Schema validation. It covers a small subset, namely top-level `type`, `required`, `enum` and `properties`, and ignores the rest, such as nested objects, array items, ranges, patterns and `oneOf`. ==Each tool handler must still check its own arguments.==
 
 ## Key decisions
 

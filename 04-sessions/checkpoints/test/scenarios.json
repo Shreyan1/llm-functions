@@ -924,6 +924,166 @@
       "expect_requests": []
     },
     {
+      "name": "a folder replaced by a symbolic link to outside the project: rewind refuses before changing anything, and nothing outside is written",
+      "input": {
+        "root": "$WORKDIR/proj",
+        "store": "$WORKDIR/store",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "src/a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "shell_link",
+            "path": "src",
+            "target": "../outside"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          },
+          {
+            "op": "before_write",
+            "path": "src/b.txt"
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "files": {
+        "proj/src/a.txt": "v1\n",
+        "outside/a.txt": "secret\n"
+      },
+      "expect": {
+        "result": [
+          [],
+          true,
+          null,
+          {
+            "error": "checkpoints: path goes through a symbolic link: src"
+          },
+          {
+            "error": "checkpoints: path goes through a symbolic link: src"
+          },
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "src/a.txt"
+              ]
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        "outside/a.txt": "secret\n",
+        "store/copies/1": "v1\n",
+        "store/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [\n        {\n          \"path\": \"src/a.txt\",\n          \"saved\": \"1\"\n        }\n      ],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 2\n}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file that is a symbolic link to outside the project is refused, so its target is never copied into the store",
+      "input": {
+        "root": "$WORKDIR/proj",
+        "store": "$WORKDIR/store",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "before_write",
+            "path": "link.txt"
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "files": {
+        "proj/keep.txt": "k\n",
+        "outside/secret.txt": "secret\n"
+      },
+      "links": {
+        "proj/link.txt": "../outside/secret.txt"
+      },
+      "expect": {
+        "result": [
+          [],
+          {
+            "error": "checkpoints: path goes through a symbolic link: link.txt"
+          },
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": []
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        "outside/secret.txt": "secret\n",
+        "proj/keep.txt": "k\n",
+        "store/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 1\n}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a dangling symbolic link is refused like any other link, not taken for a missing file",
+      "input": {
+        "root": "$WORKDIR/proj",
+        "store": "$WORKDIR/store",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "before_write",
+            "path": "gone.txt"
+          },
+          {
+            "op": "before_write",
+            "path": "gone.txt/x"
+          }
+        ]
+      },
+      "files": {
+        "proj/keep.txt": "k\n"
+      },
+      "links": {
+        "proj/gone.txt": "../outside/missing.txt"
+      },
+      "expect": {
+        "result": [
+          [],
+          {
+            "error": "checkpoints: path goes through a symbolic link: gone.txt"
+          },
+          {
+            "error": "checkpoints: path goes through a symbolic link: gone.txt"
+          }
+        ]
+      },
+      "expect_files": {
+        "proj/keep.txt": "k\n",
+        "store/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 1\n}\n"
+      },
+      "expect_requests": []
+    },
+    {
       "name": "a limit of zero is refused instead of dropping the new checkpoint",
       "input": {
         "root": "$WORKDIR",

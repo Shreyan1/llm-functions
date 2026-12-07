@@ -36,8 +36,9 @@ def begin(store, checkpoint_id, message_index, max_checkpoints=100):
 
 
 def before_write(store, root, path):
-    # 1. Make the path relative to root; refuse anything outside it.
+    # 1. Make the path relative to root; refuse anything outside it or through a link.
     rel = relative_path(root, path)
+    check_links(root, rel, True)
     index = load_index(store)
     if not index["checkpoints"]:
         raise CheckpointsError("checkpoints: no checkpoint has been started")
@@ -77,6 +78,9 @@ def rewind(store, root, checkpoint_id, messages=None):
             wanted[f["path"]] = f["saved"]
 
     # 3. In sorted order: write the copy back, or delete a file that did not exist then.
+    #    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+    for rel in wanted:
+        check_links(root, rel, False)
     restored, deleted = [], []
     for rel in sorted(wanted):
         full = os.path.join(root, rel)
@@ -113,7 +117,7 @@ def list_checkpoints(store):
 
 
 def relative_path(root, path):
-    # Worked out on the text only: a symbolic link inside root that points outside is not caught.
+    # Worked out on the text; check_links then looks at the disk.
     if not root.startswith("/"):
         raise CheckpointsError("checkpoints: root must be an absolute path: " + root)
     root_parts = normalise(root)
@@ -121,6 +125,15 @@ def relative_path(root, path):
     if len(parts) <= len(root_parts) or parts[: len(root_parts)] != root_parts:
         raise CheckpointsError("checkpoints: path is outside the root: " + path)
     return "/".join(parts[len(root_parts):])
+
+
+def check_links(root, rel, last):
+    # Refuse a symbolic link in a folder of the path (or the file itself, if last): it could lead outside root.
+    parts = rel.split("/")
+    for i in range(1, len(parts) + (1 if last else 0)):
+        prefix = "/".join(parts[:i])
+        if os.path.islink(os.path.join(root, prefix)):
+            raise CheckpointsError("checkpoints: path goes through a symbolic link: " + prefix)
 
 
 def normalise(path):

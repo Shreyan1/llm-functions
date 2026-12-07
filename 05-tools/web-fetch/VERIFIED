@@ -1,5 +1,5 @@
 function: 05-tools/web-fetch
-scripted: python 30/30, typescript 30/30, rust 29/29  (2026-12-07)
+scripted: python 31/31, typescript 31/31, rust 30/30  (2026-12-08, source 8423e66d94e2)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 7ccfe9eea23f
   python      3/3  reads a page and answers from it
   python      3/3  reads on through a long page to find a fact at the end
   typescript  3/3  reads a page and answers from it
@@ -20,6 +21,7 @@ live: gemma-4-E2B-it-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 7ccfe9eea23f
   python      3/3  reads a page and answers from it
   python      0/3  reads on through a long page to find a fact at the end
   typescript  3/3  reads a page and answers from it
@@ -33,6 +35,7 @@ live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 7ccfe9eea23f
   python      3/3  reads a page and answers from it
   python      3/3  reads on through a long page to find a fact at the end
   typescript  3/3  reads a page and answers from it
@@ -46,6 +49,7 @@ live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-08, runs per case: 3
+  source: 7ccfe9eea23f
   python      0/3  reads a page and answers from it
   python      0/3  reads on through a long page to find a fact at the end
   typescript  0/3  reads a page and answers from it

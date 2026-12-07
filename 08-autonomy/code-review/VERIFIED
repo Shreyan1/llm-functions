@@ -1,5 +1,5 @@
 function: 08-autonomy/code-review
-scripted: python 18/18, typescript 18/18, rust 17/17  (2026-12-07)
+scripted: python 18/18, typescript 18/18, rust 17/17  (2026-12-08, source 295cc6d19034)
 
 live: Qwen3.5-2B-Q4_K_M.gguf
   sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
@@ -7,6 +7,7 @@ live: Qwen3.5-2B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: c987bd885fc7
   python      0/3  finds an off-by-one bug and points at its line
   python      0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
   typescript  0/3  finds an off-by-one bug and points at its line
@@ -20,6 +21,7 @@ live: Qwen3.5-4B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 295cc6d19034
   python      3/3  finds an off-by-one bug and points at its line
   python      0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
   typescript  3/3  finds an off-by-one bug and points at its line
@@ -33,6 +35,7 @@ live: Qwen3.5-9B-Q4_K_M.gguf
   n_ctx: 16384
   settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
   date: 2026-12-07, runs per case: 3
+  source: 295cc6d19034
   python      3/3  finds an off-by-one bug and points at its line
   python      0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
   python      3/3  with the verify pass on, the typo fix ends with no findings

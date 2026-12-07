@@ -2,7 +2,7 @@
 //
 // Ops: begin, before_write, write and delete (the agent's edit tool: before_write,
 // then change the file), shell_write, shell_remove and shell_link (changes the checkpoints
-// never see: a file written, a folder removed, a file replaced by a symbolic link), rewind, list.
+// never see: a file written, a folder removed, a file or folder replaced by a symbolic link), rewind, list.
 // A failing op records {"error": ...} and the next op runs.
 
 import { isDeepStrictEqual } from "node:util";
@@ -34,7 +34,7 @@ function apply(op: Op, root: string, store: string, cap: number): unknown {
   }
   const full = join(root, op.path as string);
   if (kind === "shell_link") {
-    rmSync(full);
+    rmSync(full, { recursive: true });
     symlinkSync(op.target as string, full);
   } else if (kind === "shell_remove") {
     rmSync(full, { recursive: true });

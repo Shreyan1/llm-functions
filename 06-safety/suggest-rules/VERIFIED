@@ -1,2 +1,2 @@
 function: 06-safety/suggest-rules
-scripted: python 19/19, typescript 19/19, rust 18/18  (2026-12-08)
+scripted: python 19/19, typescript 19/19, rust 18/18  (2026-12-08, source 3b97c6f8ace2)

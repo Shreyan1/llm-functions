@@ -2,7 +2,7 @@
 #
 # Ops: begin, before_write, write and delete (the agent's edit tool: before_write,
 # then change the file), shell_write, shell_remove and shell_link (changes the checkpoints
-# never see: a file written, a folder removed, a file replaced by a symbolic link), rewind, list.
+# never see: a file written, a folder removed, a file or folder replaced by a symbolic link), rewind, list.
 # A failing op records {"error": ...} and the next op runs.
 
 import copy
@@ -33,7 +33,10 @@ def apply(op, root, store, cap):
         saved = before_write(store, root, op["path"])
     full = os.path.join(root, op["path"])
     if kind == "shell_link":
-        os.remove(full)
+        if os.path.isdir(full):
+            shutil.rmtree(full)
+        else:
+            os.remove(full)
         os.symlink(op["target"], full)
     elif kind == "shell_remove":
         shutil.rmtree(full)

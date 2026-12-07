@@ -6,6 +6,7 @@
 //   {url, start?, options...}                call web_fetch once
 //   {urls, options...}                       call web_fetch for each URL in turn
 //   {task}                                   give the model the tool and run its calls, at most 6 rounds
+//   {addresses}                              sort IP addresses into public and refused
 // options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 use serde_json::{json, Value};
@@ -93,6 +94,11 @@ pub fn run(input: &Value, llm: Llm) -> Result<Value, String> {
     let get = |url: &str, timeout: u64, max_bytes: usize| scripted_get(&pages, &requests, url, timeout, max_bytes);
     if input.get("tool").is_some() {
         return Ok(web_fetch::web_fetch_tool(input["max_chars"].as_u64().unwrap_or(10000) as usize));
+    }
+    if let Some(addresses) = input["addresses"].as_array() {
+        let (public, refused): (Vec<&Value>, Vec<&Value>) =
+            addresses.iter().partition(|a| web_fetch::is_public_address(a.as_str().unwrap_or("")));
+        return Ok(json!({"public": public, "refused": refused}));
     }
     let mut result = if let Some(task) = input["task"].as_str() {
         run_model(task, input, &get, llm)?

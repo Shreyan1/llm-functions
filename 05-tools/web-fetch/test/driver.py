@@ -6,6 +6,7 @@
 #   {"url", "start"?, options...}                      call web_fetch once
 #   {"urls", options...}                               call web_fetch for each URL in turn
 #   {"task"}                                           give the model the tool and run its calls, at most 6 rounds
+#   {"addresses"}                                      sort IP addresses into public and refused
 # options: max_bytes, max_chars, max_redirects, timeout, allow_private.
 
 import copy
@@ -17,7 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "00-start-here" / "client")]
 
 from llm import from_env  # noqa: E402
-from web_fetch import WebFetchError, web_fetch, web_fetch_tool  # noqa: E402
+from web_fetch import WebFetchError, is_public_address, web_fetch, web_fetch_tool  # noqa: E402
 
 SYSTEM = "You are a helpful assistant. To read a web page, call the web_fetch tool."
 BAD_ARGUMENTS = "web_fetch: the arguments must be a JSON object with a url string and an optional start number."
@@ -77,6 +78,9 @@ try:
     get = scripted_get(args.get("pages", {}), requests)
     if "tool" in args:
         result = web_fetch_tool(args.get("max_chars", 10000))
+    elif "addresses" in args:
+        result = {"public": [a for a in args["addresses"] if is_public_address(a)],
+                  "refused": [a for a in args["addresses"] if not is_public_address(a)]}
     elif "task" in args:
         result = dict(run_model(args["task"], args, get, from_env()), requests=requests)
     elif "urls" in args:

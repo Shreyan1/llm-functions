@@ -34,8 +34,9 @@ pub fn begin(store: &str, id: &str, message_index: usize, max_checkpoints: usize
 }
 
 pub fn before_write(store: &str, root: &str, path: &str) -> Result<bool, String> {
-    // 1. Make the path relative to root; refuse anything outside it.
+    // 1. Make the path relative to root; refuse anything outside it or through a link.
     let rel = relative_path(root, path)?;
+    check_links(root, &rel, true)?;
     let mut index = load_index(store)?;
     let last = match index["checkpoints"].as_array() {
         Some(c) if !c.is_empty() => c.len() - 1,
@@ -87,6 +88,10 @@ pub fn rewind(store: &str, root: &str, checkpoint_id: &str, messages: Option<&[V
     }
 
     // 3. In sorted order: write the copy back, or delete a file that did not exist then.
+    //    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+    for rel in wanted.keys() {
+        check_links(root, rel, false)?;
+    }
     let mut restored = Vec::new();
     let mut deleted = Vec::new();
     for (rel, saved) in wanted {
@@ -138,7 +143,7 @@ pub fn list_checkpoints(store: &str) -> Result<Value, String> {
 }
 
 fn relative_path(root: &str, path: &str) -> Result<String, String> {
-    // Worked out on the text only: a symbolic link inside root that points outside is not caught.
+    // Worked out on the text; check_links then looks at the disk.
     if !root.starts_with('/') {
         return Err(format!("checkpoints: root must be an absolute path: {}", root));
     }
@@ -149,6 +154,18 @@ fn relative_path(root: &str, path: &str) -> Result<String, String> {
         return Err(format!("checkpoints: path is outside the root: {}", path));
     }
     Ok(parts[root_parts.len()..].join("/"))
+}
+
+fn check_links(root: &str, rel: &str, last: bool) -> Result<(), String> {
+    // Refuse a symbolic link in a folder of the path (or the file itself, if last): it could lead outside root.
+    let parts: Vec<&str> = rel.split('/').collect();
+    for i in 1..parts.len() + usize::from(last) {
+        let prefix = parts[..i].join("/");
+        if fs::symlink_metadata(Path::new(root).join(&prefix)).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(format!("checkpoints: path goes through a symbolic link: {}", prefix));
+        }
+    }
+    Ok(())
 }
 
 fn normalise(path: &str) -> Vec<&str> {

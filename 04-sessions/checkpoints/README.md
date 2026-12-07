@@ -36,6 +36,7 @@ start: REWIND(store, root, id, messages)
 if: Checkpoint id unknown? | yes: end: Error
 step: Undo this checkpoint and every later one
 step: For each path, take the state saved by the oldest of them
+if: A folder on any path is a link? | yes: end: Error, nothing changed
 loop:
 if: More paths, in sorted order? | no: exit
 if: Did the file not exist then? | yes: step: Delete it if present | again
@@ -50,7 +51,7 @@ end: Return restored, deleted and messages
 
 ```flowchart
 start: BEFORE_WRITE(store, root, path)
-if: Path outside the root? | yes: end: Error
+if: Path outside the root, or through a link? | yes: end: Error
 if: No checkpoint started? | yes: end: Error
 if: Path already saved in this checkpoint? | yes: end: Return false: first touch wins
 if: There, but not a file? | yes: end: Error
@@ -64,11 +65,11 @@ end: Return true
 The same path through `rewind` in words. Steps 1 and 2 work out what each file should go back to, steps 3 and 4 change the disk, and steps 5 and 6 tidy up.
 
 1. **Find:** Look up the checkpoint. It and every later one are undone, because the later ones were built on it. An unknown id is an error. {lines 1-4}
-2. **Choose:** Walk the undone checkpoints from newest to oldest into a map. The oldest is written last, so each path gets the state it had when the chosen prompt began. {lines 5-8}
-3. **Delete:** Go through the paths in sorted order. A path that did not exist then is deleted if anything is there now. {lines 10-14}
-4. **Restore:** For every other path, read the copy, remove any link or file there, and write a new file, creating missing folders. Removing first means the write never goes through a link at that path. {lines 15-20}
-5. **Discard:** Delete the undone checkpoints and their copies, then save the index. {lines 21-23}
-6. **Cut:** If messages were given, keep only those before the checkpoint's prompt. {lines 24-27}
+2. **Choose:** Walk the undone checkpoints from newest to oldest into a map. The oldest is written last, so each path gets the state it had when the chosen prompt began. If a folder on any of these paths is now a symbolic link, stop with an error before anything changes, because a write through it could land outside the root. {lines 5-9}
+3. **Delete:** Go through the paths in sorted order. A path that did not exist then is deleted if anything is there now. {lines 11-15}
+4. **Restore:** For every other path, read the copy, remove any link or file there, and write a new file, creating missing folders. Removing first means the write never goes through a link at that path. {lines 16-21}
+5. **Discard:** Delete the undone checkpoints and their copies, then save the index. {lines 22-24}
+6. **Cut:** If messages were given, keep only those before the checkpoint's prompt. {lines 25-28}
 
 ## Pseudocode
 
@@ -84,30 +85,31 @@ REWIND(store, root, id, messages)
  6  for each c in undone, newest first do
  7      for each {path, saved} in c.files do
  8          wanted[path] ← saved                     ▷ the oldest checkpoint wins
- 9  restored, deleted ← [], []
-10  for each rel in sorted keys of wanted do
-11      full ← root/rel
-12      if wanted[rel] = null then
-13          if full exists then
-14              delete full; append rel to deleted
-15      else
-16          data ← the bytes of store/copies/wanted[rel]
-17          if full is a link or a file then delete full ▷ never write through it
-18          create the missing parent folders of full
-19          write data to a new file at full
-20          append rel to restored
-21  delete the copies of every checkpoint in undone
-22  index.checkpoints ← index.checkpoints[0..p)      ▷ later timeline is gone
-23  SAVE(store, index)
-24  result ← {restored, deleted}
-25  if messages ≠ null then
-26      result.messages ← messages[0..undone[0].message_index)
-27  return result
+ 9  if a folder of root/rel is a link, for any rel in wanted, then error  ▷ before any change
+10  restored, deleted ← [], []
+11  for each rel in sorted keys of wanted do
+12      full ← root/rel
+13      if wanted[rel] = null then
+14          if full exists then
+15              delete full; append rel to deleted
+16      else
+17          data ← the bytes of store/copies/wanted[rel]
+18          if full is a link or a file then delete full ▷ never write through it
+19          create the missing parent folders of full
+20          write data to a new file at full
+21          append rel to restored
+22  delete the copies of every checkpoint in undone
+23  index.checkpoints ← index.checkpoints[0..p)      ▷ later timeline is gone
+24  SAVE(store, index)
+25  result ← {restored, deleted}
+26  if messages ≠ null then
+27      result.messages ← messages[0..undone[0].message_index)
+28  return result
 ```
 
 ```pseudocode
 BEFORE_WRITE(store, root, path)
- 1  rel ← RELATIVE(root, path)                       ▷ error if outside root
+ 1  rel ← RELATIVE(root, path)                       ▷ error if outside root or through a link
  2  index ← LOAD(store)
  3  if index.checkpoints is empty then error "no checkpoint has been started"
  4  current ← last of index.checkpoints
@@ -142,7 +144,7 @@ LIST_CHECKPOINTS(store)
 
 Behind these lines:
 
-- `RELATIVE` resolves `.` and `..` as text, inside `root` only. A link inside the root that points outside is not caught.
+- `RELATIVE` resolves `.` and `..` as text, inside `root` only, then refuses the path if any part of it below `root` is a symbolic link, even a link that stays inside. A link made between that check and the write is not caught.
 - `SAVE` writes a temporary file and renames it, so a crash cannot leave half an index.
 - `BEGIN` also refuses a `max` below 1 before line 1.
 
@@ -153,9 +155,10 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Save every edit, or the first?** First touch wins, because the copy is the file as the prompt found it (`BEFORE_WRITE` line 5). A later copy would hold the agent's own half-finished work.
 - **Per-file copies, or git?** Per-file copies, so no git is needed and the user's repository is never touched. Gemini CLI and Cline use git snapshots instead.
 - **What can it not undo?** ==Changes made by shell commands==, other programs or the user. Only writes through `before_write` are recorded.
-- **What if a link sits where a file was?** It is never written through. `rewind` removes it and writes a new file (pseudocode line 17).
+- **What if a link sits where a file was?** It is never written through. `rewind` removes it and writes a new file (pseudocode line 18).
+- **What about a linked folder?** `before_write` refuses any link on the path, so a file outside the root is never copied into the store. `rewind` refuses the whole rewind if a folder on any path has become a link, so it never writes outside the root.
 - **What if something else changed the file since?** It is overwritten. `restored` and `deleted` say what changed.
-- **What happens to later checkpoints?** They are discarded (pseudocode line 22), because they belong to an undone timeline.
+- **What happens to later checkpoints?** They are discarded (pseudocode line 23), because they belong to an undone timeline.
 - **What about a limit of 0?** It is refused with an error, because it would drop the checkpoint just created. The default limit is 100.
 - **Files, conversation, or both?** Files always; messages only if passed. Save the cut list with session-resume's `append_compaction`, so a resumed session starts from it.
 - **Where does the store live?** Outside every directory the edit tool can write. Otherwise the model could edit the copies, and a rewind would write whatever it put there.

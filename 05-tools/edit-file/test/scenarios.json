@@ -520,6 +520,28 @@
       "expect_requests": []
     },
     {
+      "name": "an edit replaces the file in one step, keeps its permissions and leaves no temporary file",
+      "input": {
+        "path": "run.sh",
+        "old": "echo hi",
+        "new": "echo bye",
+        "mode": "750"
+      },
+      "files": {
+        "run.sh": "#!/bin/sh\necho hi\n"
+      },
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in run.sh.",
+          "file": "#!/bin/sh\necho bye\n",
+          "mode": "750"
+        }
+      },
+      "expect_files": {
+        "run.sh": "#!/bin/sh\necho bye\n"
+      }
+    },
+    {
       "name": "new text containing $& and backslashes is written literally",
       "input": {
         "path": "re.py",

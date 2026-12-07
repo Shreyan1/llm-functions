@@ -4,12 +4,13 @@
 //   let text = web_fetch("https://example.com/docs", 0, &my_get, &Options::default())?;
 //   let more = web_fetch(url, 10000, &my_get, &Options::default())?;      // read on from character 10000
 //
-// get(url, timeout, max_bytes) -> HttpReply. The standard library has no TLS, so pass a getter built on
-// your HTTP crate. Returns a text for the model, or Err with a text for the model. No model calls.
+// get(url, timeout, max_bytes) -> HttpReply. The standard library has no TLS, so pass a getter built on your
+// HTTP crate that refuses an address failing is_public_address. Returns a text for the model, or Err with one.
 // Independent reference code. Not the source of any product.
 
 use serde_json::{json, Value};
 use std::fmt::Display;
+use std::net::IpAddr;
 
 pub struct HttpReply { pub status: u16, pub headers: Vec<(String, String)>, pub body: Vec<u8> } // names in any case
 pub type Get<'a> = &'a dyn Fn(&str, u64, usize) -> Result<HttpReply, String>;
@@ -124,15 +125,29 @@ fn check_address(host: &str) -> Result<(), String> {
         let n: Vec<u32> = labels.iter().map(|x| x.parse().unwrap_or(256)).collect();
         // 2130706433, 0x7f.1 and 127.1 all mean 127.0.0.1
         if !plain || n.iter().any(|&x| x > 255) { return Err(fail("numeric", &[&host])); }
-        let (a, b) = (n[0], n[1]);
-        let private = [0, 10, 127].contains(&a) || a >= 224 || (a, b) == (169, 254) || (a, b) == (192, 168);
-        if private || (a == 172 && (16..=31).contains(&b)) || (a == 100 && (64..=127).contains(&b)) {
-            return Err(fail("private", &[&host]));
-        }
+        if !is_public_address(host) { return Err(fail("private", &[&host])); }
     } else if labels.len() < 2 || ["localhost", "local", "internal"].contains(&last) {
         return Err(fail("private", &[&host]));
     }
     Ok(())
+}
+
+pub fn is_public_address(ip: &str) -> bool {
+    // True only for a public internet address. A getter checks every address a name resolves to before connecting.
+    match ip.split('%').next().unwrap_or("").parse::<IpAddr>() { // a zone such as %en0 does not change the address
+        Ok(IpAddr::V4(v4)) => { // not this machine, a private network, link-local (cloud metadata), shared, multicast
+            let [a, b, _, _] = v4.octets();
+            !([0, 10, 127].contains(&a) || a >= 224 || (a, b) == (169, 254) || (a, b) == (192, 168)
+                || (a == 172 && (16..=31).contains(&b)) || (a == 100 && (64..=127).contains(&b)))
+        }
+        // IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
+        Ok(IpAddr::V6(v6)) => {
+            let [first, second, ..] = v6.segments();
+            let special = first == 0x2002 || (first == 0x2001 && (second < 0x200 || second == 0xdb8));
+            (0x2000..=0x3fff).contains(&first) && !special
+        }
+        Err(_) => false,
+    }
 }
 
 fn read_page(first: &str, url: &str, reply: &HttpReply, start: usize, options: &Options) -> Result<String, String> {

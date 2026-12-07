@@ -1,2 +1,2 @@
 function: 06-safety/sandbox
-scripted: python 35/35, typescript 35/35, rust 35/35  (2026-12-07)
+scripted: python 35/35, typescript 35/35, rust 35/35  (2026-12-08, source 90e0bf6121e3)

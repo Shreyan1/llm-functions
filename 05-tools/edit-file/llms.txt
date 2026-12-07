@@ -239,6 +239,17 @@ All error texts sit in one table so they stay byte-identical across languages.
   the key would have to return an owned string, which would push the file past its size
   limit.
 
+## Saving
+
+Every save (an edit or a new file) writes the whole new text to `<target>.edit-tmp` in
+the same folder, copies the target's permission bits (mode & 0o7777) to it if the
+target exists, then renames it over the target. A crash of the program leaves the old
+file or the new one. Consequences: the folder must be writable, not only the file; a
+file of that temporary name is overwritten; the file gets a new inode, so a hard link
+elsewhere keeps the old text, and the owner becomes the user running the agent. A
+failed write can leave the temporary file behind. The data is not fsynced, so after a
+power cut the new file can be empty; add an fsync before the rename if that matters.
+
 ## Not handled
 
 - The outside-root check and the write are separate steps: a link swapped in between
@@ -248,9 +259,10 @@ All error texts sit in one table so they stay byte-identical across languages.
 ## Files
 
 - `edit_file.py`, `edit_file.ts`, `edit_file.rs`: the three implementations, same steps.
-- `test/scenarios.json`: 35 scripted cases (exact output, files and errors, including
-  CRLF, non-ASCII, `$&` in new text, symbolic links in and out of the project, and the
-  "already applied" answer) and live cases.
+- `test/scenarios.json`: 36 scripted cases (exact output, files and errors, including
+  CRLF, non-ASCII, `$&` in new text, symbolic links in and out of the project, kept
+  permissions with no temporary file left, and the "already applied" answer) and live
+  cases. A driver input `"mode"` sets the file's permissions first and reports them after.
 - `test/driver.*`: adapters used by `tools/run_tests.py`; the live path gives the model
   the file and the tool and allows one retry.
 - `VERIFIED`: test results, written by the test runner.

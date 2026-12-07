@@ -178,10 +178,12 @@ defaults. Repairs are silent: the model is not told, since its call worked.
 of each entry is one rule all three languages implement the same way, and it keeps
 `true` and `1` apart.
 
-**Schema subset.** Only top-level `type`, `required`, `enum` and `properties`.
-`minimum`, `pattern`, `items`, nested `properties`, `additionalProperties`, `oneOf`
-and lists of types are ignored, not enforced. A full validator is many times the
-size of this file.
+**Schema subset.** This is basic checking and repair, not JSON Schema validation.
+Only top-level `type`, `required`, `enum` and `properties` are checked. `minimum`,
+`pattern`, `items`, nested `properties`, `additionalProperties`, `oneOf` and lists of
+types are ignored, not enforced, so a handler can receive a value its schema forbids.
+Every handler must still check its own arguments before acting on them. A full
+validator is many times the size of this file.
 
 **How much output to keep.** 8,000 characters is about 2,000 tokens, an eighth of a
 16,000-token window. The cut keeps the first half and the last half of that budget:
