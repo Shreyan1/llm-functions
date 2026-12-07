@@ -161,8 +161,9 @@ hunks are not adjacent in the file, so a separator line stops a search from matc
 - `<think>...</think>` text is removed by the client in `00-start-here/client` before this sees it.
 - Measured on Qwen3.5-2B (Q4_K_M, llama.cpp, temperature 0, thinking off), 3 runs per case in each language. A one-line port change correctly got no edits in
   every run. A hand-written sum loop that `sum()` could replace also got NONE in every run, so the
-  model found nothing to clean up. Nothing wrong was suggested, but nothing useful was either; use a
-  larger model for this pass.
+  model found nothing to clean up. Nothing wrong was suggested, but nothing useful was either.
+- Qwen3.5-4B (Q4_K_M, same settings, 3 runs per case in each language) passed both live cases every run: it replaced the loop with `sum()`
+  in the right file and gave no edits for the minimal change. Use 4B or larger for this pass.
 
 ## Known limits
 

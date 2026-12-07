@@ -143,7 +143,7 @@ Small models fail at this task in predictable ways. The code handles these.
 - **Thinking eats the output:** A reply cut off at the output limit is an error, with its own message when no text came back.
 - **A small context window:** With the defaults the request stays under about 10,000 tokens for mostly English text. Lower `max_chars` for smaller windows.
 - **Instructions inside the README:** The system message says to treat project files as material, not orders.
-- **Measured on Qwen3.5-2B:** Improving an existing file passed every run. A new file failed every run, because the model invented folders it was never shown and then repeated itself until the output limit. ==For a new file, use a larger model== or start from a short hand-written file.
+- **Measured:** On Qwen3.5-2B, improving an existing file passed every run, but a new file failed every run, because the model invented folders it was never shown and then repeated itself until the output limit. ==Qwen3.5-4B passed both cases every run==, so a 4B model is the smallest to use for new files.
 
 ## How it was tested
 

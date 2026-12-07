@@ -187,7 +187,9 @@ Not implemented, to keep the function small.
   disk unchanged. Writing a new file failed every run. The model wrapped the draft in a code fence after a
   heading, invented folders it was never shown (`src/components/`, `public/`), then repeated its list of
   conventions until the output limit, which `init` reports as the cut-off error rather than returning half
-  a file. Use a larger model for new files, or start from a hand-written skeleton and use improve mode.
+  a file.
+- Qwen3.5-4B (Q4_K_M, same settings, 3 runs per case in each language) passed both live cases every run: the new draft named `pnpm run test`,
+  invented nothing and stayed within the length limit. Use 4B or larger for new files.
 - Wrapping the whole answer in a Markdown code fence, often after a line like "Here is the file:", is common
   in small instruction-tuned models; the unwrap rule removes it.
 - Thinking models can spend the whole output limit on reasoning; that gives the cut-off error that says so.

@@ -189,6 +189,8 @@ All start with `loop:`. Errors raised by `now` or `sleep` propagate unchanged. E
   `LOOP_DONE` line, so the loop ran on to `max_runs`. Small models follow a marker instruction poorly;
   when the run function can check the condition itself (the build status, a command's exit code),
   have it add the marker in code rather than relying on the model.
+- Qwen3.5-4B (Q4_K_M, same settings, 3 runs per case in each language) passed both live cases every run, writing the `LOOP_DONE` line
+  once the status said passed.
 
 ## Files
 

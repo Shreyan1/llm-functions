@@ -137,7 +137,7 @@ Small models on your own machine fail in ways large hosted ones rarely do. These
 - **Markdown around the blocks:** Code fences, bold labels such as `**FILE:**` and prose between blocks are ignored.
 - **Thinking eats the output:** An empty reply is an error that says so. A reply cut off part-way keeps its finished blocks (pseudocode line 18).
 - **A "cleanup" that changes behaviour:** No check in code can see this. The tests are the check.
-- **Measured on Qwen3.5-2B:** The model answered NONE every time, both for a minimal change, which is right, and for a loop that `sum()` could replace, which it missed. It suggested nothing harmful, but also nothing useful, so use a larger model for this pass.
+- **Measured:** Qwen3.5-2B answered NONE every time, right for a minimal change but wrong for a loop that `sum()` could replace. Qwen3.5-4B replaced the loop and left the minimal change alone in every run, so a 4B model is the smallest worth using.
 
 ## How it was tested
 
