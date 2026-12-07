@@ -279,12 +279,19 @@ few. Assume a 16,000-token context window.
 ## The README
 
 The page people use. It is help for developers who are building their own agent
-or chatbot and want a working part to drop in, not a lesson. People skim: keep it
-to **500 words or fewer**, not counting the flowchart, pseudocode and usage
-example. Bullets, not paragraphs. One idea per bullet, one or two lines per
-bullet. Explain a term in a few words the first time it appears. No marketing
-words, no emoji, no "simply" or "just", no exercises, no "you will learn". Copy
-the shape of `02-context/compact/README.md` exactly.
+or chatbot and want a working part to drop in, not a lesson. A reader new to the
+idea must still be able to follow it top to bottom, so aim for **900 to 1,100
+words** of prose, not counting the flowchart, pseudocode and code blocks. Each
+section opens with a sentence or two that explains, before any bullets; steps and
+decisions give their reasons in full sentences. Explain a term in a few words the
+first time it appears. No marketing words, no emoji, no "simply" or "just", no
+exercises, no "you will learn". Copy the shape of `02-context/compact/README.md`
+exactly, including the `{lines N-M}` reference at the end of each Algorithm step.
+
+**No colon inside a sentence.** Join two parts of a sentence with a comma, "so",
+"because" or "which", or write two sentences, and introduce a short list with
+"such as". A colon belongs only after a bold label, in "Known as:", in code, and
+at the end of a line that comes right before a list or code block.
 
 **Sentence case after a label.** A bold label that ends in a colon or full stop
 is followed by a capital letter: `**Copy one file:** Each function ...`, never

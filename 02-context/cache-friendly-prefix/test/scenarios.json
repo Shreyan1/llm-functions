@@ -1,0 +1,3233 @@
+{
+  "function": "cache_friendly_prefix",
+  "scenarios": [
+    {
+      "name": "a normal turn only appends messages, so nothing breaks and the whole previous request is shared",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 4,
+            "shared_tokens": 127,
+            "current_tokens": 195,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "identical requests share everything",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 6,
+            "shared_tokens": 195,
+            "current_tokens": 195,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a current request that is the start of the previous one (a retry) breaks nothing",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            },
+            {
+              "role": "assistant",
+              "content": "The test expects login to return True, but it returns None."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 4,
+            "shared_tokens": 127,
+            "current_tokens": 127,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two empty requests: nothing shared, nothing broken",
+      "input": {
+        "previous": {},
+        "current": {
+          "messages": [],
+          "tools": []
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 0,
+            "shared_tokens": 0,
+            "current_tokens": 0,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tools missing on one side and null on the other count as no tools",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": null
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 2,
+            "shared_tokens": 36,
+            "current_tokens": 77,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the same tools in a different order break the cache at the first tool",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tools_reordered",
+            "at": "tools[0]",
+            "detail": "The same tools were sent in a different order.",
+            "shared_items": 0,
+            "shared_tokens": 10,
+            "current_tokens": 242,
+            "previous_text": "function\":{\"name\":\"read_file\",\"description\":\"Read a text fil",
+            "current_text": "function\":{\"name\":\"run_command\",\"description\":\"Run a shell c"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool added at the end of the list breaks the cache after the existing tools",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tool_added",
+            "at": "tools[2]",
+            "detail": "Tool \"grep\" was added.",
+            "shared_items": 2,
+            "shared_tokens": 91,
+            "current_tokens": 214,
+            "previous_text": "",
+            "current_text": "{\"type\":\"function\",\"function\":{\"name\":\"grep\",\"description\":\""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool removed from the middle of the list is named",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tool_removed",
+            "at": "tools[1]",
+            "detail": "Tool \"grep\" was removed.",
+            "shared_items": 1,
+            "shared_tokens": 54,
+            "current_tokens": 167,
+            "previous_text": "\"function\":{\"name\":\"grep\",\"description\":\"Search files for a ",
+            "current_text": "\"function\":{\"name\":\"run_command\",\"description\":\"Run a shell "
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool removed from the end of the list breaks the cache where the list ends",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tool_removed",
+            "at": "tools[2]",
+            "detail": "Tool \"grep\" was removed.",
+            "shared_items": 2,
+            "shared_tokens": 91,
+            "current_tokens": 167,
+            "previous_text": "{\"type\":\"function\",\"function\":{\"name\":\"grep\",\"description\":\"",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when the tools and the system prompt both changed, the first break (the tools) is reported",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Today is 2026-12-08."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tools_reordered",
+            "at": "tools[0]",
+            "detail": "The same tools were sent in a different order.",
+            "shared_items": 0,
+            "shared_tokens": 10,
+            "current_tokens": 240,
+            "previous_text": "function\":{\"name\":\"read_file\",\"description\":\"Read a text fil",
+            "current_text": "function\":{\"name\":\"run_command\",\"description\":\"Run a shell c"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool replaced by another at the same place is reported as the new tool added",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "grep",
+                "description": "Search files for a pattern.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tool_added",
+            "at": "tools[1]",
+            "detail": "Tool \"grep\" was added.",
+            "shared_items": 1,
+            "shared_tokens": 54,
+            "current_tokens": 167,
+            "previous_text": "\"function\":{\"name\":\"run_command\",\"description\":\"Run a shell ",
+            "current_text": "\"function\":{\"name\":\"grep\",\"description\":\"Search files for a "
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an edited tool description is a changed tool definition, and the excerpts show where",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command in the project folder.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tool_changed",
+            "at": "tools[1]",
+            "detail": "The definition of tool \"run_command\" changed.",
+            "shared_items": 1,
+            "shared_tokens": 66,
+            "current_tokens": 173,
+            "previous_text": "\"Run a shell command.\",\"parameters\":{\"type\":\"object\",\"proper",
+            "current_text": "\"Run a shell command in the project folder.\",\"parameters\":{\""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool schema with the same content but its keys in another order is reported as key order",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "key_order",
+            "at": "tools[0]",
+            "detail": "Same content as before, but the JSON keys are in a different order.",
+            "shared_items": 0,
+            "shared_tokens": 25,
+            "current_tokens": 167,
+            "previous_text": "le.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"ty",
+            "current_text": "le.\",\"parameters\":{\"properties\":{\"path\":{\"type\":\"string\"}},\""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a timestamp in the system prompt breaks the cache at the first message, with a hint about dates",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Current time: 2026-12-07 10:31:05. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Current time: 2026-12-07 10:32:41. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "system_changed",
+            "at": "messages[0]",
+            "detail": "The system message changed. The change starts in a number, often a date or a time.",
+            "shared_items": 2,
+            "shared_tokens": 112,
+            "current_tokens": 176,
+            "previous_text": "ime: 2026-12-07 10:31:05. Work in the project folder.\"}",
+            "current_text": "ime: 2026-12-07 10:32:41. Work in the project folder.\"}"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a system prompt changed in words gets no date hint",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a careful coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "system_changed",
+            "at": "messages[0]",
+            "detail": "The system message changed.",
+            "shared_items": 2,
+            "shared_tokens": 101,
+            "current_tokens": 169,
+            "previous_text": "ontent\":\"You are a coding assistant. Work in the project fol",
+            "current_text": "ontent\":\"You are a careful coding assistant. Work in the pro"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an earlier assistant message sent back with its arguments re-formatted is an edited message",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\": \"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            },
+            {
+              "role": "assistant",
+              "content": "The test expects login to return True, but it returns None."
+            },
+            {
+              "role": "user",
+              "content": "Fix it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "message_changed",
+            "at": "messages[2]",
+            "detail": "Message 2 (assistant) changed since the previous request.",
+            "shared_items": 4,
+            "shared_tokens": 160,
+            "current_tokens": 227,
+            "previous_text": "guments\":\"{\\\"path\\\":\\\"tests/test_login.py\\\"}\"}}]}",
+            "current_text": "guments\":\"{\\\"path\\\": \\\"tests/test_login.py\\\"}\"}}]}"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a message with the same fields in another order is reported as key order",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "tool_call_id": "call_1",
+              "role": "tool",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            },
+            {
+              "role": "assistant",
+              "content": "The test expects login to return True, but it returns None."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "key_order",
+            "at": "messages[3]",
+            "detail": "Same content as before, but the JSON keys are in a different order.",
+            "shared_items": 5,
+            "shared_tokens": 168,
+            "current_tokens": 218,
+            "previous_text": "{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"def test_l",
+            "current_text": "{\"tool_call_id\":\"call_1\",\"role\":\"tool\",\"content\":\"def test_l"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an edited user message is found after the matching system message",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the logout test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"tests/test_login.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "def test_login():\n    assert login('ann', 'pw') is True\n"
+            },
+            {
+              "role": "assistant",
+              "content": "The test expects login to return True, but it returns None."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "message_changed",
+            "at": "messages[1]",
+            "detail": "Message 1 (user) changed since the previous request.",
+            "shared_items": 3,
+            "shared_tokens": 123,
+            "current_tokens": 218,
+            "previous_text": "t\":\"Why does the login test fail?\"}",
+            "current_text": "t\":\"Why does the logout test fail?\"}"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the excerpts start 20 characters before a change far into a long message",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Rules. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Model: small."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Rules. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Keep answers short. Model: large."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "system_changed",
+            "at": "messages[0]",
+            "detail": "The system message changed.",
+            "shared_items": 2,
+            "shared_tokens": 152,
+            "current_tokens": 168,
+            "previous_text": "swers short. Model: small.\"}",
+            "current_text": "swers short. Model: large.\"}"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII: excerpts count code points and the shared size counts UTF-8 bytes",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "naïve café 😀 日本語 version one"
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "naïve café 😀 日本語 version two"
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "system_changed",
+            "at": "messages[0]",
+            "detail": "The system message changed.",
+            "shared_items": 0,
+            "shared_tokens": 16,
+            "current_tokens": 32,
+            "previous_text": " café 😀 日本語 version one\"}",
+            "current_text": " café 😀 日本語 version two\"}"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "without normalising, tools and keys in a random order break the cache at the first tool",
+      "input": {
+        "previous": {
+          "tools": [
+            {
+              "function": {
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "command"
+                  ],
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "name": "run_command",
+                "description": "Run a shell command."
+              },
+              "type": "function"
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ],
+          "messages": [
+            {
+              "content": "You are a coding assistant.",
+              "role": "system"
+            },
+            {
+              "role": "user",
+              "content": "Hi"
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "content": "Hi",
+              "role": "user"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "type": "function",
+                  "id": "call_1",
+                  "function": {
+                    "arguments": "{\"z\":1,\"a\":2}",
+                    "name": "run_command"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                },
+                "description": "Read a text file."
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "report": {
+            "cause": "tools_reordered",
+            "at": "tools[0]",
+            "detail": "The same tools were sent in a different order.",
+            "shared_items": 0,
+            "shared_tokens": 1,
+            "current_tokens": 150,
+            "previous_text": "{\"function\":{\"parameters\":{\"type\":\"object\",\"required\":[\"comm",
+            "current_text": "{\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"parameter"
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "after normalising both requests, the same content gives no break; arguments text is left as it was",
+      "input": {
+        "previous": {
+          "tools": [
+            {
+              "function": {
+                "parameters": {
+                  "type": "object",
+                  "required": [
+                    "command"
+                  ],
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "name": "run_command",
+                "description": "Run a shell command."
+              },
+              "type": "function"
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ],
+          "messages": [
+            {
+              "content": "You are a coding assistant.",
+              "role": "system"
+            },
+            {
+              "role": "user",
+              "content": "Hi"
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "content": "Hi",
+              "role": "user"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "type": "function",
+                  "id": "call_1",
+                  "function": {
+                    "arguments": "{\"z\":1,\"a\":2}",
+                    "name": "run_command"
+                  }
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                },
+                "description": "Read a text file."
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "normalise": true
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "current_json": "{\"messages\":[{\"content\":\"You are a coding assistant.\",\"role\":\"system\"},{\"content\":\"Hi\",\"role\":\"user\"},{\"content\":\"\",\"role\":\"assistant\",\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"z\\\":1,\\\"a\\\":2}\",\"name\":\"run_command\"},\"id\":\"call_1\",\"type\":\"function\"}]}],\"tools\":[{\"function\":{\"description\":\"Read a text file.\",\"name\":\"read_file\",\"parameters\":{\"properties\":{\"path\":{\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Run a shell command.\",\"name\":\"run_command\",\"parameters\":{\"properties\":{\"command\":{\"type\":\"string\"}},\"required\":[\"command\"],\"type\":\"object\"}},\"type\":\"function\"}]}",
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 4,
+            "shared_tokens": 113,
+            "current_tokens": 150,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "normalising keeps other request fields, sorted with the rest",
+      "input": {
+        "previous": {
+          "model": "m",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ]
+        },
+        "current": {
+          "temperature": 0,
+          "model": "m",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            },
+            {
+              "role": "assistant",
+              "content": "The test expects login to return True, but it returns None."
+            }
+          ]
+        },
+        "normalise": true
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "current_json": "{\"messages\":[{\"content\":\"Why does the login test fail?\",\"role\":\"user\"},{\"content\":\"The test expects login to return True, but it returns None.\",\"role\":\"assistant\"}],\"model\":\"m\",\"temperature\":0}",
+          "report": {
+            "cause": "none",
+            "at": "",
+            "detail": "No break. Everything the two requests have in common is unchanged.",
+            "shared_items": 1,
+            "shared_tokens": 15,
+            "current_tokens": 38,
+            "previous_text": "",
+            "current_text": ""
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "previous must be an object",
+      "input": {
+        "previous": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Work in the project folder."
+          },
+          {
+            "role": "user",
+            "content": "Why does the login test fail?"
+          }
+        ],
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "cache_friendly_prefix: previous must be an object"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "current.tools must be a list",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": "read_file"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "cache_friendly_prefix: current.tools and current.messages must be lists"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "current.messages must be a list",
+      "input": {
+        "previous": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Work in the project folder."
+            },
+            {
+              "role": "user",
+              "content": "Why does the login test fail?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "run_command",
+                "description": "Run a shell command.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "current": {
+          "messages": {
+            "role": "user",
+            "content": "Hi"
+          }
+        }
+      },
+      "replies": [],
+      "expect": {
+        "error": "cache_friendly_prefix: current.tools and current.messages must be lists"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "normalise_request rejects a request that is not an object",
+      "input": {
+        "previous": "hello",
+        "current": {},
+        "normalise": true
+      },
+      "replies": [],
+      "expect": {
+        "error": "cache_friendly_prefix: request must be an object"
+      },
+      "expect_requests": []
+    }
+  ]
+}

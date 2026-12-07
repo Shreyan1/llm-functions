@@ -1,0 +1,4084 @@
+{
+  "function": "deferred_tools",
+  "scenarios": [
+    {
+      "name": "the first request sends the kept tools and load_tools, whose description lists the rest one line each",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": ""
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "exact names load those tools, which join the end of the list",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          null,
+          {
+            "names": [
+              "get_weather",
+              "edit_file"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": ""
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "get_weather",
+              "edit_file"
+            ],
+            "content": "Loaded: get_weather, edit_file. You can call them now."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a query loads the best-scoring tools, names counting double, up to max_results",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "max_results": 1,
+        "calls": [
+          {
+            "query": "search the web for the weather"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "search_web",
+                  "description": "Search the web and return the top five results.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "query": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "search_web"
+            ],
+            "content": "Loaded: search_web. You can call them now."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a query loads every tool that matches, best first, when there is room",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "query": "file or shell command"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "run_shell",
+              "edit_file"
+            ],
+            "content": "Loaded: run_shell, edit_file. You can call them now.\nAlready loaded: read_file."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tools stay loaded across calls, in the order they were loaded, and asking again changes nothing",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "names": [
+              "send_email"
+            ]
+          },
+          {
+            "names": [
+              "run_shell"
+            ]
+          },
+          {
+            "names": [
+              "send_email",
+              "read_file"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "send_email",
+                  "description": "Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "send_email"
+            ],
+            "content": "Loaded: send_email. You can call them now."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "send_email",
+                  "description": "Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "send_email",
+              "run_shell"
+            ],
+            "content": "Loaded: run_shell. You can call them now."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "send_email",
+                  "description": "Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "send_email",
+              "run_shell"
+            ],
+            "content": "Already loaded: send_email, read_file."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "loading stops at max_loaded, and the rest are reported as not loaded",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "max_loaded": 2,
+        "calls": [
+          {
+            "names": [
+              "edit_file"
+            ]
+          },
+          {
+            "names": [
+              "run_shell",
+              "get_weather",
+              "send_email"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "edit_file"
+            ],
+            "content": "Loaded: edit_file. You can call them now."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "edit_file",
+              "run_shell"
+            ],
+            "content": "Loaded: run_shell. You can call them now.\nNot loaded, because at most 2 tools can be loaded: get_weather, send_email."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a name that is not found is searched for as words",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "names": [
+              "weather"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "get_weather"
+            ],
+            "content": "Loaded: get_weather. You can call them now.\nNot found by name: weather."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a name that is not found and matches nothing gets a hint",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "names": [
+              "fly_drone"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "Not found by name: fly_drone.\nUse an exact name from the list in the load_tools description, or other search words."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a query that matches nothing gets a hint, and one that matches a kept tool says it is loaded already",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "query": "bake bread"
+          },
+          {
+            "query": "read"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "No tools match \"bake bread\".\nUse an exact name from the list in the load_tools description, or other search words."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "Already loaded: read_file."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are not a JSON object, or name nothing, get the expected format and change nothing",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          "not json",
+          "[\"edit_file\"]",
+          "",
+          "{}",
+          {
+            "names": []
+          },
+          {
+            "query": "  "
+          },
+          {
+            "names": [
+              3,
+              null
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": "load_tools needs a JSON object such as {\"names\": [\"read_file\"]} or {\"query\": \"edit a file\"}."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "small-model slips: name instead of names, wrong case, one string with commas and brackets",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "calls": [
+          {
+            "name": "Edit_File"
+          },
+          {
+            "names": "run_shell, send_email()"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "edit_file"
+            ],
+            "content": "Loaded: edit_file. You can call them now."
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "send_email",
+                  "description": "Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "edit_file",
+              "run_shell",
+              "send_email"
+            ],
+            "content": "Loaded: run_shell, send_email. You can call them now."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "loaded names passed in are kept, with repeats dropped",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "loaded": [
+          "search_web",
+          "run_shell",
+          "search_web"
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- edit_file: Replace exact text in a file with new text.\n- run_shell: Run a shell command and return its output.\n- get_weather: Get the current weather for a city.\n- search_web: Search the web and return the top five results.\n- send_email: Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "search_web",
+                  "description": "Search the web and return the top five results.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "query": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "search_web",
+              "run_shell"
+            ],
+            "content": ""
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when every tool is kept there is nothing to load, so load_tools is left out",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file",
+          "edit_file",
+          "run_shell",
+          "get_weather",
+          "search_web",
+          "send_email"
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "description": "Replace exact text in a file with new text.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "old": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "description": "Run a shell command and return its output.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "search_web",
+                  "description": "Search the web and return the top five results.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "query": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "send_email",
+                  "description": "Send an email to one person.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": ""
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty tool list gives an empty list",
+      "input": {
+        "tools": [],
+        "calls": [
+          null,
+          {
+            "names": [
+              "read_file"
+            ]
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [],
+            "loaded": [],
+            "content": ""
+          },
+          {
+            "tools": [],
+            "loaded": [],
+            "content": "Not found by name: read_file.\nUse an exact name from the list in the load_tools description, or other search words."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII descriptions are clipped by code point and found by search",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "note",
+              "description": "Write a note: naïve café 😀 日本語 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "ls",
+              "description": "List a directory.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "calls": [
+          null,
+          {
+            "query": "café"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- note: Write a note: naïve café 😀 日本語 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n- ls: List a directory.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [],
+            "content": ""
+          },
+          {
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "load_tools",
+                  "description": "Load the full definitions of more tools so that you can call them. Give exact names from this list, or a few words to search for. Tools you can load:\n- note: Write a note: naïve café 😀 日本語 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n- ls: List a directory.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Exact tool names from the list."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to search for in tool names and descriptions."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "note",
+                  "description": "Write a note: naïve café 😀 日本語 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "loaded": [
+              "note"
+            ],
+            "content": "Loaded: note. You can call them now."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two tools with the same name are an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: two tools are named \"edit_file\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool named load_tools is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "load_tools",
+              "description": "Mine.",
+              "parameters": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: two tools are named \"load_tools\""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool without a function name is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "description": "x"
+            }
+          }
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: every tool needs a function name"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep naming a tool that is not in tools is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "write_file"
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: \"write_file\" in keep is not in tools"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "loaded naming a kept tool is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "loaded": [
+          "read_file"
+        ],
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: \"read_file\" in loaded is not a deferred tool"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_loaded of zero is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "max_loaded": 0,
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: max_loaded must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_results of zero is an error",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "max_results": 0,
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "deferred_tools: max_results must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "negative limits are errors",
+      "input": {
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "edit_file",
+              "description": "Replace exact text in a file with new text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the current weather for a city.\nUses the public weather service; needs no key.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "search_web",
+              "description": "Search the web and return the top five results.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "send_email",
+              "description": "Send an email to one person.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "keep": [
+          "read_file"
+        ],
+        "max_results": -1,
+        "calls": [
+          null
+        ]
+      },
+      "replies": [],
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "deferred_tools: max_results must be 1 or more"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

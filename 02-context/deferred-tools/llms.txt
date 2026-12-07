@@ -1,0 +1,197 @@
+# deferred-tools
+
+> Send a model a one-line index of many tools inside one `load_tools` tool, and full definitions only
+> of the tools it loads by name or keyword search. No model calls, no file access, deterministic.
+> Independent reference code, not the source of any product. Known as tool search or deferred tool
+> loading (`defer_loading`) in the Claude API, Claude Code, GitHub Copilot CLI and the OpenAI API;
+> this file does not describe how any of them is built.
+
+## Signatures
+
+    Python      deferred_tools(tools, loaded=(), arguments=None, keep=(), max_loaded=10, max_results=5) -> dict
+                raises DeferredToolsError
+    TypeScript  deferredTools(tools: Tool[], loaded: string[] = [], args: string | null = null,
+                              {keep?, maxLoaded?, maxResults?} = {}) -> State
+                throws Error
+    Rust        deferred_tools(tools: &[Value], loaded: &[String], arguments: Option<&str>, keep: &[String],
+                               max_loaded: usize, max_results: usize) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `tools`: every tool the agent has, as OpenAI tool definitions
+  `{"type": "function", "function": {"name", "description", "parameters"}}`. Not modified.
+- `loaded`: names of deferred tools loaded so far, in load order. Pass back the `loaded` of the
+  previous result. Repeats are dropped (first one kept).
+- `arguments`: the `function.arguments` string of the model's `load_tools` call, exactly as sent
+  (may be malformed). `None` / `null` means there is no call: the function only builds the list.
+- `keep`: names of tools always sent in full (never deferred). Default none.
+- `max_loaded`: the most deferred tools that may be loaded at once. Default 10. Must be 1 or more.
+- `max_results`: the most tools one search may return. Default 5. Must be 1 or more.
+- Result: `{"tools": [...], "loaded": [names], "content": str}`.
+  - `tools`: the list to send with the next request. Kept tools in the order of `tools`, then the
+    `load_tools` definition (left out when every tool is kept), then each loaded tool's definition
+    in load order. The definitions are the caller's objects, unchanged.
+  - `loaded`: the new list of loaded names, old ones first, new ones appended.
+  - `content`: the text to send back as the `tool` message for the `load_tools` call. `""` when
+    `arguments` is none.
+
+The `load_tools` definition (built fresh on every call):
+
+    {"type": "function", "function": {
+      "name": "load_tools",
+      "description": INTRO + "\n" + index lines joined by "\n",
+      "parameters": {"type": "object", "properties": {
+        "names": {"type": "array", "items": {"type": "string"}, "description": "Exact tool names from the list."},
+        "query": {"type": "string", "description": "Words to search for in tool names and descriptions."}}}}}
+
+    INTRO = "Load the full definitions of more tools so that you can call them. Give exact names from
+             this list, or a few words to search for. Tools you can load:"   (one line in the code)
+
+One index line per tool that is not kept, in the order of `tools`:
+`- <name>: <first line of the description, whitespace-trimmed, clipped>`. The description is
+trimmed, the text before the first `\n` is taken, and if it is over 80 Unicode code points it
+becomes its first 80 code points plus `...`. The index lists loaded tools too, so the description
+never changes during a session.
+
+## Behaviour
+
+1. `max_loaded < 1` and then `max_results < 1` raise.
+2. Each tool's `function.name` must be a non-empty string; it must not repeat and must not be
+   `load_tools`. Each name in `keep` must be in `tools`. Each name in `loaded` must be in `tools` and
+   not in `keep`. Checked in that order; the first failure raises.
+3. With `arguments` none, the result is the list for the current `loaded`, with `content` `""`.
+4. Otherwise `arguments` is parsed as JSON. A string that is empty or whitespace reads as `{}`.
+   Anything that is not a JSON object (a parse failure, an array, a string, a number) gives
+   `content` = HOW and no change.
+5. Names come from `names`, or from `name` when the object has no `names` key. A string is treated
+   as a one-item list. Non-string items are ignored. Each string is split into words at commas and
+   whitespace, and each word has the characters `` .,;:!?"'`()[]{} `` trimmed from both ends; empty
+   words are dropped. So `"run_shell, send_email()"` gives `run_shell` and `send_email`.
+6. `query` is used only if it is a string. It is trimmed and clipped to 200 code points (plus `...`).
+7. If there are no names and the query is empty, `content` = HOW and nothing changes.
+8. Each name is looked up ignoring case (lower-case comparison) among all tools, kept ones
+   included. A match gives the tool's real name. Names that match nothing are "missing".
+9. Search runs on `query + " " + missing names joined by " "`:
+   - the text is lower-cased and split as in rule 5;
+   - words under 3 code points and the stop words `the and for with from that this tool tools` are
+     dropped;
+   - every tool (kept ones included) scores, per word, 2 if the word is a substring of its
+     lower-cased name, else 1 if it is a substring of its lower-cased description joined by spaces
+     with its argument names (`parameters.properties` keys);
+   - tools scoring above 0 are sorted by score (highest first), ties in the order of `tools`, and
+     the first `max_results` are the hits.
+10. The found names are the matched names (in the order asked) followed by the hits, without
+    repeats. For each: if it is in `loaded` or `keep` it is "already loaded"; else if
+    `len(loaded) + number newly loaded >= max_loaded` it is "over"; else it is newly loaded.
+11. `content` is these lines, in this order, each only when it applies, joined by `\n`:
+    - `Loaded: a, b. You can call them now.`
+    - `Already loaded: c.`
+    - `Not loaded, because at most N tools can be loaded: d, e.`
+    - `Not found by name: x, y.` (the part before the final `.` clipped to 200 code points plus `...`)
+    - `No tools match "<query>".` (only when a query was given and the search found nothing)
+    - HINT, when nothing was loaded, already loaded or over.
+12. The returned `loaded` is the old list followed by the newly loaded names.
+
+Constants:
+
+    HOW  = load_tools needs a JSON object such as {"names": ["read_file"]} or {"query": "edit a file"}.
+    HINT = Use an exact name from the list in the load_tools description, or other search words.
+
+## Errors
+
+- `deferred_tools: max_loaded must be 1 or more`
+- `deferred_tools: max_results must be 1 or more`
+- `deferred_tools: every tool needs a function name`
+- `deferred_tools: two tools are named "<name>"` (also when a tool is named `load_tools`)
+- `deferred_tools: "<name>" in keep is not in tools`
+- `deferred_tools: "<name>" in loaded is not a deferred tool` (unknown, or in `keep`)
+
+Mistakes in the model's arguments never raise; they come back in `content`.
+
+## Integration
+
+- First request: `state = deferred_tools(tools, keep=KEEP)`; send `state["tools"]`.
+- When the assistant message has a `load_tools` tool call, call
+  `deferred_tools(tools, state["loaded"], call.function.arguments, keep=KEEP)`, append
+  `{"role": "tool", "tool_call_id": call.id, "content": state["content"]}`, and send the new
+  `state["tools"]` with the next request. Other tool calls go to your tool runner as usual. If one
+  message has several `load_tools` calls, handle them one after another, passing `loaded` along.
+- Keep `tools`, `keep`, `max_loaded` and `max_results` the same for the whole session. The
+  `load_tools` description and the start of the list then stay identical, and loaded tools only
+  join at the end, which keeps a server-side prompt cache valid.
+- The model may call a deferred tool it has not loaded, because it saw the name in the index. Your
+  tool runner sees an unknown tool. Either answer with a tool result such as "Call load_tools with
+  this name first", or load it for the model by calling `deferred_tools` with
+  `'{"names": ["<name>"]}'` and then run the call. Never run it without checking permissions as
+  usual (`06-safety/permission-rules`); loading only makes a definition visible.
+- Kept tools: the 3 to 5 tools used on most turns (read, edit, shell). Every kept tool costs its
+  full definition on every request.
+- Resetting: after `02-context/compact` the old `load_tools` results are gone from the
+  conversation, but the definitions stay in the list. You can keep `loaded` as it is, or start
+  again from `[]` to free the space. To unload one tool, pass `loaded` without it.
+- When the cap is reached, the model is told which tools were not loaded. Raise `max_loaded`, or
+  drop tools from `loaded` that are no longer needed.
+- `01-loop/agent-loop` takes one fixed `tools` list. To use it with this function, pass a model
+  wrapper that sends the current list, `lambda m, t: llm(m, state["tools"])`, and handle
+  `load_tools` calls inside your `run_tools` by updating `state`.
+- The function does not count tokens. Use `01-loop/token-count` on the definitions to decide
+  whether deferring is worth it: below about 10 tools, sending everything is simpler.
+
+## Design rationale
+
+**Index in the tool description.** The index could go into the system prompt, as several tools
+document. Putting it in the `load_tools` description means the tools list alone carries the whole
+state: the caller does not edit the system prompt, and the index is always next to the tool that
+uses it. The index lists every deferred tool, loaded or not, so the description never changes and
+does not break a prompt cache.
+
+**Names and search in one tool.** The Claude API documents regex and BM25 search variants, and
+GitHub Copilot CLI documents matching on names, descriptions and parameters. This function adds
+exact names because the index already shows them. One tool with two optional arguments is one fewer tool for a small model to choose between. Names are exact once the model
+has read the index; search covers a model that knows what it wants but not the name.
+
+**Unknown names searched as words.** A model that writes `"weather"` or `"edit"` in `names` meant a
+tool; treating the miss as a query loads the likely tool and still reports the miss, so the model
+learns the real name from the `Loaded:` line.
+
+**Plain word scoring.** Substring matching on lower-case text with a name bonus. No index to build,
+no floating point (so the three languages agree exactly), predictable results, and good enough for
+catalogues of tens to a few hundred tools with clear names. Large catalogues may want BM25 or
+embeddings; the Claude API documents both regex and BM25, and lets you return your own results.
+Kept tools are searched too, so a model that searches for something it already has is told it is
+already loaded instead of "no match".
+
+**Refuse at the cap, never evict.** Evicting the oldest tool would change the middle of the tools
+list (breaking a prompt cache from that point) and could make a model load and unload the same two
+tools in turn. Refusing is visible and the caller decides when to reset. Claude's Agent SDK docs
+describe loaded tools staying until compaction; this function leaves that choice to the caller.
+
+**Errors versus messages.** Caller mistakes (duplicate names, an unknown name in `keep` or
+`loaded`, a zero limit) raise, because they would silently give a wrong list. Model mistakes come
+back as tool-result text, because an exception would end the turn and the model can correct itself.
+
+**Loaded tools at the end.** The OpenAI tool search guide documents adding loaded tools at the end of
+the context so the cache is kept. Appending in load order gives the same property here.
+
+## Local-model notes
+
+No live runs: the function does not call a model. The quirks handled were chosen from common
+small-model tool-call slips, not measured here:
+
+- `name` instead of `names`; a comma-separated string instead of a list; `read_file()` with
+  brackets; wrong case. All accepted.
+- A description or partial name in `names`: searched for as words.
+- `""` or non-JSON arguments: the expected format is returned as the tool result.
+- Calling a deferred tool directly: see Integration.
+
+A long index costs tokens too: one line is about 15 to 25 tokens, so 100 deferred tools cost about
+2,000 tokens in the description (an estimate, not a measurement). Keep first lines of descriptions short.
+
+## Files
+
+- `deferred_tools.py`, `deferred_tools.ts`, `deferred_tools.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output). There are no live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. A case lists `calls`; each passes the
+  previous result's `loaded` on, so one case can show tools staying loaded across turns.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.

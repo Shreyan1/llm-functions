@@ -1,0 +1,194 @@
+# instruction-files
+
+> Find the project instruction files (AGENTS.md and similar) an agent should load, from a user file and
+> from the project root down to the working folder, and merge them into one text with a report.
+> Independent reference code, not the source of any product. The AGENTS.md, CLAUDE.md and GEMINI.md
+> conventions are described from public documentation only; this file does not describe how any tool is built.
+
+## Signatures
+
+    Python      instruction_files(cwd, root, names=("AGENTS.md",), user_files=(), allow=(),
+                                  max_bytes=16384, max_depth=4) -> dict
+                raises InstructionFilesError
+    TypeScript  instructionFiles(cwd: string, root: string,
+                                 {names?, userFiles?, allow?, maxBytes?, maxDepth?}) -> Result
+                (synchronous; throws Error)
+                Result = {text: string, files: {path: string, text: string}[],
+                          skipped: {path: string, reason: string}[]}
+    Rust        instruction_files(cwd: &str, root: &str, names: &[&str], user_files: &[&str], allow: &[&str],
+                                  max_bytes: usize, max_depth: usize) -> Result<Value, String>
+
+No model is called. The `llm` argument in the Rust test driver exists only because the runner requires it.
+
+## Inputs and outputs
+
+- `cwd`: the working folder. Must be an existing folder inside `root` (after resolving links).
+- `root`: the project root. Must be an existing folder. The caller decides what the root is, for example
+  the output of `git rev-parse --show-toplevel`, or the nearest folder holding a marker file. If no root is
+  known, pass `cwd` as the root, so only the working folder is searched.
+- `names`: file names checked in each folder, in priority order. Default `["AGENTS.md"]`. A name may hold a
+  subfolder, such as `.claude/CLAUDE.md`. Must be non-empty and contain no empty string.
+- `user_files`: candidate paths for the user-level file, in priority order, such as
+  `[~/.codex/AGENTS.override.md, ~/.codex/AGENTS.md]` (expand `~` yourself; the function reads no
+  environment). Default empty. The first one that loads is used.
+- `allow`: extra folders that includes may read from. Default empty. The root is always allowed, and the
+  folder of the user file that was used is allowed once it is loaded.
+- `max_bytes`: cap on the total bytes of all files used (file bytes as on disk, BOM included; headers and
+  separators not counted). Default 16384. Must be 1 or more.
+- `max_depth`: maximum include depth. A discovered file is depth 0, a file it includes depth 1, and so on.
+  Default 4. 0 turns includes off. Negative is an error in Python and TypeScript (Rust cannot express it).
+- Result:
+  - `files`: `{"path": label, "text": content}` for each file used, in order. `content` is the file's text
+    with a leading BOM and leading and trailing spaces, tabs, CR and LF removed. This is the same shape as
+    the `instructions` list of `01-loop/system-prompt`, so it can be passed there directly.
+  - `text`: one block per entry of `files`, joined by a blank line (`"\n\n"`). Each block is
+    `"Instructions from " + path + ":\n\n" + content`. Empty string when no file was used.
+  - `skipped`: `{"path": label, "reason": text}` for every candidate that exists but was not used, and every
+    include that was not loaded, in the order they were met.
+- A label is the file's real path relative to the real root when it is inside the root (OS separator), and
+  the absolute real path otherwise. For a missing include it is the lexically normalised path.
+
+## Behaviour
+
+1. Argument checks, in this order: `names`, `max_bytes`, `max_depth`, `root` is a folder, `cwd` is a folder,
+   `cwd` inside `root`. Both folders are resolved with realpath before the inside check.
+2. Groups of candidates, in order: the `user_files` list; then for the root and each folder between it and
+   `cwd` (inclusive, top down), the list `folder/name` for each name in `names`. Folders outside the chain
+   (siblings, subfolders of `cwd`) are never searched.
+3. In each group, candidates that do not exist (following links) are ignored silently. A broken link counts
+   as not existing.
+4. The first existing candidate in a group is loaded (rule 6). If it loads, or is skipped with
+   "already included" (an earlier file already included it), it becomes the group's file and later existing
+   candidates in the group are reported as `"shadowed by " + label of the group's file`, without being read.
+   If it is skipped for any other reason, the next candidate is tried.
+5. A later candidate whose real path is already loaded (for example `CLAUDE.md` linked to `AGENTS.md`) is
+   ignored silently instead of being reported as shadowed.
+6. Loading one file: the path is resolved (realpath if it exists, else lexical normalisation). Checks, first
+   failure wins, each giving the reason shown:
+   - does not exist: `not found` (only reachable for includes)
+   - real path not inside any allowed folder: `outside the allowed folders` (not checked for the user file
+     itself, which the caller chose)
+   - real path already loaded: `already included`
+   - depth > `max_depth`: `include depth over the limit`
+   - not a regular file (for example a folder): `not a file`
+   - size on disk > bytes left in the budget: `over the size limit` (checked with stat before reading)
+   - read failed: `cannot be read`
+   - not valid UTF-8: `not UTF-8 text`
+   - only spaces, tabs, CR and LF after removing a leading BOM: `empty`
+7. A loaded file: its real path is marked as seen, `{path, text}` is appended to `files`, and its byte size is
+   subtracted from the budget. A leading UTF-8 BOM (U+FEFF) is removed from the content.
+   If it is the user file, its folder is added to the allowed folders.
+8. Includes: the content is split on `"\n"`. Each line is stripped of spaces, tabs, CR and LF. A line starting
+   with ```` ``` ```` or `~~~` toggles a fenced block. Outside a fence, a line that starts with `@`, is longer
+   than one character, and contains no space or tab is an include of the path after `@`. The path is
+   resolved relative to the folder of the including file's real path; an absolute path is used as is.
+   `~` is not expanded. The `@path` line stays in the including file's text.
+9. Included files are loaded depth first, straight after the file that names them and in the order of their
+   lines (A, A's first include, its includes, A's second include, ...). Each becomes its own block.
+10. A file that does not fit the budget is skipped whole; later, smaller files are still loaded.
+11. The input arguments are not modified.
+
+## Errors
+
+- `instruction_files: names must list at least one file name`
+- `instruction_files: max_bytes must be 1 or more`
+- `instruction_files: max_depth must be 0 or more` (Python and TypeScript only)
+- `instruction_files: root is not a folder: <root as given>`
+- `instruction_files: cwd is not a folder: <cwd as given>`
+- `instruction_files: cwd is not inside root`
+
+Problems with individual files are never errors; they are reported in `skipped`.
+
+## Integration
+
+- Call once at session start, after deciding `root` and the user file paths, and put `text` into the system
+  prompt (after the agent's own instructions, so project rules are read after general ones). Rebuild the
+  system prompt only when the files change, because any change invalidates a server's prompt cache.
+- Show `skipped` to the user (or log it). A rule the user expects that is "over the size limit" or "outside
+  the allowed folders" is otherwise invisible.
+- Typical settings:
+  - AGENTS.md everywhere: `names=["AGENTS.md"]`.
+  - Codex-like: `names=["AGENTS.override.md", "AGENTS.md"]`,
+    `user_files=[~/.codex/AGENTS.override.md, ~/.codex/AGENTS.md]`, `max_bytes=32768`.
+  - Claude-like: `names=["CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md"]`, `user_files=[~/.claude/CLAUDE.md]`.
+    CLAUDE.local.md loads alongside CLAUDE.md in Claude Code's docs; this function picks one file per
+    folder, so to get both, call it twice with different names, or include CLAUDE.local.md with an @ line.
+  - Gemini-like: `names=["GEMINI.md"]`, `user_files=[~/.gemini/GEMINI.md]`.
+  - opencode-like: `names=["AGENTS.md", "CLAUDE.md"]`,
+    `user_files=[~/.config/opencode/AGENTS.md, ~/.claude/CLAUDE.md]`.
+- Files in subfolders of `cwd` are not loaded. To load a subfolder's rules when the agent starts working
+  there, call again with that subfolder as `cwd` and add any new file in `files` to the conversation.
+- To ensure the system prompt cannot outgrow the window, pick `max_bytes` from the model's window: about
+  4 bytes per token, and leave most of the window for the conversation.
+- Combines with `01-loop/system-prompt`: pass `files` as its `instructions` argument, so its budget can trim
+  them, or put `text` into the prompt yourself. With `02-context/compact`, the leading system message,
+  including these rules, is kept unchanged by compaction.
+
+## Design rationale
+
+**One file per folder.** Codex CLI documents at most one file per directory, chosen by a name list;
+opencode documents `AGENTS.md` winning over `CLAUDE.md` in a folder; Claude Code documents reading
+`AGENTS.md` only when no `CLAUDE.md` exists by default. Many repositories keep `CLAUDE.md` as a copy of or a
+link to `AGENTS.md`, so loading every name would send the same rules twice. An empty file falls through to
+the next name, as Codex documents.
+
+**Root to working folder, root first.** Codex CLI, Claude Code, Gemini CLI and opencode all document
+loading files from the folders between the project and the working folder. Codex CLI and Claude Code
+document the more specific file coming later, so it reads as the override; opencode documents the files
+ordered from the workspace upward and does not resolve conflicts. The most specific rules are the ones that
+should win a conflict, so they come last here. Claude Code and opencode walk above the root as well; this function stops at
+the root the caller gives, so a stray file in a parent folder (for example the home folder) is never pulled in.
+
+**Caller-supplied root and user files.** The function reads no environment variables and runs no git
+command, so it is deterministic and testable, and works for any tool's conventions.
+
+**Includes as separate blocks.** Claude Code documents imported files being loaded alongside the file that
+imports them; Gemini CLI documents an import processor for `@file.md`. Separate blocks give every
+file a header naming it and keep the implementation a simple queue without recursion (a project rule).
+
+**Whole-line includes only.** Claude Code documents `@path` anywhere in the text outside code spans and
+blocks, with backslash-escaped spaces. A whole-line rule is simpler and cannot misfire on an email address or
+an `@mention` in prose. Paths with spaces are not supported.
+
+**Default depth 4.** Claude Code documents four hops; Gemini CLI documents five levels by default. Deep
+include chains are rare, so the smaller number was chosen.
+
+**Allowed folders.** Every file is checked after resolving links, so a committed symlink or `../` include
+cannot pull a private file (such as a key or a config with secrets) into the prompt, where it would be sent
+to the model server. Claude Code documents an approval dialog for imports outside the working directory;
+here the caller decides up front with `allow`. The user's own file is trusted, and so is its folder.
+
+**Size cap counts whole files.** Codex documents stopping once the combined size reaches its limit
+(default 32 KiB). Here a file that does not fit is skipped whole and reported, and later files are still
+tried, so a large mid-level file does not hide the small, specific file in the working folder. A file cut
+in half would read as complete. The default is 16 KiB because this project targets 16k-token local models.
+
+**Reports instead of errors.** An agent should still start when one include is missing; the report makes the
+problem visible.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Subfolder files loaded on demand when the agent reads a file there (Claude Code, Gemini CLI and opencode
+  document this).
+- `~` expansion and paths with spaces in includes.
+- Several files per folder (for example CLAUDE.md plus CLAUDE.local.md).
+- Rules scoped to file patterns (Claude Code's `.claude/rules/` with `paths`).
+
+## Local-model notes
+
+- No model is called, so there are no live cases. The output is aimed at small models: one header per file,
+  most specific last, and a default cap of about 4,000 tokens (a quarter of a 16k window).
+- Small models follow conflicting instructions unpredictably; the report lets the user see which files were
+  merged.
+
+## Files
+
+- `instruction_files.py`, `instruction_files.ts`, `instruction_files.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (files, links and raw bytes created in a temporary folder; exact
+  expected result). No live cases, because no model is called.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. They accept `write_bytes` to create files that are
+  not valid UTF-8.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.

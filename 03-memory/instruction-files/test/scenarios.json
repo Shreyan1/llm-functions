@@ -1,0 +1,946 @@
+{
+  "function": "instruction_files",
+  "scenarios": [
+    {
+      "name": "loads AGENTS.md from the project root down to the working folder, root first, skipping folders without one",
+      "input": {
+        "cwd": "$WORKDIR/repo/packages/api",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "# Repo\nUse pnpm, not npm.\n",
+        "repo/packages/api/AGENTS.md": "# API\nRun `pnpm test --filter api` before committing.\n",
+        "repo/packages/web/AGENTS.md": "# Web\nNot on the path, so never loaded.\n",
+        "repo/packages/api/src/index.ts": "export {};\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\n# Repo\nUse pnpm, not npm.\n\nInstructions from packages/api/AGENTS.md:\n\n# API\nRun `pnpm test --filter api` before committing.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "# Repo\nUse pnpm, not npm."
+            },
+            {
+              "path": "packages/api/AGENTS.md",
+              "text": "# API\nRun `pnpm test --filter api` before committing."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "# Repo\nUse pnpm, not npm.\n",
+        "repo/packages/api/AGENTS.md": "# API\nRun `pnpm test --filter api` before committing.\n",
+        "repo/packages/api/src/index.ts": "export {};\n",
+        "repo/packages/web/AGENTS.md": "# Web\nNot on the path, so never loaded.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with cwd equal to root only the root file is loaded",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "Root rules.\n",
+        "repo/sub/AGENTS.md": "Below cwd, so not loaded.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nRoot rules.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Root rules."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Root rules.\n",
+        "repo/sub/AGENTS.md": "Below cwd, so not loaded.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a project with no instruction files gives empty text and empty lists",
+      "input": {
+        "cwd": "$WORKDIR/repo/src",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/src/main.py": "print('hi')\n",
+        "repo/README.md": "# Readme\n"
+      },
+      "expect": {
+        "result": {
+          "text": "",
+          "files": [],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/README.md": "# Readme\n",
+        "repo/src/main.py": "print('hi')\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the user file comes first; a missing first user file falls through to the next",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "user_files": [
+          "$WORKDIR/home/.codex/AGENTS.override.md",
+          "$WORKDIR/home/.codex/AGENTS.md"
+        ]
+      },
+      "files": {
+        "home/.codex/AGENTS.md": "Answer in British English.\n",
+        "repo/AGENTS.md": "Project rules.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from $WORKDIR/home/.codex/AGENTS.md:\n\nAnswer in British English.\n\nInstructions from AGENTS.md:\n\nProject rules.",
+          "files": [
+            {
+              "path": "$WORKDIR/home/.codex/AGENTS.md",
+              "text": "Answer in British English."
+            },
+            {
+              "path": "AGENTS.md",
+              "text": "Project rules."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "home/.codex/AGENTS.md": "Answer in British English.\n",
+        "repo/AGENTS.md": "Project rules.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the first user file that exists wins and the other is reported as shadowed",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "user_files": [
+          "$WORKDIR/home/.codex/AGENTS.override.md",
+          "$WORKDIR/home/.codex/AGENTS.md"
+        ]
+      },
+      "files": {
+        "home/.codex/AGENTS.override.md": "Temporary override.\n",
+        "home/.codex/AGENTS.md": "Usual rules.\n",
+        "repo/keep.txt": "x\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from $WORKDIR/home/.codex/AGENTS.override.md:\n\nTemporary override.",
+          "files": [
+            {
+              "path": "$WORKDIR/home/.codex/AGENTS.override.md",
+              "text": "Temporary override."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "$WORKDIR/home/.codex/AGENTS.md",
+              "reason": "shadowed by $WORKDIR/home/.codex/AGENTS.override.md"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "home/.codex/AGENTS.md": "Usual rules.\n",
+        "home/.codex/AGENTS.override.md": "Temporary override.\n",
+        "repo/keep.txt": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with several names the first one present in a folder wins, and names may include a subfolder",
+      "input": {
+        "cwd": "$WORKDIR/repo/app",
+        "root": "$WORKDIR/repo",
+        "names": [
+          "CLAUDE.md",
+          ".claude/CLAUDE.md",
+          "AGENTS.md"
+        ]
+      },
+      "files": {
+        "repo/.claude/CLAUDE.md": "Root rules from .claude.\n",
+        "repo/AGENTS.md": "Root AGENTS.md.\n",
+        "repo/app/AGENTS.md": "App AGENTS.md.\n",
+        "repo/app/CLAUDE.md": "App CLAUDE.md.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from .claude/CLAUDE.md:\n\nRoot rules from .claude.\n\nInstructions from app/CLAUDE.md:\n\nApp CLAUDE.md.",
+          "files": [
+            {
+              "path": ".claude/CLAUDE.md",
+              "text": "Root rules from .claude."
+            },
+            {
+              "path": "app/CLAUDE.md",
+              "text": "App CLAUDE.md."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "AGENTS.md",
+              "reason": "shadowed by .claude/CLAUDE.md"
+            },
+            {
+              "path": "app/AGENTS.md",
+              "reason": "shadowed by app/CLAUDE.md"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/.claude/CLAUDE.md": "Root rules from .claude.\n",
+        "repo/AGENTS.md": "Root AGENTS.md.\n",
+        "repo/app/AGENTS.md": "App AGENTS.md.\n",
+        "repo/app/CLAUDE.md": "App CLAUDE.md.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty or whitespace-only file is skipped and the next name in that folder is used",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "names": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ]
+      },
+      "files": {
+        "repo/AGENTS.md": "  \n\n\t\n",
+        "repo/CLAUDE.md": "Use tabs.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from CLAUDE.md:\n\nUse tabs.",
+          "files": [
+            {
+              "path": "CLAUDE.md",
+              "text": "Use tabs."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "AGENTS.md",
+              "reason": "empty"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "  \n\n\t\n",
+        "repo/CLAUDE.md": "Use tabs.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "CLAUDE.md linked to AGENTS.md is loaded once and not reported as shadowed",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "names": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ]
+      },
+      "files": {
+        "repo/AGENTS.md": "Shared rules.\n"
+      },
+      "links": {
+        "repo/CLAUDE.md": "AGENTS.md"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nShared rules.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Shared rules."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Shared rules.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "lines that hold only @path are included depth first, right after the file that names them; other @ text is left alone",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "# Repo\n@docs/style.md\nMail bob@example.com about it.\n@team please review\nWrite `@docs/ignored.md` to mention a file.\n```\n@docs/ignored.md\n```\n@docs/b.md\nEnd.\n",
+        "repo/docs/style.md": "Style rules.\n@c.md\n",
+        "repo/docs/c.md": "Rule C.\n",
+        "repo/docs/b.md": "Rule B.\n",
+        "repo/docs/ignored.md": "Never included.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\n# Repo\n@docs/style.md\nMail bob@example.com about it.\n@team please review\nWrite `@docs/ignored.md` to mention a file.\n```\n@docs/ignored.md\n```\n@docs/b.md\nEnd.\n\nInstructions from docs/style.md:\n\nStyle rules.\n@c.md\n\nInstructions from docs/c.md:\n\nRule C.\n\nInstructions from docs/b.md:\n\nRule B.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "# Repo\n@docs/style.md\nMail bob@example.com about it.\n@team please review\nWrite `@docs/ignored.md` to mention a file.\n```\n@docs/ignored.md\n```\n@docs/b.md\nEnd."
+            },
+            {
+              "path": "docs/style.md",
+              "text": "Style rules.\n@c.md"
+            },
+            {
+              "path": "docs/c.md",
+              "text": "Rule C."
+            },
+            {
+              "path": "docs/b.md",
+              "text": "Rule B."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "# Repo\n@docs/style.md\nMail bob@example.com about it.\n@team please review\nWrite `@docs/ignored.md` to mention a file.\n```\n@docs/ignored.md\n```\n@docs/b.md\nEnd.\n",
+        "repo/docs/b.md": "Rule B.\n",
+        "repo/docs/c.md": "Rule C.\n",
+        "repo/docs/ignored.md": "Never included.\n",
+        "repo/docs/style.md": "Style rules.\n@c.md\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an include that does not exist is reported and its line stays in the text",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "Rules.\n@docs/missing.md\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nRules.\n@docs/missing.md",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Rules.\n@docs/missing.md"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "docs/missing.md",
+              "reason": "not found"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Rules.\n@docs/missing.md\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an include cycle is cut: the file already loaded is reported, not loaded again",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n@a.md\n@AGENTS.md\n",
+        "repo/a.md": "A.\n@b.md\n",
+        "repo/b.md": "B.\n@a.md\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.\n@a.md\n@AGENTS.md\n\nInstructions from a.md:\n\nA.\n@b.md\n\nInstructions from b.md:\n\nB.\n@a.md",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top.\n@a.md\n@AGENTS.md"
+            },
+            {
+              "path": "a.md",
+              "text": "A.\n@b.md"
+            },
+            {
+              "path": "b.md",
+              "text": "B.\n@a.md"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "a.md",
+              "reason": "already included"
+            },
+            {
+              "path": "AGENTS.md",
+              "reason": "already included"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n@a.md\n@AGENTS.md\n",
+        "repo/a.md": "A.\n@b.md\n",
+        "repo/b.md": "B.\n@a.md\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "includes deeper than max_depth are reported and not read",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "max_depth": 1
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n@one.md\n",
+        "repo/one.md": "One.\n@two.md\n",
+        "repo/two.md": "Two.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.\n@one.md\n\nInstructions from one.md:\n\nOne.\n@two.md",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top.\n@one.md"
+            },
+            {
+              "path": "one.md",
+              "text": "One.\n@two.md"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "two.md",
+              "reason": "include depth over the limit"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n@one.md\n",
+        "repo/one.md": "One.\n@two.md\n",
+        "repo/two.md": "Two.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_depth 0 turns includes off",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "max_depth": 0
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n@one.md\n",
+        "repo/one.md": "One.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.\n@one.md",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top.\n@one.md"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "one.md",
+              "reason": "include depth over the limit"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n@one.md\n",
+        "repo/one.md": "One.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an include outside the allowed folders is refused, one inside an extra allowed folder is loaded",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "allow": [
+          "$WORKDIR/shared"
+        ]
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n@../secret.md\n@../shared/team.md\n",
+        "secret.md": "API_KEY=do-not-load\n",
+        "shared/team.md": "Team rules.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.\n@../secret.md\n@../shared/team.md\n\nInstructions from $WORKDIR/shared/team.md:\n\nTeam rules.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top.\n@../secret.md\n@../shared/team.md"
+            },
+            {
+              "path": "$WORKDIR/shared/team.md",
+              "text": "Team rules."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "$WORKDIR/secret.md",
+              "reason": "outside the allowed folders"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n@../secret.md\n@../shared/team.md\n",
+        "secret.md": "API_KEY=do-not-load\n",
+        "shared/team.md": "Team rules.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an instruction file that is a link to a file outside the project is refused",
+      "input": {
+        "cwd": "$WORKDIR/repo/sub",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n",
+        "repo/sub/keep.txt": "x\n",
+        "secret.md": "API_KEY=do-not-load\n"
+      },
+      "links": {
+        "repo/sub/AGENTS.md": "../../secret.md"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "$WORKDIR/secret.md",
+              "reason": "outside the allowed folders"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n",
+        "repo/sub/keep.txt": "x\n",
+        "secret.md": "API_KEY=do-not-load\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the user file may include files next to it",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "user_files": [
+          "$WORKDIR/home/.claude/CLAUDE.md"
+        ]
+      },
+      "files": {
+        "home/.claude/CLAUDE.md": "Mine.\n@rules.md\n",
+        "home/.claude/rules.md": "Short answers.\n",
+        "repo/keep.txt": "x\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from $WORKDIR/home/.claude/CLAUDE.md:\n\nMine.\n@rules.md\n\nInstructions from $WORKDIR/home/.claude/rules.md:\n\nShort answers.",
+          "files": [
+            {
+              "path": "$WORKDIR/home/.claude/CLAUDE.md",
+              "text": "Mine.\n@rules.md"
+            },
+            {
+              "path": "$WORKDIR/home/.claude/rules.md",
+              "text": "Short answers."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "home/.claude/CLAUDE.md": "Mine.\n@rules.md\n",
+        "home/.claude/rules.md": "Short answers.\n",
+        "repo/keep.txt": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file over the size budget is skipped whole and later smaller files are still loaded",
+      "input": {
+        "cwd": "$WORKDIR/repo/a/b",
+        "root": "$WORKDIR/repo",
+        "max_bytes": 40
+      },
+      "files": {
+        "repo/AGENTS.md": "Twenty bytes long.\n\n",
+        "repo/a/AGENTS.md": "This file is far too long to fit in what is left.\n",
+        "repo/a/b/AGENTS.md": "Fits: 12 b\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTwenty bytes long.\n\nInstructions from a/b/AGENTS.md:\n\nFits: 12 b",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Twenty bytes long."
+            },
+            {
+              "path": "a/b/AGENTS.md",
+              "text": "Fits: 12 b"
+            }
+          ],
+          "skipped": [
+            {
+              "path": "a/AGENTS.md",
+              "reason": "over the size limit"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Twenty bytes long.\n\n",
+        "repo/a/AGENTS.md": "This file is far too long to fit in what is left.\n",
+        "repo/a/b/AGENTS.md": "Fits: 12 b\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder whose file was already included by an earlier file counts as covered",
+      "input": {
+        "cwd": "$WORKDIR/repo/sub",
+        "root": "$WORKDIR/repo",
+        "names": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ]
+      },
+      "files": {
+        "repo/AGENTS.md": "Top.\n@sub/AGENTS.md\n",
+        "repo/sub/AGENTS.md": "Sub.\n",
+        "repo/sub/CLAUDE.md": "Sub Claude.\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nTop.\n@sub/AGENTS.md\n\nInstructions from sub/AGENTS.md:\n\nSub.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "Top.\n@sub/AGENTS.md"
+            },
+            {
+              "path": "sub/AGENTS.md",
+              "text": "Sub."
+            }
+          ],
+          "skipped": [
+            {
+              "path": "sub/AGENTS.md",
+              "reason": "already included"
+            },
+            {
+              "path": "sub/CLAUDE.md",
+              "reason": "shadowed by sub/AGENTS.md"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "Top.\n@sub/AGENTS.md\n",
+        "repo/sub/AGENTS.md": "Sub.\n",
+        "repo/sub/CLAUDE.md": "Sub Claude.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file that is not valid UTF-8 is skipped",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "write_bytes": {
+          "repo/AGENTS.md": [
+            255,
+            254,
+            65,
+            0
+          ]
+        }
+      },
+      "files": {
+        "repo/keep.txt": "x\n"
+      },
+      "expect": {
+        "result": {
+          "text": "",
+          "files": [],
+          "skipped": [
+            {
+              "path": "AGENTS.md",
+              "reason": "not UTF-8 text"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "��A\u0000",
+        "repo/keep.txt": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a folder named like an instruction file is skipped as not a file",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md/notes.txt": "x\n"
+      },
+      "expect": {
+        "result": {
+          "text": "",
+          "files": [],
+          "skipped": [
+            {
+              "path": "AGENTS.md",
+              "reason": "not a file"
+            }
+          ]
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md/notes.txt": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a leading byte order mark is removed so an @path on the first line works; non-ASCII text is kept",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "﻿@notes.md\nnaïve café 😀 日本語\n",
+        "repo/notes.md": "Ünïcödé rules 😀\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\n@notes.md\nnaïve café 😀 日本語\n\nInstructions from notes.md:\n\nÜnïcödé rules 😀",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "@notes.md\nnaïve café 😀 日本語"
+            },
+            {
+              "path": "notes.md",
+              "text": "Ünïcödé rules 😀"
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "﻿@notes.md\nnaïve café 😀 日本語\n",
+        "repo/notes.md": "Ünïcödé rules 😀\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "Windows line endings are accepted and kept inside the text",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "One.\r\n@two.md\r\n",
+        "repo/two.md": "Two.\r\n"
+      },
+      "expect": {
+        "result": {
+          "text": "Instructions from AGENTS.md:\n\nOne.\r\n@two.md\n\nInstructions from two.md:\n\nTwo.",
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "text": "One.\r\n@two.md"
+            },
+            {
+              "path": "two.md",
+              "text": "Two."
+            }
+          ],
+          "skipped": []
+        }
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "One.\r\n@two.md\r\n",
+        "repo/two.md": "Two.\r\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty names list is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "names": []
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect": {
+        "error": "instruction_files: names must list at least one file name"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty file name is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "names": [
+          "AGENTS.md",
+          ""
+        ]
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect": {
+        "error": "instruction_files: names must list at least one file name"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "max_bytes 0 is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "max_bytes": 0
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect": {
+        "error": "instruction_files: max_bytes must be 1 or more"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative max_depth is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/repo",
+        "max_depth": -1
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "error": "instruction_files: max_depth must be 0 or more"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a root that is not a folder is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo",
+        "root": "$WORKDIR/nope"
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect": {
+        "error": "instruction_files: root is not a folder: $WORKDIR/nope"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cwd that is a file is an error",
+      "input": {
+        "cwd": "$WORKDIR/repo/AGENTS.md",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect": {
+        "error": "instruction_files: cwd is not a folder: $WORKDIR/repo/AGENTS.md"
+      },
+      "expect_files": {
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cwd outside root is an error",
+      "input": {
+        "cwd": "$WORKDIR/other",
+        "root": "$WORKDIR/repo"
+      },
+      "files": {
+        "repo/AGENTS.md": "x\n",
+        "other/AGENTS.md": "y\n"
+      },
+      "expect": {
+        "error": "instruction_files: cwd is not inside root"
+      },
+      "expect_files": {
+        "other/AGENTS.md": "y\n",
+        "repo/AGENTS.md": "x\n"
+      },
+      "expect_requests": []
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+# task-list
+
+> A to-do tool the model calls to plan and track multi-step work: a tool definition plus a handler that
+> checks each full list, explains every bad shape in words a small model can act on, and renders the list
+> back as the tool result. Independent reference code, not the source of any product. Comparable to
+> `TodoWrite` (Claude Code), `update_plan` (Codex CLI), `todowrite` (opencode) and `write_todos` (Gemini CLI);
+> this file does not describe how any of them is built.
+
+## Signatures
+
+    Python      task_list_tool(max_tasks=20) -> dict
+                task_list(arguments, previous=None, max_tasks=20) -> {"tasks": list, "text": str}
+                raises TaskListError
+    TypeScript  taskListTool(maxTasks = 20) -> Tool
+                taskList(arguments: string, {previous?: Task[], maxTasks?: number}) -> {tasks: Task[], text: string}
+                throws Error
+    Rust        task_list_tool(max_tasks: usize) -> Value
+                task_list(arguments: &str, previous: &[Value], max_tasks: usize) -> Result<Value, String>
+                (the Ok value is {"tasks": [...], "text": "..."})
+
+`Task` is `{"content": str, "status": "pending" | "in_progress" | "completed"}`. No model calls, no I/O,
+no state between calls.
+
+## Inputs and outputs
+
+- `arguments`: the tool call's `function.arguments`, the raw JSON **string** exactly as the model sent it.
+  Do not parse it first; parsing and its errors are part of the handler.
+- `previous`: the `tasks` from the last successful call (default: none). Used only to notice that the model
+  resent the same list. Compared task by task on `content` and `status` only, so extra fields in
+  `previous` (such as `id`) never change the result.
+- `max_tasks`: largest list accepted. Default 20. Less than 1 is an error
+  (`task_list: max_tasks must be 1 or more`; a programmer error, not for the model).
+- Result `tasks`: the cleaned list, new objects with exactly the keys `content` and `status`, in the model's
+  order. Store it; show it in a UI; pass it as `previous` next time.
+- Result `text`: what to send back as the `tool` message content.
+- `task_list_tool(max_tasks)`: a fresh OpenAI tool definition named `task_list` with one required parameter
+  `tasks` (array of objects with required `content` string and `status` enum). The description states the
+  full-list rule, the three statuses, at most one in progress, "mark it completed and mark the next one
+  in_progress in the same call", leave out unneeded tasks, the size cap, and not to use it for one or two steps.
+  Pass the same `max_tasks` to both functions.
+
+## Behaviour
+
+1. `arguments` is parsed as JSON. Failure -> `not_json`.
+2. The value must be an object, else `not_object` naming its kind (`null`, `a boolean`, `a number`,
+   `a string`, `a list`, `an object`). A bare list sent as the arguments is an error, not repaired.
+3. The object must have the key `tasks`. If it is missing and one of `todos`, `plan`, `steps`, `items`,
+   `task_list` is present (checked in that order), `renamed` names it; otherwise `no_tasks`.
+   `"tasks": null` is present, so it reaches rule 5 and is reported as `null`.
+4. If `tasks` is a string that parses as a JSON list, that list is used. Any other string stays a string.
+5. `tasks` must then be a list, else `tasks_type` naming its kind.
+6. More than `max_tasks` items -> `too_many`. Checked before any item.
+7. Items are checked in order, task numbers counted from 1. The first problem found is the only one reported.
+   For each item:
+   a. Not an object -> `item_type` naming its kind (a plain string is the common case).
+   b. `content` missing or not a string -> `content_renamed` if one of `step`, `description`, `task`,
+      `title`, `text`, `name` (in that order) holds a string, else `no_content`.
+   c. Content is split on runs of space, tab, CR and LF (exactly these four characters, so all languages
+      agree) and rejoined with single spaces. This trims it and makes it one line.
+   d. Empty after that -> `empty`.
+   e. Longer than 200 Unicode code points -> `long` (gives the length and the limit).
+   f. `status` missing or not a string -> `no_status`.
+   g. Status is trimmed of space/tab/CR/LF, lower-cased, and spaces and hyphens become `_`. So
+      `In Progress`, `in-progress`, ` Pending ` and `COMPLETED` are accepted. Anything else after that
+      (`done`, `todo`, `cancelled`, `blocked`) -> `bad_status`, quoting the original value.
+   h. Same cleaned content as an earlier task (exact, case-sensitive) -> `duplicate`, naming both numbers.
+   i. `in_progress` when an earlier task is already `in_progress` -> `two_active`, naming both numbers.
+   Other keys (`id`, `activeForm`, `priority`, ...) are ignored and dropped.
+8. An empty list is valid and clears the plan: text `The task list is now empty.`
+9. Otherwise the text is:
+   - line 1: `Task list updated, D of N completed.`, or, when the cleaned list matches `previous` on content and status,
+     `Task list unchanged, D of N completed. Do the next step of the work instead of sending the same list again.`
+   - one line per task: `<n>. [<status>] <content>`
+   - if every task is completed: `All tasks are completed.`
+   - else if no task is in_progress: `No task is in_progress. Mark the next task in_progress when you start it.`
+10. Text quoted from the model in an error (a key, a status, a duplicated task) is a JSON string cut to
+    60 code points plus `...`.
+11. The output is bounded: at most `max_tasks` lines of at most 200 code points plus two more lines.
+
+## Errors
+
+Every message starts with `task_list: ` and is written to be sent to the model as the tool result.
+`EXAMPLE` below is `{"tasks": [{"content": "Run the tests", "status": "pending"}]}`.
+
+- `not_json`: `the arguments are not valid JSON. Send an object such as EXAMPLE.`
+- `not_object`: `the arguments must be an object with a "tasks" list, such as EXAMPLE, not <kind>.`
+- `renamed`: `the list must be called "tasks". Rename "<name>" to "tasks".`
+- `no_tasks`: `the arguments need a "tasks" list, such as EXAMPLE.`
+- `tasks_type`: `"tasks" must be a list of tasks, not <kind>.`
+- `too_many`: `the list has <n> tasks, but at most <max> are allowed. Merge small steps into larger ones, or leave out tasks that are no longer needed.`
+- `item_type`: `task <n> is <kind>. Each task must be an object such as {"content": "Run the tests", "status": "pending"}.`
+- `content_renamed`: `task <n> has no "content". Rename "<name>" to "content".`
+- `no_content`: `task <n> has no "content" text. Give each task a "content" string saying what to do.`
+- `empty`: `task <n> has empty content. Say what the step is, or leave the task out.`
+- `long`: `task <n> is <len> characters long. Keep each task to one short line of at most 200 characters.`
+- `no_status`: `task <n> has no "status" text. Use "pending", "in_progress" or "completed".`
+- `bad_status`: `task <n> has status "<value>". Use "pending", "in_progress" or "completed". To drop a task, leave it out of the list.`
+- `duplicate`: `tasks <a> and <b> are the same ("<content>"). List each task once.`
+- `two_active`: `tasks <a> and <b> are both in_progress. Only one task can be in_progress at a time, so mark the others pending or completed.`
+- `max_tasks must be 1 or more` (caller error).
+
+On any error nothing is returned, so keep the previous `tasks`: a failed call does not change the plan.
+
+## Integration
+
+- Add `task_list_tool()` to the tools of every request. Run each `task_list` call with the call's raw
+  `arguments` string and the stored `tasks` as `previous`. Send `result.text` (or the error text) as the
+  `tool` message with the call's `tool_call_id`. On success replace the stored tasks with `result.tasks`.
+- Several calls in one reply: apply them in order, each with the tasks from the one before.
+- The handler never sees the conversation, so other tools' results do not change the list. Only the model
+  changes it.
+- Keeping the plan visible after compaction: `02-context/compact` summarises old messages, and the last
+  rendered list may be summarised away. Re-send the stored `tasks` (for example the last `text`) in the
+  next user message, or in the `focus` of `compact`, so the model keeps its plan.
+- Saving sessions: store `tasks` next to the messages (`04-sessions/session-resume`), so a resumed session can show and
+  continue the plan.
+- A periodic reminder (re-inserting the rendered list every few turns) is not built in; the caller can do it
+  with the stored `text`.
+- Combine with `05-tools/edit-file` and other tools: the model plans with `task_list`, works with the others,
+  and calls `task_list` again when a step starts or finishes.
+
+## Design rationale
+
+**Whole-list replacement.** opencode documents `todowrite` as "Send the full list on every call", and
+Gemini CLI documents `write_todos` as taking "The complete list of tasks". Claude Code `TodoWrite` and
+Codex CLI `update_plan` also take a list of items rather than one item.
+Per-item updates need ids, which small models misremember, and need state in the handler. A full list makes
+the handler a pure function and each call self-contained. The cost is that the model resends unchanged items.
+Claude Code now documents `TodoWrite` as off by default in favour of separate `TaskCreate` / `TaskUpdate`
+tools that work by task id; that suits large models with good id recall, not the small models this
+project targets.
+
+**Reject, with the fix named, rather than repair.** A repaired call teaches the model nothing and can guess
+wrong: a bare string such as "Run the tests" has no status, and guessing `completed` or `pending` changes
+the plan. Two repairs are made because each has exactly one meaning: a list double-encoded as a JSON string,
+and status spelling (case, surrounding spaces, space or hyphen for underscore). Synonyms such as `done` are
+not mapped, because the error that lists the three words is enough and a synonym table grows without end.
+
+**Key-name hints.** Models carry habits from tools they were trained with: `todos` (Claude Code, opencode,
+Gemini CLI), `plan` and `step` (Codex CLI), `description` (Gemini CLI). The hint lists are fixed and checked
+in a fixed order, so the message is identical in all three languages whatever the JSON map order.
+
+**Three statuses.** opencode adds `cancelled` and Gemini CLI adds `blocked` and `cancelled`. Fewer words
+are easier for a small model to choose between, and a dropped task can simply be left out.
+
+**At most one in progress.** Documented by Codex CLI (in the tool description) and Gemini CLI. It keeps the
+model working on one step at a time and makes the rendered list say clearly what is happening now. Zero in
+progress is allowed, so a plan can be written before work starts, but the reply then nudges.
+
+**Duplicates rejected.** Looping small models repeat items; duplicates also make "D of N completed" wrong.
+
+**Size caps.** At most `max_tasks` tasks (default 20) and 200 code points per task keep the list, which
+re-enters the context after every call, to roughly a thousand tokens at most. A task over 200 characters is
+usually reasoning written into the list.
+
+**First error only.** One error per call keeps the code linear and each message to a single fix. A call
+with several faults costs extra rounds.
+
+**Status words in the rendering.** The text shows `[in_progress]`, not a checkbox symbol, so the model sees
+the exact words it must send back.
+
+**Unchanged-list nudge.** A model that resends the same list is planning instead of working. The handler
+cannot stop it but says so in the first line of the reply. This is this project's design; none of the
+checked docs describe it.
+
+## Local-model notes
+
+No local model has been run against this function yet; the two live cases in `test/scenarios.json` have
+not been run. The quirks below are the expected ones, each covered by a scripted case:
+
+- Tasks as plain strings: `item_type` error with a full example object; a scripted two-round case shows the
+  error fed back and a correct second call.
+- Key names from other tools: `renamed`, `content_renamed`.
+- List as JSON text inside the JSON: decoded.
+- Status spelling variants: normalised; unknown words rejected with the three allowed.
+- Malformed JSON twice: the driver reports failure after one retry, with the error text.
+- Answering in prose instead of calling the tool: the driver reports `the model did not call task_list`.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Report every problem in one error instead of the first.
+- An `activeForm`-style present-tense label for display ("Running the tests").
+- A `cancelled` status, if your interface should show dropped work.
+- A per-turn reminder that re-inserts the list when the model has not updated it for a while.
+
+## Files
+
+- `task_list.py`, `task_list.ts`, `task_list.rs`: the three implementations, same steps, same texts.
+- `test/scenarios.json`: scripted cases (exact output and exact model requests) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. Input `{"tool": true}` returns the definition;
+  `{"arguments", "previous"?, "max_tasks"?}` calls the handler; `{"messages", "previous"?}` gives a model the
+  tool and applies its call, with one retry after an error.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

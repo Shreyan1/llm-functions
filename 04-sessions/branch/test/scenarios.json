@@ -1,0 +1,874 @@
+{
+  "function": "branch",
+  "scenarios": [
+    {
+      "name": "copies the messages before a chosen user message into a new file, and leaves the source unchanged",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 2
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":2}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep equal to the length copies the whole session",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 4
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              },
+              {
+                "role": "user",
+                "content": "Now add a test"
+              },
+              {
+                "role": "assistant",
+                "content": "Added test_app.py."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"},{\"role\":\"user\",\"content\":\"Now add a test\"},{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":4}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep 0 gives an empty branch that still names its source",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 0
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/branch.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [],
+            "repairs": []
+          },
+          {
+            "messages": [],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":0}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cut between a tool call and its results moves back to before the call; a cut after all results stays",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/b2.jsonl",
+            "keep": 2
+          },
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/b3.jsonl",
+            "keep": 3
+          },
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/b4.jsonl",
+            "keep": 4
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Run the tests\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"pytest\\\"}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"log.txt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"2 failed\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"line 4: KeyError\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Two tests fail on a KeyError.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Run the tests"
+              }
+            ],
+            "repairs": []
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Run the tests"
+              }
+            ],
+            "repairs": []
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Run the tests"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "run",
+                      "arguments": "{\"cmd\":\"pytest\"}"
+                    }
+                  },
+                  {
+                    "id": "c2",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"log.txt\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "2 failed"
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c2",
+                "content": "line 4: KeyError"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "b2.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Run the tests\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":1}}\n",
+        "b3.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Run the tests\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":1}}\n",
+        "b4.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Run the tests\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"pytest\\\"}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"log.txt\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"2 failed\"},{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"line 4: KeyError\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":4}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Run the tests\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"pytest\\\"}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"log.txt\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"2 failed\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"line 4: KeyError\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Two tests fail on a KeyError.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "message numbers follow the loaded conversation, so a compaction record counts as the messages it holds",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 3
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Old question\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Old answer\"}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Summary: the user is fixing app.py.\"},{\"role\":\"assistant\",\"content\":\"Understood. I will continue from this summary.\"}]}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Run the tests\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"All pass.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Summary: the user is fixing app.py."
+              },
+              {
+                "role": "assistant",
+                "content": "Understood. I will continue from this summary."
+              },
+              {
+                "role": "user",
+                "content": "Run the tests"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Summary: the user is fixing app.py.\"},{\"role\":\"assistant\",\"content\":\"Understood. I will continue from this summary.\"},{\"role\":\"user\",\"content\":\"Run the tests\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":3}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Old question\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Old answer\"}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Summary: the user is fixing app.py.\"},{\"role\":\"assistant\",\"content\":\"Understood. I will continue from this summary.\"}]}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Run the tests\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"All pass.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unanswered tool call in the source gets an interrupted result, which the branch keeps and reports",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 3
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Delete the build folder\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"rm -rf build\\\"}\"}}]}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Delete the build folder"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "run",
+                      "arguments": "{\"cmd\":\"rm -rf build\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (run), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Delete the build folder\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"rm -rf build\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":3}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Delete the build folder\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"run\",\"arguments\":\"{\\\"cmd\\\":\\\"rm -rf build\\\"}\"}}]}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a torn last line and an unknown record are skipped and reported, and the branch file is clean",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 2
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/branch.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"title\",\"title\":\"Bug fix\"}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"us"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not a record this version understands.",
+              "Skipped line 4 because it is not valid JSON."
+            ]
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":2}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"title\",\"title\":\"Bug fix\"}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"us"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool result with no call is dropped, so it does not count as a message",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 2
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"ghost\",\"content\":\"stray output\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Hi.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Bye\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hello"
+              },
+              {
+                "role": "assistant",
+                "content": "Hi."
+              }
+            ],
+            "repairs": [
+              "Dropped a tool result (ghost) because no tool call asked for it."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"},{\"role\":\"assistant\",\"content\":\"Hi.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":2}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"ghost\",\"content\":\"stray output\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Hi.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Bye\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses to overwrite an existing target and leaves both files as they were",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/taken.jsonl",
+            "keep": 2
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n",
+        "taken.jsonl": "keep me\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "error": "branch: a file already exists at $WORKDIR/taken.jsonl"
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n",
+        "taken.jsonl": "keep me\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "branching a file onto itself is refused",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/session.jsonl",
+            "keep": 2
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "error": "branch: a file already exists at $WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing source is an error and no target is created",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/missing.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 0
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "error": "branch: no transcript file at $WORKDIR/missing.jsonl"
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep larger than the conversation is an error and no target is created",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 5
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "error": "branch: keep is 5 but the session has only 4 messages"
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative keep is an error",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": -1
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "result": [
+          {
+            "error": "branch: keep must be 0 or more"
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty source allows only keep 0",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/empty.jsonl",
+            "target": "$WORKDIR/b1.jsonl",
+            "keep": 1
+          },
+          {
+            "op": "branch",
+            "source": "$WORKDIR/empty.jsonl",
+            "target": "$WORKDIR/b0.jsonl",
+            "keep": 0
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "empty.jsonl": ""
+      },
+      "expect": {
+        "result": [
+          {
+            "error": "branch: keep is 1 but the session has only 0 messages"
+          },
+          {
+            "messages": [],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "b0.jsonl": "{\"type\":\"compaction\",\"messages\":[],\"branch\":{\"source\":\"$WORKDIR/empty.jsonl\",\"kept\":0}}\n",
+        "empty.jsonl": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a branch file loads with session-resume without repairs and grows with append_message; the source is unaffected",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 2
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/branch.jsonl",
+            "message": {
+              "role": "user",
+              "content": "Add a test with pytest instead"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/branch.jsonl"
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              }
+            ],
+            "repairs": []
+          },
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              },
+              {
+                "role": "user",
+                "content": "Add a test with pytest instead"
+              }
+            ],
+            "repairs": []
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              },
+              {
+                "role": "user",
+                "content": "Now add a test"
+              },
+              {
+                "role": "assistant",
+                "content": "Added test_app.py."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":2}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Add a test with pytest instead\"}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a compaction appended to the branch later wins on load, and the branch record stays on line 1",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 4
+          },
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/branch.jsonl",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Summary: app.py is fixed and tested."
+              },
+              {
+                "role": "assistant",
+                "content": "Understood. I will continue from this summary."
+              }
+            ]
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/branch.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              },
+              {
+                "role": "user",
+                "content": "Now add a test"
+              },
+              {
+                "role": "assistant",
+                "content": "Added test_app.py."
+              }
+            ],
+            "repairs": []
+          },
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Summary: app.py is fixed and tested."
+              },
+              {
+                "role": "assistant",
+                "content": "Understood. I will continue from this summary."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"},{\"role\":\"user\",\"content\":\"Now add a test\"},{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":4}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Summary: app.py is fixed and tested.\"},{\"role\":\"assistant\",\"content\":\"Understood. I will continue from this summary.\"}]}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a branch of a branch names its own source",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/b1.jsonl",
+            "keep": 3
+          },
+          {
+            "op": "branch",
+            "source": "$WORKDIR/b1.jsonl",
+            "target": "$WORKDIR/b2.jsonl",
+            "keep": 1
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it: a missing return."
+              },
+              {
+                "role": "user",
+                "content": "Now add a test"
+              }
+            ],
+            "repairs": []
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "b1.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"},{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"},{\"role\":\"user\",\"content\":\"Now add a test\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":3}}\n",
+        "b2.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}],\"branch\":{\"source\":\"$WORKDIR/b1.jsonl\",\"kept\":1}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it: a missing return.\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Now add a test\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Added test_app.py.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text is copied unescaped",
+      "input": {
+        "operations": [
+          {
+            "op": "branch",
+            "source": "$WORKDIR/session.jsonl",
+            "target": "$WORKDIR/branch.jsonl",
+            "keep": 1
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"naïve café 😀 日本語\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Noted: naïve café 😀 日本語.\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "naïve café 😀 日本語"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "branch.jsonl": "{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"naïve café 😀 日本語\"}],\"branch\":{\"source\":\"$WORKDIR/session.jsonl\",\"kept\":1}}\n",
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"naïve café 😀 日本語\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Noted: naïve café 😀 日本語.\"}}\n"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

@@ -86,7 +86,7 @@ Interrupted text: `Interrupted: the program stopped before this tool call finish
 
 **Same two repairs as other agents.** Adding a result for each unanswered call and dropping results with no call match what the Codex CLI (`normalize.rs`) and pi (`transform-messages.ts`) sources do; only the inserted text differs (`aborted`, `No result provided`, versus ours, which says the outcome is unknown and to check).
 
-**Unknown records skipped.** A newer version may add `title` or `fork` records; an older reader must not fail on them.
+**Unknown records skipped.** A newer version may add record types such as `title`; an older reader must not fail on them. `04-sessions/branch` writes no new type: a branch is a `compaction` record with an extra `branch` field, which this reader loads as usual.
 
 ## Local-model notes
 

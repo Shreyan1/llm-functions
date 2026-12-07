@@ -2,4 +2,4 @@
 
 Instructions and notes that outlast one conversation.
 
-Planned for this directory: `instruction-files`, `init`, `auto-memory`, `skills`.
+Planned for this directory: `init`, `auto-memory`, `skills`.

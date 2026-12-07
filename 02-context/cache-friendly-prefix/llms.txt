@@ -1,0 +1,177 @@
+# cache-friendly-prefix
+
+> Compare two consecutive model requests (OpenAI chat format, messages plus tools), report how much of their
+> start is identical and what first broke it, and normalise requests so the same content gives the same bytes.
+> No model call. Independent reference code, not the source of any product.
+
+## Signatures
+
+    Python      prefix_report(previous, current) -> dict
+                normalise_request(request) -> dict
+                both raise CacheFriendlyPrefixError
+    TypeScript  prefixReport(previous: Json, current: Json): Report
+                normaliseRequest(request: Json): Obj
+                both throw Error
+    Rust        prefix_report(previous: &Value, current: &Value) -> Result<Value, String>
+                normalise_request(request: &Value) -> Result<Value, String>
+
+All three files import only the standard library (Rust: serde_json only). Neither function changes its input.
+
+## Inputs and outputs
+
+- A request is a JSON object. Only two fields are read:
+  - `tools`: OpenAI tool definitions `{"type": "function", "function": {"name", "description", "parameters"}}`.
+  - `messages`: OpenAI chat messages.
+  A missing or null `tools` or `messages` counts as an empty list. Any other field (model, temperature, ...)
+  is ignored by `prefix_report` and kept (with keys sorted) by `normalise_request`.
+- `previous`: the request sent last time. `current`: the request about to be sent.
+- `prefix_report` returns:
+  - `cause`: one of `none`, `tools_reordered`, `tool_added`, `tool_removed`, `tool_changed`, `key_order`,
+    `system_changed`, `message_changed`.
+  - `at`: where the two requests first differ, `"tools[i]"` or `"messages[i]"`; `""` when `cause` is `none`.
+    The index can be one past the end of the shorter list (a tool added or removed at the end).
+  - `detail`: one sentence for a person (exact texts below).
+  - `shared_items`: number of whole items (tools first, then messages) identical from the start.
+  - `shared_tokens`: estimate of the shared prefix, `ceil(bytes / 4)`, where bytes is the UTF-8 length of the
+    compact JSON of the shared items plus the identical start of the first differing item.
+  - `current_tokens`: the same estimate for all tools and messages of `current`.
+  - `previous_text`, `current_text`: excerpts of the compact JSON of the first differing item in each request,
+    up to 60 code points, starting 20 code points before the first differing character (or at 0). `""` when
+    `cause` is `none`, and `""` on the side where the item does not exist.
+- `normalise_request` returns a new object: the request with `tools` sorted by `function.name` (stable, so tools
+  with equal names keep their order; a tool without a name sorts as `""`), then the keys of every object at every
+  depth sorted. Strings are never changed, so `arguments` and `content` stay byte-identical.
+
+## Behaviour
+
+1. Both requests are checked first (previous, then current). See Errors.
+2. Each tool and each message is serialised once as compact JSON with keys in the order given
+   (Python `json.dumps(x, separators=(",", ":"), ensure_ascii=False)`, TypeScript `JSON.stringify`,
+   Rust `Value::to_string`). Items are compared as these strings.
+3. Tools are compared first. `t` = number of leading tools whose strings are equal. If `t` is less than the
+   longer tool list, the break is in the tools, at `tools[t]`, and the cause is chosen by these rules in order:
+   a. both lists have a tool at `t` and they are equal once keys are sorted: `key_order`;
+   b. both lists have a tool at `t` with the same `function.name`: `tool_changed`;
+   c. the sorted lists of names are equal: `tools_reordered`;
+   d. some name in `current` is not in `previous`: `tool_added`, naming the first such name in `current`'s order;
+      or, if there is no new name but `current` has more tools, `tool_added` naming `current.tools[t]`;
+   e. otherwise `tool_removed`, naming the first name of `previous` missing from `current`, or else
+      `previous.tools[t]`.
+   A renamed tool (one name replaced by another) is reported as `tool_added` with the new name.
+4. If the tool lists are identical, messages are compared. `m` = number of leading messages whose strings are
+   equal. If `m` equals the length of the shorter message list, the cause is `none`: `current` only appended
+   messages, only dropped messages from the end, or is identical.
+5. Otherwise the break is at `messages[m]`:
+   a. equal once keys are sorted: `key_order`;
+   b. `current.messages[m].role` is `"system"`: `system_changed`;
+   c. otherwise `message_changed` (this includes a role change and an edited `tool_calls` arguments string).
+6. Only the first break is reported. Fix it and run again to find the next.
+7. For `system_changed`, if the first differing character is an ASCII digit in both items, the detail gets
+   " The change starts in a number, often a date or a time."
+8. Detail texts, exactly:
+   - none: `No break. Everything the two requests have in common is unchanged.`
+   - key_order: `Same content as before, but the JSON keys are in a different order.`
+   - tools_reordered: `The same tools were sent in a different order.`
+   - tool_added: `Tool "<name>" was added.`
+   - tool_removed: `Tool "<name>" was removed.`
+   - tool_changed: `The definition of tool "<name>" changed.`
+   - system_changed: `The system message changed.` (+ the digit hint)
+   - message_changed: `Message <m> (<role of current.messages[m]>) changed since the previous request.`
+9. Lengths and excerpts are in Unicode code points; token estimates use UTF-8 bytes. Two empty requests give
+   `none` with every count 0.
+
+## Errors
+
+- `cache_friendly_prefix: previous must be an object` (likewise `current`, and `request` for normalise_request).
+- `cache_friendly_prefix: previous.tools and previous.messages must be lists` when either is present, not null,
+  and not a list (likewise `current.` and `request.`).
+
+## Integration
+
+- Call `normalise_request` on every request just before sending it, and keep the result as `previous` for the
+  next turn. Then call `prefix_report(previous, current)` and log any `cause` other than `none`.
+- Send the normalised request. Sorting message keys changes nothing a chat template sees; sorting tool keys and
+  tool order makes the tool block stable, because many templates print each tool with `tojson`.
+- Do not parse and re-serialise `tool_calls[].function.arguments`. Send back the string the model produced.
+- Put changing text (date, time, git status, a counter) in a late message, not in the system prompt.
+- Compare the report with what the server says it reused: llama.cpp `timings.cache_n`, OpenAI
+  `usage.prompt_tokens_details.cached_tokens` (Chat Completions) or `usage.input_tokens_details.cached_tokens`
+  (Responses), Anthropic `cache_read_input_tokens`.
+- `02-context/compact` and `02-context/clear-tool-results` rewrite history on purpose, so a break right after
+  either of them is expected (`message_changed` or `system_changed`). That is why both are meant to run rarely.
+- `02-context/deferred-tools` appends tools at the end of the list as the model loads them, which keeps the
+  earlier tools cached. `normalise_request` would move a newly loaded tool to its place in name order and break
+  the cache there instead. With deferred tools, sort only the fixed tools, or accept the earlier break.
+- Rust: key order is only visible with serde_json's `preserve_order` feature. Without it, `serde_json::Map` is a
+  BTreeMap, keys are always sorted, `key_order` cannot happen, and the request you send is already key-sorted.
+- TypeScript: objects put integer-like keys ("0", "12") first in numeric order whatever the insertion order, and
+  `JSON.parse` does the same, so such keys cannot be reported as `key_order` and sort numerically. Key sorting
+  uses UTF-16 order, which differs from Python and Rust (code point order) only for keys that mix characters
+  above U+FFFF with characters in U+E000..U+FFFF.
+
+## Design rationale
+
+**Compare the request, not the rendered prompt.** What a server really caches is the tokens of the prompt its
+chat template builds. Reproducing that needs the model's template and tokenizer, and a hosted API exposes
+neither. The request JSON is what the agent controls, every byte change in it changes the prompt (or the hosted
+API's internal serialisation), and the fix always goes in the request. The cost is that the report can miss
+breaks the template introduces itself (for example rendering an earlier assistant reply differently from how
+the model generated it) and that token counts are estimates. The server's own cached-token field is the ground
+truth.
+
+**Tools before messages.** Anthropic documents the cached prefix as tools, then system, then messages, and that
+changing tool definitions invalidates the whole cache. OpenAI documents tool names, descriptions, schemas and
+ordering as part of the prefix. Some local templates (for example Qwen3's in llama.cpp) write the system text
+first and the tools after it inside one system block, so the server's first break may be the system text even
+when this report names the tools. Fix both.
+
+**Only the first break.** A prefix cache stops at the first difference; everything after it is processed again
+whatever else changed. Listing later differences would suggest they cost something on their own.
+
+**Partial match inside the first changed item.** llama.cpp reuses tokens up to the first differing token, not
+whole messages, so the identical start of the first changed item counts towards `shared_tokens`. Hosted APIs
+cache in larger units (Anthropic up to `cache_control` breakpoints, OpenAI only above a minimum length), so for
+them the figure is an upper bound.
+
+**Sort tools by name.** A name sort gives the same order however the list was built (a dict, several MCP servers
+answering in any order). Codex CLI's source also sorts MCP tools. Keeping insertion order and only appending
+would keep more of the cache when a tool is added, but nothing guarantees the insertion order is stable, which
+is the problem being solved. Sorting is stable so duplicate names keep their order.
+
+**Sort every key.** The same reason, applied to JSON objects. Anthropic's docs warn that some languages
+randomise key order when converting to JSON; a template that prints tools with `tojson` puts key order straight
+into the prompt.
+
+**Leave strings alone.** `arguments` is text the model generated, and a local server caches exactly those
+tokens. Parsing and re-serialising it (to sort its keys or remove spaces) would itself change the bytes, and
+Python, TypeScript and Rust print some numbers differently.
+
+**`key_order` separate from `tool_changed` and `message_changed`.** The fix differs: a key-order break is fixed by
+`normalise_request` alone, a changed definition or message needs a decision about why it changed.
+
+**The digit hint.** The most common system-prompt break in public write-ups (Manus, OpenAI's caching guide) is a
+date or time. A change that starts in a digit is a cheap signal; it is only a hint and can be wrong.
+
+**No model call, no clock.** The function is deterministic and cheap enough to run before every request.
+
+## Local-model notes
+
+- llama.cpp (`cache_prompt`, on by default) compares the new prompt with the slot's cached tokens and processes
+  only the part after the first difference. A break near the start of a long conversation means the whole
+  conversation is processed again before the first new token.
+- With several slots (`-np`), `--slot-prompt-similarity` (default 0.10) decides which slot a request may reuse.
+- `--cache-reuse N` (off by default) lets llama.cpp reuse chunks after a break by shifting the cache; this
+  function still reports the first break, since without that option everything after it is reprocessed.
+- Small models often write `arguments` with odd spacing or invalid JSON. Agents that "clean" them before sending
+  them back break the cache at that message every turn. Keep the original string; `normalise_request` does.
+- No live cases: the function calls no model. The scripted cases cover every cause and edge case.
+
+## Files
+
+- `cache_friendly_prefix.py`, `cache_friendly_prefix.ts`, `cache_friendly_prefix.rs`: the two functions, same
+  steps, same texts.
+- `test/scenarios.json`: scripted cases with the exact expected report.
+- `test/driver.*`: adapters for `tools/run_tests.py`. With `"normalise": true` the driver normalises both
+  requests first and also prints the normalised current request as compact JSON, so key order is checked.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

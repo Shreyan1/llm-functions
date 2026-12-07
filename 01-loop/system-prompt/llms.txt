@@ -1,0 +1,172 @@
+# system-prompt
+
+> Build an agent's system prompt from a role, tool definitions, instruction-file texts and environment
+> facts, in a fixed cache-friendly order, trimmed to a token budget, and report what was trimmed.
+> Independent reference code, not the source of any product. Reads no files and calls no model.
+
+## Signatures
+
+    Python      build_system_prompt(role, env, tools, instructions, budget) -> dict
+                raises SystemPromptError
+    TypeScript  buildSystemPrompt(role: string, env: Record<string, unknown> | null, tools: Tool[] | null,
+                                  instructions: Instruction[] | null, budget: number)
+                  -> {prompt: string, tokens: number, trimmed: Trim[]}
+                throws Error
+    Rust        build_system_prompt(role: &str, env: &Value, tools: &[Value], instructions: &[Value],
+                                    budget: usize) -> Result<Value, String>
+
+No defaults: all five arguments are positional. Python and TypeScript accept `None` / `null` for
+`env`, `tools` and `instructions` (treated as empty). In Rust pass `&Value::Null` or `&json!({})`
+for no environment and empty slices for no tools or files.
+
+## Inputs and outputs
+
+- `role`: the agent's role and standing instructions, as text. Spaces, tabs, `\r` and `\n` are
+  stripped from both ends (no other characters). Must not be blank. Never trimmed.
+- `env`: an object with any of these string keys, all optional:
+  - `cwd`: working folder, rendered as `Working folder: <cwd>`
+  - `os`: operating system, rendered as `Operating system: <os>`
+  - `date`: the date, rendered as `Date: <date>` (pass it in; the function reads no clock)
+  - `git`: a git status summary, any number of lines, rendered as its own `# Git status` section
+  Each value is stripped as above; a blank value is left out. Any other key is an error.
+- `tools`: OpenAI tool definitions `{"type": "function", "function": {"name", "description",
+  "parameters"}}`. Each becomes `- <name>: <first line of description>`, or `- <name>` when the
+  description is missing or blank. The description is stripped before its first line is taken.
+  `parameters` is ignored. Order is kept as given.
+- `instructions`: list of `{"path": str, "text": str}`, broadest first (for example the user's
+  global file, then the project root's, then the working folder's). `path` is only used in the
+  heading `# Instructions from <path>`. `text` is stripped; a blank text is left out silently.
+- `budget`: maximum size of the prompt in estimated tokens, an integer of 1 or more.
+- Returns `{"prompt": str, "tokens": int, "trimmed": [{"part": str, "action": "clipped" |
+  "dropped", "removed_tokens": int}]}`.
+  - `tokens` = ceil(UTF-8 bytes of `prompt` / 4); always `<= budget`.
+  - `part` is the section heading without `# `: `Git status`, `Tools`,
+    `Instructions from <path>`, `Environment`.
+  - `removed_tokens` = ceil((bytes before - bytes after) / 4) for that section, counting the blank
+    line before it. An estimate; the sum over entries can differ from the real drop by rounding.
+  - `trimmed` lists sections in the order they were trimmed; empty when everything fit.
+- Inputs are never modified.
+
+## Behaviour
+
+1. Checks, in this order: `budget` is an integer >= 1; `role` is a non-blank string; every `env`
+   key is one of `cwd`, `os`, `date`, `git` and every value a string (keys checked in the
+   object's order); every tool has a non-empty string `function.name` (in list order); every
+   instruction has a non-empty string `path` and a string `text` (in list order).
+2. Sections are rendered as `heading + "\n\n" + body`, in this fixed prompt order:
+   `# Tools`, each `# Instructions from <path>` in the given order, `# Environment`,
+   `# Git status`. A section with an empty body is not created. Environment lines are always
+   in the order cwd, os, date, whatever the key order of `env`.
+3. The prompt is `role`, then each section, joined with `"\n\n"` (one blank line between).
+4. Sizes are UTF-8 bytes. `room = 4 * budget`. Since ceil(b / 4) <= budget exactly when
+   b <= 4 * budget, the byte comparison is exact.
+5. If the stripped role alone is over `room`, error. Otherwise trimming always succeeds.
+6. Trim order (rank): `Git status` (0), `Tools` (1), instruction files (2, in the order given,
+   by a stable sort), `Environment` (3). The role is never trimmed.
+7. While the total is over `room`, the next section in trim order is clipped:
+   - space for its body = room - (total - section bytes) - bytes(heading) - 2 - bytes(MARKER),
+     where total counts each section plus 2 bytes for the blank line before it.
+   - The body keeps the longest run of whole lines from its start whose joined size fits in that
+     space. Trailing spaces, tabs and line breaks are then stripped from the kept text.
+   - If the kept text is blank, the section is removed ("dropped"). Otherwise its body becomes
+     kept text + MARKER ("clipped"), with MARKER = `"\n[... cut to fit the token budget]"`.
+   - A section that is clipped always fits, so trimming stops after it.
+8. A single line is never cut in the middle: a one-line section that does not fit is dropped.
+9. Same inputs give the same bytes. Nothing depends on clocks, the environment or iteration order
+   of unordered maps.
+
+## Errors
+
+- `system_prompt: budget must be a positive integer`: budget is 0, negative or not an integer.
+- `system_prompt: role must not be empty`: role is blank after stripping (or not a string).
+- `system_prompt: unknown environment fact: <key>`: `env` has a key other than cwd, os, date, git.
+- `system_prompt: environment fact <key> must be a string`: an `env` value is not a string.
+- `system_prompt: tools[<i>] has no name`: tool i (0-based) has no non-empty `function.name`.
+- `system_prompt: instructions[<i>] needs a path and a text`: item i lacks a non-empty string
+  `path` or a string `text`.
+- `system_prompt: the role alone is <n> tokens, over the budget of <budget>`: the role cannot fit.
+
+## Integration
+
+- Build the prompt once at session start and send it unchanged as the first `system` message of
+  every request. Rebuilding with a fresh git status or date each turn changes the prompt and
+  throws away the server's cached prefix. If you must refresh the environment mid-session, send
+  the new facts as a user message instead.
+- Gather the parts yourself: `cwd` from the process, `os` from the platform, `date` from a clock,
+  `git` from `git status --short --branch` (clip it yourself if it can be huge; the function clips
+  it only as part of the budget), instruction texts from the files. `03-memory/instruction-files`,
+  where present, finds and merges AGENTS.md files; pass its merged `text` as one item, for example
+  `[{"path": "AGENTS.md", "text": found["text"]}]`, or pass each file as its own item so the budget
+  can drop the broadest first.
+- Pick `budget` from the context window: for a 16,000-token window, about 2,000 leaves room for
+  tools, conversation and reply. Use `01-loop/token-count` to see what the whole request costs.
+- Send the full tool definitions in the request's `tools` field as usual. The list in the prompt
+  is a short summary for the model, not a replacement.
+- Show or log `trimmed` when it is not empty, so the user knows a file or part was cut.
+- To place instruction files in a user message instead (as Claude Code is documented to do),
+  pass `instructions=[]` here and build that message yourself.
+
+## Design rationale
+
+**Order: stable first, changing last.** Prompt caches match an exact prefix. Anthropic documents
+the cache prefix order as tools, system, messages, and that a change at one level invalidates that
+level and all later ones (https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+OpenAI says to put stable instructions first and dynamic content such as timestamps last
+(https://developers.openai.com/api/docs/guides/prompt-caching). llama.cpp's server reuses the KV
+cache for the common prefix of consecutive requests (`cache_prompt`, on by default;
+https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md). So the role and tool
+list, which are the same across sessions, come first; instruction files, the same across sessions
+in one project, next; the environment, which changes daily, after; the git status, which changes
+whenever a file is saved, last. Two sessions in the same project on different days then still
+share the prefix up to the environment.
+
+**Fixed environment order.** Rendering facts in a fixed key order (not the caller's dict or JSON
+order) keeps the bytes identical across callers and languages. Unknown keys are rejected rather
+than ignored, because a misspelt key (`working_dir`) would otherwise vanish without a trace.
+
+**Trim priority.** The git status is cheapest to lose: it is the most volatile and the model can
+run `git status`. The tool summary is next: the API still receives the full tool definitions.
+Instruction files come next, the first given first, because Claude Code and Codex CLI are
+documented as reading broad files before specific ones, so the later, more specific ones are read
+last (Codex documents them as overriding earlier guidance). Codex CLI is documented as stopping adding files once the
+combined size reaches `project_doc_max_bytes` (32 KiB default), which keeps the broad files and
+loses the specific ones; this function does the reverse. The environment is a few dozen tokens and
+goes last. The role is the agent's identity and is never trimmed; a role over budget is an error.
+
+**Whole lines only.** Cutting a rule mid-line can invert it ("Use tabs only in Makefiles" cut to
+"Use tabs"). Keeping whole lines keeps each kept rule intact. The marker tells the model the text
+is incomplete, so it does not treat the part as the whole.
+
+**Bytes / 4.** The same estimate as `token-count`, which needs no tokenizer. Working in bytes makes
+the budget check exact and lets the clip compute its space directly.
+
+**Report, do not hide.** The `trimmed` list exists so a program can tell the user. Without it, a
+cut instruction file looks to the user like a model ignoring their rules.
+
+**First line of tool descriptions.** Tool descriptions are often long. The full text is in the
+tool definitions; the prompt only needs a reminder of what exists.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Extra environment facts (shell, model name, project languages): add keys to the fixed list.
+- A separate budget per part, or a cap on the git status alone.
+- Splitting the prompt into a stable part and a changing part, for APIs that take several system
+  blocks with their own cache breakpoints.
+
+## Local-model notes
+
+- Prompt processing on CPU is slow, so the cache-friendly order and building once per session
+  matter more locally than on hosted APIs.
+- Small context windows (8k to 16k) make the budget and the trim report important; large
+  AGENTS.md files are the usual cause of trimming.
+- Only the first line of each tool description is listed, keeping the list short for small models.
+
+## Files
+
+- `system_prompt.py`, `system_prompt.ts`, `system_prompt.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases with exact expected output. No live cases: no model is called.
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the page for people.

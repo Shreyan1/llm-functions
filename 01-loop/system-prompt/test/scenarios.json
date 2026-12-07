@@ -1,0 +1,1124 @@
+{
+  "function": "system_prompt",
+  "scenarios": [
+    {
+      "name": "all parts fit, so the prompt holds them in the fixed order and nothing is trimmed",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Tools\n\n- read_file: Read a text file.\n- run_shell: Run a shell command and return its output.\n\n# Instructions from ~/.agents/AGENTS.md\n\nAnswer in British English.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\nNever edit files in vendor/.\n\n# Environment\n\nWorking folder: /home/ana/app\nOperating system: linux\nDate: 2026-12-07\n\n# Git status\n\nOn branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt",
+          "tokens": 141,
+          "trimmed": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the environment given in another key order gives the same prompt, so the prefix stays cacheable",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt",
+          "date": "2026-12-07",
+          "os": "linux",
+          "cwd": "/home/ana/app"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Tools\n\n- read_file: Read a text file.\n- run_shell: Run a shell command and return its output.\n\n# Instructions from ~/.agents/AGENTS.md\n\nAnswer in British English.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\nNever edit files in vendor/.\n\n# Environment\n\nWorking folder: /home/ana/app\nOperating system: linux\nDate: 2026-12-07\n\n# Git status\n\nOn branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt",
+          "tokens": 141,
+          "trimmed": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a role alone gives just the role, with spaces, tabs and line breaks stripped from its ends and nothing else",
+      "input": {
+        "role": "\n\t You are a coding assistant.  \r\n",
+        "env": {},
+        "tools": [],
+        "instructions": [],
+        "budget": 100
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. ",
+          "tokens": 8,
+          "trimmed": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "empty facts and empty files are left out; a tool is listed by name and the first line of its description",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "",
+          "date": "2026-12-07",
+          "git": "  \n"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "list_dir",
+              "parameters": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "grep",
+              "description": "\n  Search files for a pattern.\nUses ripgrep when it is installed."
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "  \n\n"
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Answer in British English."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Tools\n\n- list_dir\n- grep: Search files for a pattern.\n\n# Instructions from AGENTS.md\n\nAnswer in British English.\n\n# Environment\n\nWorking folder: /home/ana/app\nDate: 2026-12-07",
+          "tokens": 62,
+          "trimmed": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a slightly tight budget keeps the whole lines of the git status that fit and says it clipped it",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 133
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Tools\n\n- read_file: Read a text file.\n- run_shell: Run a shell command and return its output.\n\n# Instructions from ~/.agents/AGENTS.md\n\nAnswer in British English.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\nNever edit files in vendor/.\n\n# Environment\n\nWorking folder: /home/ana/app\nOperating system: linux\nDate: 2026-12-07\n\n# Git status\n\nOn branch main\nChanges not staged for commit:\n[... cut to fit the token budget]",
+          "tokens": 131,
+          "trimmed": [
+            {
+              "part": "Git status",
+              "action": "clipped",
+              "removed_tokens": 10
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tighter budget drops the git status first and the tool list second",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 90
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Instructions from ~/.agents/AGENTS.md\n\nAnswer in British English.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\nNever edit files in vendor/.\n\n# Environment\n\nWorking folder: /home/ana/app\nOperating system: linux\nDate: 2026-12-07",
+          "tokens": 83,
+          "trimmed": [
+            {
+              "part": "Git status",
+              "action": "dropped",
+              "removed_tokens": 34
+            },
+            {
+              "part": "Tools",
+              "action": "dropped",
+              "removed_tokens": 25
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "instruction files go first given first, so the more specific project file stays",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 75
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\nNever edit files in vendor/.\n\n# Environment\n\nWorking folder: /home/ana/app\nOperating system: linux\nDate: 2026-12-07",
+          "tokens": 66,
+          "trimmed": [
+            {
+              "part": "Git status",
+              "action": "dropped",
+              "removed_tokens": 34
+            },
+            {
+              "part": "Tools",
+              "action": "dropped",
+              "removed_tokens": 25
+            },
+            {
+              "part": "Instructions from ~/.agents/AGENTS.md",
+              "action": "dropped",
+              "removed_tokens": 18
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the instruction file that crosses the limit keeps the whole lines that fit",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {},
+        "tools": [],
+        "instructions": [
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/.\nUse four spaces, not tabs.\nKeep functions under 60 lines.\nWrite commit messages in the imperative."
+          }
+        ],
+        "budget": 50
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.\n\n# Instructions from AGENTS.md\n\nRun `make test` before you say a task is done.\n[... cut to fit the token budget]",
+          "tokens": 46,
+          "trimmed": [
+            {
+              "part": "Instructions from AGENTS.md",
+              "action": "clipped",
+              "removed_tokens": 24
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a budget the role only just fits drops every other part, in trim order",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 17
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "You are a coding assistant. Work in small steps and check your work.",
+          "tokens": 17,
+          "trimmed": [
+            {
+              "part": "Git status",
+              "action": "dropped",
+              "removed_tokens": 34
+            },
+            {
+              "part": "Tools",
+              "action": "dropped",
+              "removed_tokens": 25
+            },
+            {
+              "part": "Instructions from ~/.agents/AGENTS.md",
+              "action": "dropped",
+              "removed_tokens": 18
+            },
+            {
+              "part": "Instructions from AGENTS.md",
+              "action": "dropped",
+              "removed_tokens": 27
+            },
+            {
+              "part": "Environment",
+              "action": "dropped",
+              "removed_tokens": 22
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "lines are measured in UTF-8 bytes, so a line of emoji and kanji that would fit by characters is cut",
+      "input": {
+        "role": "Be brief.",
+        "env": {},
+        "tools": [],
+        "instructions": [
+          {
+            "path": "NOTES.md",
+            "text": "Words to keep as written:\nnaïve café\n😀 日本語 😀 日本語\nSee ÜBERSICHT.md."
+          }
+        ],
+        "budget": 31
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "prompt": "Be brief.\n\n# Instructions from NOTES.md\n\nWords to keep as written:\nnaïve café\n[... cut to fit the token budget]",
+          "tokens": 29,
+          "trimmed": [
+            {
+              "part": "Instructions from NOTES.md",
+              "action": "clipped",
+              "removed_tokens": 4
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a role longer than the whole budget is an error, because nothing else can be trimmed to fix it",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 16
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: the role alone is 17 tokens, over the budget of 16"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a zero budget is an error",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: budget must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative budget is an error",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": -5
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: budget must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty role is an error",
+      "input": {
+        "role": "   ",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: role must not be empty"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown environment fact is an error, so a misspelt key is not lost silently",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "working_dir": "/tmp"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: unknown environment fact: working_dir"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an environment fact that is not text is an error",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "date": 20261207
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: environment fact date must be a string"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool definition without a name is an error",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "description": "No name here."
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "path": "~/.agents/AGENTS.md",
+            "text": "Answer in British English."
+          },
+          {
+            "path": "AGENTS.md",
+            "text": "Run `make test` before you say a task is done.\nNever edit files in vendor/."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: tools[1] has no name"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an instruction file without a path is an error",
+      "input": {
+        "role": "You are a coding assistant. Work in small steps and check your work.",
+        "env": {
+          "cwd": "/home/ana/app",
+          "os": "linux",
+          "date": "2026-12-07",
+          "git": "On branch main\nChanges not staged for commit:\n  modified: src/app.py\n  modified: src/db.py\nUntracked files:\n  notes.txt"
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.\nReturns the text with line numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "instructions": [
+          {
+            "text": "Answer in British English."
+          }
+        ],
+        "budget": 4000
+      },
+      "replies": [],
+      "expect": {
+        "error": "system_prompt: instructions[0] needs a path and a text"
+      },
+      "expect_requests": []
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+# branch
+
+> Copy a saved session up to a chosen message into a new session file, leaving the original untouched. Independent reference code, not the source of any product. Known as `/branch` and `--fork-session` in Claude Code and `/fork` in Codex CLI and pi; this file does not describe how any of them is built.
+
+## Signatures
+
+    Python      branch(source, target, keep) -> {"messages": list, "repairs": list[str]}
+                raises BranchError
+    TypeScript  branch(source: string, target: string, keep: number): { messages: Message[]; repairs: string[] }
+                throws Error
+    Rust        branch(source: &str, target: &str, keep: usize) -> Result<Value, String>
+                (Value = {"messages": [...], "repairs": [...]})
+
+No model is called. No argument has a default. Standard library only (Rust: serde_json).
+
+## Inputs and outputs
+
+- `source`: path of an existing session file in the `04-sessions/session-resume` format. Only read.
+- `target`: path of the new session file. Must not exist. Its directory must exist (not created).
+- `keep`: how many messages to copy, counted from the start of the conversation exactly as `load_session(source)` would return it (after replaying compaction records and after the tool-pairing repairs). `0` gives an empty branch; `len(messages)` copies the whole conversation.
+- Returns `messages`: the branch's conversation (the first `c` loaded messages, where `c <= keep`, see Behaviour 5), and `repairs`: one English sentence per repair made while reading the source, in order. `len(messages) < keep` means the cut was moved back.
+- Writes `target`: exactly one line, compact JSON, key order kept, non-ASCII not escaped, ending in `\n`:
+
+      {"type":"compaction","messages":[...],"branch":{"source":"<source as given>","kept":<c>}}
+
+  All three languages write identical bytes (Rust with serde_json `preserve_order`, as in the test build; without it the keys come out sorted, which readers do not care about).
+
+## Behaviour
+
+1. `keep < 0` is an error (Python and TypeScript; Rust's `usize` cannot express it). Checked first.
+2. A missing `source` is an error.
+3. The source is decoded as UTF-8 with replacement characters and split on `\n`. Lines are numbered from 1. Blank lines (only spaces, tabs, `\r`) are skipped without a report.
+4. Replay, identical to `session_resume.load_session`:
+   - a line that is not valid JSON is skipped and reported, wherever it is;
+   - `type = "message"` with an object `message`: appended;
+   - `type = "compaction"` with a list `messages`: replaces everything read so far (so an earlier branch record, which is a compaction record, also replays correctly);
+   - anything else: skipped and reported.
+5. Tool pairing, identical to `session_resume`: a `tool` message whose `tool_call_id` is pending after the preceding assistant `tool_calls` is kept; any other `tool` message is dropped and reported; each call still pending at the next non-tool message, or at the end, gets `{"role":"tool","tool_call_id":id,"content":INTERRUPTED}`, in call order, and is reported. A repeated call id inside one assistant message counts once. A call with no `function.name` is reported as `unknown`.
+6. `keep > len(messages)` (after pairing) is an error.
+7. Cut: `c = keep`; while `0 < c < len(messages)` and `messages[c].role == "tool"`, `c -= 1`. Because pairing guarantees every assistant `tool_calls` message is directly followed by all its results, this moves the cut to just before that assistant message whenever `keep` would end the branch on the assistant message or part-way through its results. A cut right after the last result stays.
+8. The target is created with exclusive create (Python `open(target, "xb")`, Node `openSync(target, "wx")`, Rust `OpenOptions::create_new(true)`). If anything exists at that path, including the source itself, the call fails and nothing is written. The record is written with one write call.
+9. Returns the kept messages (`messages[0:c]`) and the repairs. The source file is never modified.
+10. Repairs are not written into the branch file; the branch holds the repaired messages, so loading it reports no repairs.
+
+Repair sentences (exact, same as session-resume):
+- `Skipped line N because it is not valid JSON.`
+- `Skipped line N because it is not a record this version understands.`
+- `Dropped a tool result (ID) because no tool call asked for it.`
+- `Added a result for the tool call ID (NAME), which had none, saying it was interrupted.`
+
+Interrupted text: `Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded.`
+
+## Errors
+
+Checked in this order:
+
+- `branch: keep must be 0 or more` (Python, TypeScript)
+- `branch: no transcript file at <source>`
+- `branch: keep is <keep> but the session has only <n> messages`
+- `branch: a file already exists at <target>`
+- Rust only: `branch: cannot read <source>: <io error>`, `branch: cannot write <target>: <io error>`. Python and TypeScript let other OS errors (missing directory, permissions) propagate unchanged.
+
+When any of these is raised, no target file is created. If the single write itself fails after the file was created (disk full), an empty or partial target can remain; `load_session` would skip a partial line and report it.
+
+## Integration
+
+- Choosing `keep`: show the user the list from `load_session(source)` and use positions in it. To retry a user prompt differently, pass that user message's position: the branch ends just before it, usually on an assistant message, so the new prompt does not follow another user message. Passing a position just after a user message ends the branch on it; then send the branch to the model as it is rather than appending a second user message.
+- After branching, continue with `result["messages"]` and save new messages to `target` with `session_resume.append_message`. After compacting the branch, use `append_compaction`; the latest compaction wins on load, and line 1 still records the origin.
+- To read the origin later, parse line 1 of a branch file and read its `branch` field (`source`, `kept`). `load_session` ignores the field. A branch of a branch names its immediate source only; follow the chain to find the root.
+- `source` is recorded exactly as passed. Pass an absolute path if files may be moved or the working directory may change.
+- Only the conversation is branched. Files on disk are shared by both lines of work; use `04-sessions/checkpoints` or a separate git worktree per branch if the agent will edit files in both.
+- Do not branch a file another process is writing at that moment: a half-written last line is skipped and reported, so the branch may miss the newest message.
+- Target naming, session ids, titles and timestamps are the caller's job (pass them in; this project keeps clocks and id generators out of functions).
+
+## Design rationale
+
+**Copy, not reference.** A branch that stored only "source + cut point" would need the source on every load and would break if the source was moved, deleted, or compacted (a later compaction in the source changes what message N means). Copying costs disk space once and makes the branch file self-sufficient. pi, by contrast, documents a tree of entries inside one session file (`/tree`) as well as separate-file forks (`/fork`, `/clone`); separate files keep this function and its reader simple.
+
+**One compaction record with an extra field.** session-resume's reader accepts a compaction record with extra keys and skips unknown record types with a reported repair. A new `branch` record type would therefore add "Skipped line 1 ..." to every load of every branch. A compaction record is already defined as "the full conversation as it stood", which is exactly what a branch starts with, so the origin rides along as an extra `branch` field and the file loads cleanly with the existing reader. pi's documented equivalent is a `parentSession` field (path of the original) in the session header line.
+
+**Count of messages, not an id.** The JSON Lines format stores no message ids. The positions in the loaded list are what a user sees after resuming, and they stay correct across compaction records (they count the compacted list, not file lines). OpenCode documents a fork that copies the history before a given message; pi documents forking from an earlier user message; `keep` = that message's position gives the same cut.
+
+**Move the cut back, not forward.** Ending the branch on an assistant `tool_calls` message, or between its results, leaves calls without results, which chat templates reject. Moving forward would include results the caller did not ask for; moving back never copies past the chosen point and drops only the unfinished step, which the agent can redo. `02-context/compact` moves its split point back the same way.
+
+**Repaired copy.** A branch is a fresh start, so it is written already repaired: torn and unknown lines are left out, stray results dropped, interrupted results added. The repairs are returned so the caller can show them, and the source keeps its original bytes.
+
+**Exclusive create.** Checking `exists()` and then writing leaves a window in which another process can create the file; exclusive create is a single atomic check-and-create. It also refuses `target == source` without a special case. A temporary-file-and-rename write would survive a crash better but `rename` replaces an existing file on POSIX, which is what this function must never do; one line in one write call already limits crash damage to that line.
+
+**Same reading code repeated.** Project rule: no function file imports another. The replay and pairing code is copied from session-resume with the same repair sentences, so message numbers and repairs match `load_session` exactly. Scenario "a branch file loads with session-resume without repairs..." checks the two files together.
+
+## Local-model notes
+
+- Local servers are killed or run out of memory more often than hosted ones, so source files often end with an unanswered tool call or a torn line. The branch gets an interrupted result for the call and leaves the torn line out.
+- Chat templates reject an assistant `tool_calls` message without its results; the cut never leaves one.
+- Some templates (Gemma, older Mistral) reject two user messages in a row; choose `keep` at a user message to retry it, as in Integration.
+- A small model told only "no result" tends to assume success; the interrupted text says the outcome is unknown and to check.
+
+## Files
+
+- `branch.py`, `branch.ts`, `branch.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 18 scripted cases with byte-exact file contents (17 in Rust; the negative `keep` case cannot be written as `usize`). No live cases: no model is called.
+- `test/driver.*`: adapters used by `tools/run_tests.py`. They also wire in `../session-resume` (`append_message`, `append_compaction`, `load_session`) to prove a branch file loads and grows like any session file.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

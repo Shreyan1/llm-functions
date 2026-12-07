@@ -1,0 +1,1123 @@
+{
+  "function": "task_list",
+  "scenarios": [
+    {
+      "name": "returns the tool definition the model reads, with the size cap in its description",
+      "input": {
+        "tool": true,
+        "max_tasks": 8
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "type": "function",
+          "function": {
+            "name": "task_list",
+            "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 8 tasks. Do not use this tool for work with only one or two steps.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "tasks": {
+                  "type": "array",
+                  "description": "The whole task list, in order.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "content": {
+                        "type": "string",
+                        "description": "What to do, in one short line."
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "in_progress",
+                          "completed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "content",
+                      "status"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "tasks"
+              ]
+            }
+          }
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "accepts a new plan and renders it with each status word",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "in_progress"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "pending"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 0 of 3 completed.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "marks a task completed and starts the next one",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"completed\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"in_progress\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}",
+        "previous": [
+          {
+            "content": "Read cli.py",
+            "status": "in_progress"
+          },
+          {
+            "content": "Add the --verbose flag",
+            "status": "pending"
+          },
+          {
+            "content": "Run the tests",
+            "status": "pending"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "completed"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "in_progress"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 1 of 3 completed.\n1. [completed] Read cli.py\n2. [in_progress] Add the --verbose flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "says when every task is completed",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"completed\"}, {\"content\": \"Run the tests\", \"status\": \"completed\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "completed"
+            },
+            {
+              "content": "Run the tests",
+              "status": "completed"
+            }
+          ],
+          "text": "Task list updated, 2 of 2 completed.\n1. [completed] Read cli.py\n2. [completed] Run the tests\nAll tasks are completed."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "nudges the model when no task is in progress but some are pending",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"completed\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "completed"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 1 of 2 completed.\n1. [completed] Read cli.py\n2. [pending] Run the tests\nNo task is in_progress. Mark the next task in_progress when you start it."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty list clears the task list",
+      "input": {
+        "arguments": "{\"tasks\": []}",
+        "previous": [
+          {
+            "content": "Read cli.py",
+            "status": "in_progress"
+          },
+          {
+            "content": "Add the --verbose flag",
+            "status": "pending"
+          },
+          {
+            "content": "Run the tests",
+            "status": "pending"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [],
+          "text": "The task list is now empty."
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "says the list is unchanged when the model resends the same list",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}",
+        "previous": [
+          {
+            "content": "Read cli.py",
+            "status": "in_progress"
+          },
+          {
+            "content": "Add the --verbose flag",
+            "status": "pending"
+          },
+          {
+            "content": "Run the tests",
+            "status": "pending"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "in_progress"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "pending"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list unchanged, 0 of 3 completed. Do the next step of the work instead of sending the same list again.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "ignores extra fields in previous, so a resent list is still seen as unchanged",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}",
+        "previous": [
+          {
+            "id": "1",
+            "content": "Read cli.py",
+            "status": "in_progress"
+          },
+          {
+            "id": "2",
+            "content": "Add the --verbose flag",
+            "status": "pending"
+          },
+          {
+            "id": "3",
+            "content": "Run the tests",
+            "status": "pending"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "in_progress"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "pending"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list unchanged, 0 of 3 completed. Do the next step of the work instead of sending the same list again.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "accepts status spellings such as In Progress and COMPLETED, joins lines and drops extra fields",
+      "input": {
+        "arguments": "{\"tasks\": [{\"id\": \"1\", \"content\": \"  Read\\n   cli.py \", \"status\": \"COMPLETED\", \"activeForm\": \"Reading\"}, {\"content\": \"Add the\\tflag\", \"status\": \"In Progress\", \"priority\": \"high\"}, {\"content\": \"Run the tests\", \"status\": \" Pending \"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "completed"
+            },
+            {
+              "content": "Add the flag",
+              "status": "in_progress"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 1 of 3 completed.\n1. [completed] Read cli.py\n2. [in_progress] Add the flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "accepts the list sent as JSON text inside the JSON",
+      "input": {
+        "arguments": "{\"tasks\": \"[{\\\"content\\\": \\\"Read cli.py\\\", \\\"status\\\": \\\"in_progress\\\"}, {\\\"content\\\": \\\"Add the --verbose flag\\\", \\\"status\\\": \\\"pending\\\"}, {\\\"content\\\": \\\"Run the tests\\\", \\\"status\\\": \\\"pending\\\"}]\"}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "in_progress"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "pending"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 0 of 3 completed.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps non-ASCII text exactly",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Rename naïve to café 😀\", \"status\": \"in_progress\"}, {\"content\": \"Update 日本語 docs\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Rename naïve to café 😀",
+              "status": "in_progress"
+            },
+            {
+              "content": "Update 日本語 docs",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 0 of 2 completed.\n1. [in_progress] Rename naïve to café 😀\n2. [pending] Update 日本語 docs"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects arguments that are not JSON",
+      "input": {
+        "arguments": "{'tasks': []}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: the arguments are not valid JSON. Send an object such as {\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"pending\"}]}."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a bare list and shows the object it should be inside",
+      "input": {
+        "arguments": "[{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: the arguments must be an object with a \"tasks\" list, such as {\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"pending\"}]}, not a list."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "names the key to rename when the list is called todos",
+      "input": {
+        "arguments": "{\"todos\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: the list must be called \"tasks\". Rename \"todos\" to \"tasks\"."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "asks for a tasks list when the arguments are an empty object",
+      "input": {
+        "arguments": "{}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: the arguments need a \"tasks\" list, such as {\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"pending\"}]}."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects tasks that is not a list",
+      "input": {
+        "arguments": "{\"tasks\": {\"content\": \"Read cli.py\", \"status\": \"pending\"}}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: \"tasks\" must be a list of tasks, not an object."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects tasks that is text but not a JSON list",
+      "input": {
+        "arguments": "{\"tasks\": \"Read cli.py, then run the tests\"}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: \"tasks\" must be a list of tasks, not a string."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects more tasks than the cap and says how many are allowed",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Step 1\", \"status\": \"pending\"}, {\"content\": \"Step 2\", \"status\": \"pending\"}, {\"content\": \"Step 3\", \"status\": \"pending\"}, {\"content\": \"Step 4\", \"status\": \"pending\"}]}",
+        "max_tasks": 3
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: the list has 4 tasks, but at most 3 are allowed. Merge small steps into larger ones, or leave out tasks that are no longer needed."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a task given as a plain string",
+      "input": {
+        "arguments": "{\"tasks\": [\"Read cli.py\", \"Run the tests\"]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 is a string. Each task must be an object such as {\"content\": \"Run the tests\", \"status\": \"pending\"}."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "names the key to rename when a task uses step instead of content",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"completed\"}, {\"step\": \"Run the tests\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 2 has no \"content\". Rename \"step\" to \"content\"."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a task with no content at all",
+      "input": {
+        "arguments": "{\"tasks\": [{\"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 has no \"content\" text. Give each task a \"content\" string saying what to do."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a task whose content is only spaces",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \" \\n\\t \", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 has empty content. Say what the step is, or leave the task out."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a task longer than 200 characters",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 is 201 characters long. Keep each task to one short line of at most 200 characters."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a task with no status",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 has no \"status\" text. Use \"pending\", \"in_progress\" or \"completed\"."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects an unknown status, quoting it and naming the three allowed",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"done\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: task 1 has status \"done\". Use \"pending\", \"in_progress\" or \"completed\". To drop a task, leave it out of the list."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects the same task listed twice",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"completed\"}, {\"content\": \"Fix the bug\", \"status\": \"in_progress\"}, {\"content\": \"Run  the tests\", \"status\": \"pending\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: tasks 1 and 3 are the same (\"Run the tests\"). List each task once."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects two tasks in progress, naming both",
+      "input": {
+        "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"in_progress\"}]}"
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: tasks 1 and 3 are both in_progress. Only one task can be in_progress at a time, so mark the others pending or completed."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rejects a zero size cap",
+      "input": {
+        "arguments": "{\"tasks\": []}",
+        "max_tasks": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "task_list: max_tasks must be 1 or more"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a model that sends plain strings is told the shape and gets it right on the retry",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+          },
+          {
+            "role": "user",
+            "content": "Add a --verbose flag to cli.py. Plan it first."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "task_list",
+              "arguments": {
+                "tasks": [
+                  "Read cli.py",
+                  "Run the tests"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "task_list",
+              "arguments": {
+                "tasks": [
+                  {
+                    "content": "Read cli.py",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "Add the --verbose flag",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "Run the tests",
+                    "status": "pending"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "tasks": [
+            {
+              "content": "Read cli.py",
+              "status": "in_progress"
+            },
+            {
+              "content": "Add the --verbose flag",
+              "status": "pending"
+            },
+            {
+              "content": "Run the tests",
+              "status": "pending"
+            }
+          ],
+          "text": "Task list updated, 0 of 3 completed.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests",
+          "rounds": 2
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+            },
+            {
+              "role": "user",
+              "content": "Add a --verbose flag to cli.py. Plan it first."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "task_list",
+                "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 20 tasks. Do not use this tool for work with only one or two steps.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "description": "The whole task list, in order.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "content": {
+                            "type": "string",
+                            "description": "What to do, in one short line."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "completed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "content",
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+            },
+            {
+              "role": "user",
+              "content": "Add a --verbose flag to cli.py. Plan it first."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "task_list",
+                    "arguments": "{\"tasks\":[\"Read cli.py\",\"Run the tests\"]}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "task_list: task 1 is a string. Each task must be an object such as {\"content\": \"Run the tests\", \"status\": \"pending\"}."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "task_list",
+                "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 20 tasks. Do not use this tool for work with only one or two steps.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "description": "The whole task list, in order.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "content": {
+                            "type": "string",
+                            "description": "What to do, in one short line."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "completed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "content",
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a model that answers in text instead of calling the tool is reported as failed",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+          },
+          {
+            "role": "user",
+            "content": "Add a --verbose flag to cli.py. Plan it first."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Sure. First I will read cli.py."
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 1,
+          "failed": "the model did not call task_list"
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+            },
+            {
+              "role": "user",
+              "content": "Add a --verbose flag to cli.py. Plan it first."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "task_list",
+                "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 20 tasks. Do not use this tool for work with only one or two steps.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "description": "The whole task list, in order.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "content": {
+                            "type": "string",
+                            "description": "What to do, in one short line."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "completed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "content",
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a model that sends malformed JSON twice is reported as failed with the error",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+          },
+          {
+            "role": "user",
+            "content": "Add a --verbose flag to cli.py. Plan it first."
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_a",
+                "type": "function",
+                "function": {
+                  "name": "task_list",
+                  "arguments": "{\"tasks\": [}"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_b",
+                "type": "function",
+                "function": {
+                  "name": "task_list",
+                  "arguments": "tasks: none"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 2,
+          "failed": "task_list: the arguments are not valid JSON. Send an object such as {\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"pending\"}]}."
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+            },
+            {
+              "role": "user",
+              "content": "Add a --verbose flag to cli.py. Plan it first."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "task_list",
+                "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 20 tasks. Do not use this tool for work with only one or two steps.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "description": "The whole task list, in order.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "content": {
+                            "type": "string",
+                            "description": "What to do, in one short line."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "completed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "content",
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+            },
+            {
+              "role": "user",
+              "content": "Add a --verbose flag to cli.py. Plan it first."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_a",
+                  "type": "function",
+                  "function": {
+                    "name": "task_list",
+                    "arguments": "{\"tasks\": [}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_a",
+              "content": "task_list: the arguments are not valid JSON. Send an object such as {\"tasks\": [{\"content\": \"Run the tests\", \"status\": \"pending\"}]}."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "task_list",
+                "description": "Keep a short task list for work with several steps, so you and the user can see the plan and how far it has got. Send the whole list every time: it replaces the previous list. Each task has content, one short line saying what to do, and a status: pending (not started), in_progress (being done now) or completed (finished). Have at most one task in_progress. When you finish a task, mark it completed and mark the next one in_progress in the same call. Leave out tasks that are no longer needed. At most 20 tasks. Do not use this tool for work with only one or two steps.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "description": "The whole task list, in order.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "content": {
+                            "type": "string",
+                            "description": "What to do, in one short line."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "completed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "content",
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "writes a plan of several steps with the first one in progress",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+          },
+          {
+            "role": "user",
+            "content": "Add a --verbose flag to the command line tool in cli.py. Before you do anything else, call task_list with a plan of 3 to 5 steps. Mark the first step in_progress and the others pending."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.failed",
+          "op": "absent"
+        },
+        {
+          "path": "result.tasks",
+          "op": "len_gte",
+          "value": 3
+        },
+        {
+          "path": "result.tasks.0.status",
+          "op": "equals",
+          "value": "in_progress"
+        }
+      ]
+    },
+    {
+      "name": "moves the list on after the first step is done",
+      "input": {
+        "previous": [
+          {
+            "content": "Read cli.py",
+            "status": "in_progress"
+          },
+          {
+            "content": "Add the --verbose flag",
+            "status": "pending"
+          },
+          {
+            "content": "Run the tests",
+            "status": "pending"
+          }
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant. Track multi-step work with the task_list tool."
+          },
+          {
+            "role": "user",
+            "content": "Add a --verbose flag to the command line tool in cli.py."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "task_list",
+                  "arguments": "{\"tasks\": [{\"content\": \"Read cli.py\", \"status\": \"in_progress\"}, {\"content\": \"Add the --verbose flag\", \"status\": \"pending\"}, {\"content\": \"Run the tests\", \"status\": \"pending\"}]}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "Task list updated, 0 of 3 completed.\n1. [in_progress] Read cli.py\n2. [pending] Add the --verbose flag\n3. [pending] Run the tests"
+          },
+          {
+            "role": "user",
+            "content": "You have now read cli.py. Call task_list to mark that step completed and the next step in_progress."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.failed",
+          "op": "absent"
+        },
+        {
+          "path": "result.tasks",
+          "op": "len_equals",
+          "value": 3
+        },
+        {
+          "path": "result.tasks.0.status",
+          "op": "equals",
+          "value": "completed"
+        },
+        {
+          "path": "result.tasks.1.status",
+          "op": "equals",
+          "value": "in_progress"
+        }
+      ]
+    }
+  ]
+}
