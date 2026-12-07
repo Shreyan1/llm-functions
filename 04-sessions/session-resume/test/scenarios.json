@@ -1,0 +1,1284 @@
+{
+  "function": "session_resume",
+  "scenarios": [
+    {
+      "name": "appends messages one line each, then loads them back",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "Fix the bug in app.py"
+            }
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "c1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"app.py\"}"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "tool",
+              "tool_call_id": "c1",
+              "content": "print('hi')"
+            }
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "Found it."
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          null,
+          null,
+          null,
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Fix the bug in app.py"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"app.py\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "print('hi')"
+              },
+              {
+                "role": "assistant",
+                "content": "Found it."
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"Fix the bug in app.py\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"app.py\\\"}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"print('hi')\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Found it.\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keeps non-ASCII text unescaped and loads it back",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "naïve café 😀 日本語"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "naïve café 😀 日本語"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"naïve café 😀 日本語\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a compaction record replaces everything before it",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "one"
+            }
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "two"
+            }
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "three"
+            }
+          },
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/session.jsonl",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Summary of the talk."
+              },
+              {
+                "role": "assistant",
+                "content": "Understood."
+              }
+            ]
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "four"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Summary of the talk."
+              },
+              {
+                "role": "assistant",
+                "content": "Understood."
+              },
+              {
+                "role": "user",
+                "content": "four"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"one\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"two\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"three\"}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"Summary of the talk.\"},{\"role\":\"assistant\",\"content\":\"Understood.\"}]}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"four\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the latest of two compactions wins",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "a"
+            }
+          },
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/session.jsonl",
+            "messages": [
+              {
+                "role": "user",
+                "content": "first summary"
+              }
+            ]
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "b"
+            }
+          },
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/session.jsonl",
+            "messages": [
+              {
+                "role": "user",
+                "content": "second summary"
+              },
+              {
+                "role": "assistant",
+                "content": "ok"
+              }
+            ]
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "c"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "second summary"
+              },
+              {
+                "role": "assistant",
+                "content": "ok"
+              },
+              {
+                "role": "user",
+                "content": "c"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"a\"}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"first summary\"}]}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"b\"}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"second summary\"},{\"role\":\"assistant\",\"content\":\"ok\"}]}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"c\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty file gives an empty conversation",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": ""
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing file is an error",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "error": "session_resume: no transcript file at $WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "append creates the file when it does not exist, and an empty compaction is allowed",
+      "input": {
+        "operations": [
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/session.jsonl",
+            "messages": []
+          },
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "user",
+              "content": "after"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          null,
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "after"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"compaction\",\"messages\":[]}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"after\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a last line cut off mid-JSON is skipped and reported",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi there\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"con"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hello"
+              },
+              {
+                "role": "assistant",
+                "content": "hi there"
+              }
+            ],
+            "repairs": [
+              "Skipped line 3 because it is not valid JSON."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi there\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"con"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cut-off line followed by blank lines is skipped and reported",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"mess\n\n  \n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hello"
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not valid JSON."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"mess\n\n  \n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a bad line in the middle is skipped and reported, not an error",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\nnot json at all\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hello"
+              },
+              {
+                "role": "assistant",
+                "content": "hi"
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not valid JSON."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\nnot json at all\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "blank lines are skipped without a report",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n\n   \n\t\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n\n\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hello"
+              },
+              {
+                "role": "assistant",
+                "content": "hi"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n\n   \n\t\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n\n\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "unknown record types and records that are not objects are skipped and reported",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"title\",\"title\":\"Fix the bug\"}\n[1,2]\n{\"type\":\"message\"}\nnull\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hello"
+              },
+              {
+                "role": "assistant",
+                "content": "hi"
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not a record this version understands.",
+              "Skipped line 3 because it is not a record this version understands.",
+              "Skipped line 4 because it is not a record this version understands.",
+              "Skipped line 5 because it is not a record this version understands."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n{\"type\":\"title\",\"title\":\"Fix the bug\"}\n[1,2]\n{\"type\":\"message\"}\nnull\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hi\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tool calls with no results at the end get interrupted results",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"run both\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Running.\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"cmd\\\":\\\"make\\\"}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a\\\"}\"}}]}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "run both"
+              },
+              {
+                "role": "assistant",
+                "content": "Running.",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{\"cmd\":\"make\"}"
+                    }
+                  },
+                  {
+                    "id": "c2",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"a\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c2",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (bash), which had none, saying it was interrupted.",
+              "Added a result for the tool call c2 (read_file), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"run both\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"Running.\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"cmd\\\":\\\"make\\\"}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a\\\"}\"}}]}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "only some results missing: the missing one is added after the existing ones",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"run both\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"contents of a\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "run both"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "c2",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c2",
+                "content": "contents of a"
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (bash), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"run both\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c2\",\"content\":\"contents of a\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "results out of order keep their order and the missing call is added last",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"a\",\"arguments\":\"{}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"b\",\"arguments\":\"{}\"}},{\"id\":\"c3\",\"type\":\"function\",\"function\":{\"name\":\"c\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c3\",\"content\":\"three\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"one\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "go"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "a",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "c2",
+                    "type": "function",
+                    "function": {
+                      "name": "b",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "c3",
+                    "type": "function",
+                    "function": {
+                      "name": "c",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c3",
+                "content": "three"
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "one"
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c2",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c2 (b), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"a\",\"arguments\":\"{}\"}},{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"b\",\"arguments\":\"{}\"}},{\"id\":\"c3\",\"type\":\"function\",\"function\":{\"name\":\"c\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c3\",\"content\":\"three\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"one\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unanswered call in the middle of the conversation is also repaired",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"I restarted, carry on\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "go"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              },
+              {
+                "role": "user",
+                "content": "I restarted, carry on"
+              },
+              {
+                "role": "assistant",
+                "content": "ok"
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (bash), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"I restarted, carry on\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool result with no matching call is dropped and reported",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"zz\",\"content\":\"stray\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"again\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c9\",\"content\":\"other\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hi"
+              },
+              {
+                "role": "assistant",
+                "content": "hello"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "ok"
+              }
+            ],
+            "repairs": [
+              "Dropped a tool result (zz) because no tool call asked for it.",
+              "Dropped a tool result (c1) because no tool call asked for it.",
+              "Dropped a tool result (c9) because no tool call asked for it."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"zz\",\"content\":\"stray\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"hello\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"ok\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c1\",\"content\":\"again\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"tool\",\"tool_call_id\":\"c9\",\"content\":\"other\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "repairs apply to the conversation after the latest compaction only",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"summary\"},{\"role\":\"assistant\",\"content\":\"ok\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}]}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "summary"
+              },
+              {
+                "role": "assistant",
+                "content": "ok"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "d1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "d1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call d1 (bash), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}}\n{\"type\":\"compaction\",\"messages\":[{\"role\":\"user\",\"content\":\"summary\"},{\"role\":\"assistant\",\"content\":\"ok\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"d1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}}]}]}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "append to a file with no final newline adds the missing newline first",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "second"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"first\"}}"
+      },
+      "expect": {
+        "result": [
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "first"
+              },
+              {
+                "role": "assistant",
+                "content": "second"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"first\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"second\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "append after a cut-off last line starts a new line, and load skips and reports the fragment",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": {
+              "role": "assistant",
+              "content": "second"
+            }
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"first\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"as"
+      },
+      "expect": {
+        "result": [
+          null,
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "first"
+              },
+              {
+                "role": "assistant",
+                "content": "second"
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not valid JSON."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"first\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"as\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"second\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "append rejects a message that is not an object, and a compaction that is not a list",
+      "input": {
+        "operations": [
+          {
+            "op": "append_message",
+            "path": "$WORKDIR/session.jsonl",
+            "message": "hello"
+          },
+          {
+            "op": "append_compaction",
+            "path": "$WORKDIR/session.jsonl",
+            "messages": "x"
+          },
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"keep\"}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "error": "session_resume: a message must be an object"
+          },
+          {
+            "error": "session_resume: a compaction needs a list of messages"
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "keep"
+              }
+            ],
+            "repairs": []
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"keep\"}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a repeated call id inside one assistant message is answered once and interrupted once",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}},{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{}\"}}]}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "go"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "bash",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (bash), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{}\"}},{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{}\"}}]}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool call with no function name is reported as unknown",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"arguments\":\"{}\"}}]}}\n"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "go"
+              },
+              {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "content": "Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded."
+              }
+            ],
+            "repairs": [
+              "Added a result for the tool call c1 (unknown), which had none, saying it was interrupted."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"arguments\":\"{}\"}}]}}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two bad lines in different places are both skipped and reported, with their line numbers",
+      "input": {
+        "operations": [
+          {
+            "op": "load",
+            "path": "$WORKDIR/session.jsonl"
+          }
+        ]
+      },
+      "replies": [],
+      "files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"one\"}}\n{broken\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"two\"}}\n\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"three\"}}\n[oops"
+      },
+      "expect": {
+        "result": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "one"
+              },
+              {
+                "role": "assistant",
+                "content": "two"
+              },
+              {
+                "role": "user",
+                "content": "three"
+              }
+            ],
+            "repairs": [
+              "Skipped line 2 because it is not valid JSON.",
+              "Skipped line 6 because it is not valid JSON."
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        "session.jsonl": "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"one\"}}\n{broken\n{\"type\":\"message\",\"message\":{\"role\":\"assistant\",\"content\":\"two\"}}\n\n{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"three\"}}\n[oops"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

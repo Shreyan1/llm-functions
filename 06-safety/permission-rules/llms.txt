@@ -1,0 +1,307 @@
+# permission-rules
+
+> Decide, before a tool call runs, whether it is allowed, needs the user's approval, or is denied,
+> from allow, ask and deny rule lists. No model calls, no file access, deterministic.
+> Independent reference code, not the source of any product. Known as `/permissions` (allow, ask
+> and deny rules) in Claude Code; this file does not describe how it is built.
+
+## Signatures
+
+    Python      check_permission(tool_name, arguments, rules, default="ask", fields=None, root="") -> dict
+                raises PermissionRulesError
+    TypeScript  checkPermission(toolName: string, args: string, rules: unknown,
+                                {default?, fields?, root?} = {}) -> Verdict
+                throws Error
+    Rust        check_permission(tool_name: &str, arguments: &str, rules: &Value, default: &str,
+                                 fields: Option<&Value>, root: &str) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `tool_name`: the `function.name` of the tool call.
+- `arguments`: the `function.arguments` string exactly as the model sent it (may be malformed).
+- `rules`: `{"allow": [...], "ask": [...], "deny": [...]}`. Every key is optional; a missing list is
+  empty. Each rule is a string:
+
+      rule      := tool | tool "(" pattern ")"
+      tool      := one or more of  A-Z a-z 0-9 _ - .
+      pattern   := any text, not empty, no space, tab or line break at either end,
+                   with as many "(" as ")"
+
+  A bare `tool` matches every call of that tool. `tool(pattern)` matches when the tool's designated
+  argument matches the pattern.
+- `default`: `"allow"`, `"ask"` or `"deny"`; the decision for a subject no rule matches. Default `"ask"`.
+- `fields`: maps a tool name to `[argument, kind]`, kind `"shell"` or `"path"`. Passing a table
+  replaces the default, which is:
+
+      shell, bash                                     -> ["command", "shell"]
+      read_file, write_file, edit_file, list_files    -> ["path", "path"]
+
+- `root`: optional project directory. Absolute paths inside it are made relative to it.
+- Result: `{"decision": "allow" | "ask" | "deny", "rule": str, "reason": str}`. `rule` is the rule that
+  decided, several joined with ", " when an allowed compound command used more than one, or `""`
+  when no rule decided. `reason` is one sentence for the user, or to send back to the model as the
+  tool result when the call is not run.
+
+Wildcards:
+
+    kind    *                                        **
+    shell   any characters, including none and "/"   the same as *
+    path    any characters except "/", or none       any characters, including "/"
+
+Everything else matches itself, case included. A pattern must match the whole command or the whole
+path, except that a path pattern with no `/` as written matches the file name (the last path
+segment) at any depth, as in `.gitignore`: `edit_file(.env)` matches `.env` and `config/.env`,
+`*.pem` matches `certs/a.pem`. A pattern with a `/` anywhere is anchored at the root. There is no way to match a literal `*`; `?` and `[` have no special meaning.
+
+## Behaviour
+
+1. `default` is checked first. Then `rules` must be an object, every key must be allow, ask or
+   deny, and each present list must be a list. Rules are parsed in the order allow, ask, deny, each
+   list in order; the first malformed rule raises. All rules are parsed, including those for other
+   tools.
+2. Parsing a rule: the text before the first `(` is the tool name. If it is empty or has a character
+   outside `A-Z a-z 0-9 _ - .`: "has unbalanced parentheses" if the rule has no `(` but has a `)`,
+   else "has an invalid tool name". With no `(`, the rule is bare. Otherwise the pattern is the
+   text between the first `(` and the last character; the rule must end in `)` and the pattern must
+   hold as many `(` as `)`. Then: not empty after stripping spaces, tabs, CR and LF; no such
+   characters at either end; the tool must be in `fields`; its kind must be `shell` or `path`.
+   A path pattern is normalised like a path (rule 6), with the same `root`; whether it is matched at
+   any depth is decided on the pattern as written (no `/`). A shell pattern is run through the
+   splitter (rule 5) and must give exactly one command with no substitution and no unclosed quote or
+   bracket (redirection is accepted), and must not start with a `NAME=value` assignment. The
+   splitter's output (quotes removed, words joined by single spaces) is what is matched.
+3. Arguments: a string that is empty after stripping spaces, tabs, CR and LF counts as `{}`.
+   Anything that does not parse as a JSON object (including arrays, scalars, `NaN`, `Infinity`) is
+   denied with the BAD_JSON reason, whatever the rules say.
+4. Subjects. A tool not in `fields` has one subject, `""`; only bare rules can match it. For a tool
+   in `fields`, read the designated argument:
+   - kind `shell` and a string: the subjects are the commands from the splitter;
+   - any other kind: one subject, the normalised path, if the value is a string that is not blank;
+   - if there are no subjects (missing, not a string, blank, or a command that splits into nothing
+     such as `" ; "`), the call is denied: `The call has no usable "<argument>" argument, so it
+     cannot be checked.`
+5. Splitting a shell command walks it one character (code point) at a time with one stack of what
+   closes each open part (`'`, `"`, `)` or a backtick):
+   - quote characters are syntax and are removed: `r'm'` and `"rm"` read as `rm`;
+   - inside single quotes nothing is special until the closing `'`;
+   - a backslash (outside single quotes) makes the next character plain text and is itself removed:
+     `\rm` reads as `rm`, and `echo a \; rm x` is one command;
+   - `$(`, `<(`, `>(` and a backtick open a substitution, even inside double quotes; the text before
+     is cut off, the text inside is split out as commands of its own, and the matching `)` or
+     backtick closes it. Records *substitution*;
+   - inside double quotes only `"`, a backslash, `$(`, `<(`, `>(` and backticks are special;
+   - outside quotes, `<`, `>` and `&>` record *redirection*; a following `&` or `>` is taken with it,
+     so `2>&1`, `>>` and `&>` never become a background `&`. Exception: `<&` or `>&` followed by an
+     ASCII digit (`2>&1`, `>&2`, `0<&3`) copies a file descriptor, writes no file and records
+     nothing. `>&-`, `>&file`, `> file`, `>> file`, `< file` and `&> file` are still redirections;
+   - outside quotes, `&&`, `||`, `;`, `|`, `|&`, `&`, newline, `(` and `)` separate commands; `(` opens
+     a subshell; a `)` that closes nothing records *unclosed*;
+   - at the end, any open quote or bracket records *unclosed*;
+   - outside quotes, spaces, tabs and CR end a word; each command is its non-empty words joined by
+     one space (so `git  status` reads as `git status`), and commands with no words are dropped;
+   - leading words of the form `NAME=value` (`NAME` is a letter or `_`, then letters, digits or `_`)
+     are removed before matching and record *assignment*: `FOO=1 rm -rf x` is matched as
+     `rm -rf x`. A command made only of assignments is kept as it is.
+   Only the most serious finding is kept: unclosed, then substitution, then assignment, then
+   redirection.
+6. Path normalisation is text only: drop empty and `.` segments; `..` removes the previous segment
+   unless that is `..`; a relative path that climbs above its start keeps the leading `..`
+   (`src/../../etc/passwd` -> `../etc/passwd`); `/..` stays `/`; an empty result is `.`. If `root` is
+   given and the path is absolute and equals the normalised root or lies under it, it becomes
+   relative to it (`/work/src/a.py` with root `/work` -> `src/a.py`; `/work` -> `.`).
+7. Matching a subject: in one pass over all parsed rules, a rule counts if its tool equals
+   `tool_name`, it is bare or its pattern matches, and its list is stricter than the best found so
+   far (deny > ask > allow; the first rule in a list wins among equals). No match: the default.
+   For path patterns, a relative pattern never matches a path that is outside the root: one that
+   starts with `/` (after the root is removed), is `..`, or starts with `../`. This check uses the
+   whole path, also for any-depth patterns. A bare rule still matches every path. The pass also
+   records whether any matching rule, in any list, has a pattern ("named").
+8. Combining subjects: the strictest subject decides, the first one among equals. If every
+   subject is allowed, an "allowed by the default" subject is reported ahead of rule-allowed ones.
+9. If the result would be allow (by rule or by default) but the splitter recorded something, the
+   result is ask with the matching HIDDEN reason and `rule` `""`. Deny and ask results are returned
+   as they are, so a denied command inside `$( )` is still denied. For a path tool, a subject
+   outside the root that no matching rule named counts the same way: allowed by a bare rule or by
+   the default, it becomes ask with the OUTSIDE reason and `rule` `""`. Allowing an outside path
+   takes a rule whose pattern matches it, such as `read_file(/tmp/**)`.
+10. Reasons (`<cmd>` is the deciding subject; ` for the command "<cmd>"` and `the command "<cmd>"`
+    appear only for shell tools; non-shell tools say `this call`):
+    - deny by rule: `Denied by the rule "<rule>" for the command "<cmd>".`
+    - ask by rule: `The rule "<rule>" requires the user's approval for the command "<cmd>".`
+    - allowed by rules: `Allowed by the rule "<a>" and the rule "<b>".`, each rule named once, in
+      order of the subjects; `rule` is `"<a>, <b>"`.
+    - no rule: `No rule matches the command "<cmd>", so the default "<default>" applies.` or
+      `No rule matches this call, so the default "<default>" applies.`
+    - hidden, by level:
+      - unclosed: `The command has an unclosed quote or an unbalanced bracket, so it cannot be checked and needs the user's approval.`
+      - assignment: `The command sets environment variables before it runs, which these rules cannot check, so it needs the user's approval.`
+      - substitution: `The command contains $(...), backticks or <(...), which these rules cannot check, so it needs the user's approval.`
+      - redirection: `The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval.`
+    - OUTSIDE: `The path is outside the project and no rule names it, so it needs the user's approval.`
+    - BAD_JSON: `The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object.`
+11. Lengths and comparisons are by Unicode code point in all three languages.
+
+## Errors
+
+All start with `check_permission: `.
+
+- `the default must be "allow", "ask" or "deny", not "<default>"`
+- `rules must be an object with allow, ask and deny lists`
+- `unknown rule list "<key>"; use allow, ask and deny`
+- `the "<list>" rules must be a list`
+- `every rule must be a string`
+- `the rule "<rule>" has unbalanced parentheses`
+- `the rule "<rule>" has an invalid tool name`
+- `the rule "<rule>" has an empty pattern`
+- `the rule "<rule>" has a pattern that starts or ends with a space`
+- `the rule "<rule>" has a pattern, but "<tool>" has no designated argument`
+- `the tool "<tool>" has an unknown kind "<kind>"`
+- `the rule "<rule>" must describe one command, without ; & | $( or backticks`
+- `the rule "<rule>" must not start with a NAME=value assignment`
+
+Python raises `PermissionRulesError`, TypeScript throws `Error`, Rust returns `Err(String)`.
+
+## Integration
+
+- Call it for each entry of an assistant message's `tool_calls`, before running the tool.
+- `allow`: run the tool. `ask`: show the user the call and `reason`; run it only on a yes.
+  `deny`: do not run it; send a tool result such as `"Not run: " + reason` so the model reads why.
+  Every `tool_calls` entry still needs a tool result, or some chat templates reject the next request.
+- A malformed rule raises on every call, even for unrelated tools. Validate rules once at start-up by
+  calling it with any tool name.
+- Pass `root` (the project directory) so absolute paths inside the project match relative patterns.
+  Expand `~` in your tool runner, or write rules with the full path; this function does not read the
+  environment.
+- Pass your own `fields` table for other tool names. It replaces the default; copy the default
+  entries you still need.
+- Symlinks: the function never reads the file system. For path tools, call it twice, once with the
+  path as requested and once with the path after links are resolved (for example
+  `os.path.realpath`), and take the stricter answer (deny > ask > allow). This matches what Claude
+  Code documents for its own file rules: deny applies if either path matches, allow needs both
+  (https://code.claude.com/docs/en/permissions).
+- Unattended runs (no one to answer): treat ask as deny.
+- Combine with a sandbox (a container, a separate user, the operating system's sandboxing). The rules
+  reduce questions; the sandbox limits damage.
+
+Known limits of shell deny rules. A deny list for shell commands is best effort and cannot be
+complete. These all run `rm` but are not denied by `shell(rm*)` (with default "allow" they are
+allowed): `timeout 5 rm -rf x`, `nice rm x`, `nohup rm x`, `command rm x`, `env rm x`,
+`xargs rm < list`, `find . -exec rm {} +`, `sh -c 'rm -rf x'`, `bash -c ...`, `eval ...`,
+`python -c 'import shutil; ...'`, `/bin/rm x`, `$CMD x` (only asked about when written as `$(...)`),
+`git -c core.pager=... log`, and scripts the agent wrote earlier. No list of wrapper commands is
+built in, on purpose: any such list is incomplete too. The safe setup is default "ask" with an allow
+list of the commands you want to run without a question.
+
+## Design rationale
+
+**Deny beats ask beats allow, whatever the order or how specific.** Some systems let the most
+specific rule win, so `allow shell(git push origin main)` could override `deny shell(git push*)`.
+Then whether something is protected depends on comparing two patterns, which people get wrong. With
+a fixed order a deny rule means exactly what it says: nothing added to the allow list can undo it. A
+mistake in an allow rule can only cause an unwanted prompt or an unwanted run of something no deny or
+ask rule covers. The cost: you cannot write "deny all of `git push` except this one"; write an ask
+rule instead. In the code this is one comparison: a rule replaces the current match only if its list
+is stricter, in one pass over all rules.
+
+**Compound commands: every part must be allowed.** The whole command is allowed only if every
+separate command is allowed by a rule (or by an allow default); denied if any part is denied;
+otherwise ask. `shell(git status*)` never lets `git status && rm -rf ~` through, whatever joins them.
+
+**Substitution, redirection and unclosed quotes are never auto-allowed.** Three options were
+considered. Deny them: safe, but `npm test 2>&1 | tail` and `echo "$(date)"` are everyday commands,
+and refusing them makes the agent work around the refusal. Look inside them: `$( )` and backtick
+contents are split out so deny and ask rules apply to them, but the result of a substitution
+(`$(cat cmd.txt)` runs whatever is in the file) and what a redirection overwrites
+(`echo hi > ~/.bashrc`) cannot be seen. Never allow, at most ask: chosen. Deny and ask rules still
+apply to every part, but a command that contains any of these can at best be asked about, even if
+every visible part matches an allow rule and even if the default is allow. Copying a descriptor
+(`2>&1`, `>&2`) writes no file and small models add it to almost every command, so it is not
+counted as redirection. A redirect to `/dev/null` is still asked about: telling it apart needs the
+next word, and the cost of asking is small.
+
+**Quotes and escapes are removed before matching.** They are shell syntax, not part of the command:
+`r'm' -rf x`, `"rm" x` and `\rm x` all run `rm`. Matching the text with its quotes let these past a
+`rm*` deny rule. The splitter drops them as it reads (which also made it shorter), and rule patterns
+go through the same splitter so both sides have the same form. Word boundaries are lost
+(`echo 'a  b'` reads as `echo a b`); that only matters for allow rules on oddly quoted commands,
+where the shell would see a single word.
+
+**Leading assignments.** `FOO=1 rm -rf x` runs `rm`; it is matched as `rm -rf x`, so deny and ask
+rules apply. A variable can change what a command does (`LD_PRELOAD`, `GIT_SSH_COMMAND`), so a
+command with leading assignments is never allowed, at most asked about. Claude Code documents the
+same asymmetry for deny rules. A shell pattern that starts with an assignment is an error, because
+commands are never matched with theirs.
+
+**A deny list cannot be complete.** Wrappers (`timeout`, `nice`, `command`, `env`, `xargs`), `sh -c`,
+interpreters and full paths all run a command under another name. Stripping a fixed list of wrappers
+would close some cases and suggest the list is complete; it is not done. See Integration for the
+known limits and the safe setup.
+
+**A malformed rule is an error, not skipped.** A rule you believe is protecting you but that never
+matches is worse than no rule. That includes a shell pattern that the splitter would cut in two: it
+could never match a single command.
+
+**A space before the star matters.** `shell(git status*)` matches `git status`, `git status -s` and
+`git statusx`. `shell(npm run test *)` requires the space, so it matches `npm run test -- --watch`
+but not `npm run test`. Kept literal so what a pattern matches is never a surprise. Claude Code's
+documentation describes a special case here (`Bash(ls *)` also matches `ls`).
+
+**Paths outside the project.** A relative pattern, including `**`, never matches a path outside the
+root: one that starts with `/` (after the root is removed) or with `..`. To write a rule about such
+a path, start the pattern with `/` or `..`, for example `read_file(/etc/**)`. Without a `root`,
+every absolute path counts as outside. A bare rule such as `read_file` still matches every path: it
+is a rule about the tool, not about paths. But it cannot allow a path outside the root, and
+neither can the default: such a call is at most ask. A bare allow is written with the project in
+mind, and an any-depth deny such as `edit_file(.env)` only covers the project, so without this
+`allow: edit_file` plus `deny: edit_file(.env)` would allow `/etc/.env`. Callers that do not pass a
+`root` therefore get ask for every absolute path that only a bare rule or the default allows.
+
+**A pattern without a slash matches at any depth.** Users expect `deny: edit_file(.env)` to protect
+every `.env`, and `.gitignore` (and Claude Code's file rules) work that way. It also widens allow
+rules: `allow: read_file(*.md)` now allows every `.md` inside the root, where before it allowed
+only those at the top. Patterns with a `/` keep their anchored meaning: `src/**` matches everything
+under `src/` but not `src` itself, and `docs/**/*.md` needs at least one directory between `docs`
+and the file. Write `./.env` to mean only the top-level `.env`.
+
+**Malformed arguments are denied, not asked about.** The call cannot run anyway, and a short reason
+sent back as the tool result ("send them again as a JSON object") is what gets a small model to fix
+its JSON. Asking the user about a call that cannot run wastes their attention.
+
+**Not done.** No `~` expansion (the function cannot know your home directory without reading the
+environment), no Windows `\` paths, no symlink resolution (see Integration), no understanding of
+`sh -c`, `eval`, `xargs`, `find -exec` or `git -c core.pager=...`. This is why the sandbox matters.
+
+**Where the field differs.** Claude Code and opencode let a trailing ` *` also match the bare command
+(`Bash(ls *)` matches `ls`); here it is literal. Gemini CLI uses numeric priorities instead of a
+fixed deny > ask > allow. Codex matches token prefixes rather than text patterns.
+
+**Code shape.** One public function, numbered steps 1 to 5. The glob matcher is a
+dynamic-programming table, O(pattern x text), with no regular expressions, so the Rust file needs
+only `serde_json`. The splitter keeps one stack of what closes each open quote or bracket. The
+splitter, the path normaliser, the matcher and the rule validation are all pinned by the test
+cases, and they are most of the code. The shell splitter is the largest part, which is why this
+file is longer than the others in the project.
+
+## Local-model notes
+
+- Arguments that are not JSON: small models drop a closing brace or wrap the JSON in prose. The call
+  is denied with a reason telling the model to send a JSON object, which it usually does next turn.
+- `""` instead of `{}` for a tool without parameters: treated as `{}`.
+- The wrong argument name (`cmd` instead of `command`, `file` instead of `path`): denied with a reason
+  that names the argument expected, rather than matched against nothing.
+- Chained commands: models like `cd dir && npm test && git diff`. Each part is checked, so one allow
+  rule per command is enough.
+- `2>&1` on almost every shell command: copying a descriptor is not a redirection, so it does not
+  force a question.
+- Paths written in different ways (`./src/a.py`, `src//a.py`, `/home/me/project/src/a.py`):
+  normalising and `root` make them all match the same rule.
+
+## Files
+
+- `permission_rules.py`, `permission_rules.ts`, `permission_rules.rs`: the three implementations,
+  same steps (numbered 1 to 5 as in the README's pseudocode).
+- `test/scenarios.json`: scripted cases (exact verdicts and error messages) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; each check's `arguments` may be an object,
+  which the driver writes out as compact JSON.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

@@ -1,0 +1,248 @@
+# checkpoints
+
+> Save each file just before the agent changes it, so files and conversation can be
+> rewound to an earlier prompt. Independent reference code, not the source of any
+> product. Known as `/rewind` in Claude Code; this file does not describe how it is built.
+
+## Signatures
+
+    Python      begin(store, checkpoint_id, message_index, max_checkpoints=100) -> list[str]
+                before_write(store, root, path) -> bool
+                rewind(store, root, checkpoint_id, messages=None) -> dict
+                list_checkpoints(store) -> list[dict]
+                raises CheckpointsError
+    TypeScript  begin(store, checkpointId, messageIndex, maxCheckpoints = 100): string[]
+                beforeWrite(store, root, path): boolean
+                rewind(store, root, checkpointId, messages?: Message[] | null): {restored, deleted, messages?}
+                listCheckpoints(store): {id, message_index, files}[]
+                throws Error; all synchronous (node:fs)
+    Rust        begin(store: &str, checkpoint_id: &str, message_index: usize, max_checkpoints: usize)
+                    -> Result<Vec<String>, String>
+                before_write(store: &str, root: &str, path: &str) -> Result<bool, String>
+                rewind(store: &str, root: &str, checkpoint_id: &str, messages: Option<&[Value]>)
+                    -> Result<Value, String>
+                list_checkpoints(store: &str) -> Result<Value, String>
+
+## Inputs and outputs
+
+- `store`: a directory. Holds `index.json` and `copies/<n>`. Created on first write.
+- `root`: absolute POSIX path of the project. Every path is recorded relative to it.
+- `checkpoint_id`: caller-chosen unique id (for example `"p3"`).
+- `message_index`: position of the user's prompt in the message list; `rewind`
+  keeps `messages[:message_index]`.
+- `max_checkpoints`: how many checkpoints to keep. Default 100. Below 1 raises an error.
+- `path`: the path the edit tool is about to change, relative to `root` or absolute.
+- `messages`: optional OpenAI chat-format list. Not modified.
+- `begin` returns the ids of checkpoints dropped by the cap, oldest first.
+- `before_write` returns `True` if a copy (or a "did not exist" marker) was saved,
+  `False` if the current checkpoint already had this path.
+- `rewind` returns `{"restored": [...], "deleted": [...]}` with paths sorted by
+  code point, plus `"messages"` (a new list) only when `messages` was given.
+- `list_checkpoints` returns `[{"id", "message_index", "files"}]`, oldest first,
+  `files` sorted by code point.
+
+Store layout (written with two-space indentation, one value per line, trailing newline):
+
+    .checkpoints/
+      index.json   {"checkpoints": [{"files": [{"path": "a.txt", "saved": "1"},
+                                               {"path": "b.txt", "saved": null}],
+                                     "id": "p1", "message_index": 1}],
+                    "next_copy": 2}
+      copies/1     the bytes of a.txt before the first change in p1
+
+## Behaviour
+
+1. A missing `index.json` reads as `{"checkpoints": [], "next_copy": 1}`.
+2. `begin` errors if the id is already in the index. Otherwise it appends
+   `{"files": [], "id", "message_index"}`. If there are now more than
+   `max_checkpoints`, the oldest are removed and their copies deleted; their ids
+   are returned. The index is then saved.
+3. `before_write` first resolves the path (rule 4), then loads the index. No
+   checkpoint: error. If the newest checkpoint already lists the path: return
+   `False`, nothing written (first touch wins).
+4. Path resolution is on the text only: a relative path is joined to `root`;
+   both are split on `/`, empty parts and `.` dropped, `..` removes the previous
+   part (nothing at the top). The result must start with all of root's parts and
+   be strictly longer. `sub/../../x` and `/work/app/../x` are outside;
+   `sub/../ok.txt` is `ok.txt`; `root` itself is outside. Symbolic links are not
+   resolved.
+5. If `root/rel` exists (following symlinks) and is not a regular file: error.
+   If it is a file: its bytes are copied to `copies/<next_copy>`, `next_copy`
+   increments, `saved` is that number as a string. If it does not exist: `saved`
+   is `null`. The record `{"path", "saved"}` is appended and the index saved
+   after the copy, so the index never names a missing copy.
+6. `rewind` errors if the id is unknown. The target and every later checkpoint
+   are undone. They are walked newest to oldest and each path's `saved` is
+   written into a map, so the oldest undone checkpoint's state wins.
+7. Paths are processed in code point order. `saved = null`: if anything exists at
+   the path (lstat, so a dangling link counts) it is removed and listed in
+   `deleted`; otherwise skipped silently. Otherwise the copy is read first; then,
+   if a symbolic link or a regular file is at the path (lstat), it is removed,
+   so the bytes go into a new regular file and never through a link or into a
+   file hard-linked elsewhere. A directory at the path is not removed; the write
+   then fails with the native error. Missing parent folders are created and the
+   path is listed in `restored` (always, even if the content was already equal).
+   Parent folders are not checked for links: a folder replaced by a link is
+   still followed.
+8. Copies of all undone checkpoints are deleted (missing copies ignored), the
+   index keeps only the checkpoints before the target, and is saved.
+   Every save writes `index.json.tmp` in the store and renames it over
+   `index.json`, so a crash mid-write leaves the old index or the new one.
+9. If `messages` is given, `result.messages = messages[:undone[0].message_index]`.
+10. `list_checkpoints` only reads.
+11. Contents are bytes in all three languages: no newline translation, binary
+    files round-trip exactly. Only the index is text (UTF-8, non-ASCII unescaped).
+12. Folders created for files that are later deleted on rewind are left behind.
+
+## Errors
+
+- `checkpoints: checkpoint already exists: <id>`
+- `checkpoints: no checkpoint has been started`
+- `checkpoints: root must be an absolute path: <root>`
+- `checkpoints: path is outside the root: <path as given>`
+- `checkpoints: not a file: <relative path>`
+- `checkpoints: unknown checkpoint: <id>`
+- Rust only: I/O failures as `checkpoints: <io error>`, and
+  `checkpoints: index.json is not valid JSON: <detail>`. Python and TypeScript
+  let the native I/O and JSON errors propagate.
+
+## Integration
+
+- Call `begin` when each user prompt is appended, with `message_index` set to
+  that prompt's position.
+- Call `before_write` inside every tool that changes a file (write, edit,
+  delete), before it changes anything, with the path after the edit tool has
+  resolved it (the path it will really write), so a recorded path is never a
+  link when it is saved. If it raises, return the error text to the model and
+  do not write.
+- Keep the store outside every directory the agent's edit tool can write.
+  Otherwise the model can edit `index.json` or the copies, and rewind writes
+  whatever it put there. Anthropic's text editor tool docs give the same advice
+  for backups: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool
+- To rewind files and conversation: `out = rewind(..., messages)` and replace
+  the message list with `out["messages"]`. Files only: omit `messages`.
+  Conversation only: keep `messages[:message_index]` from `list_checkpoints`
+  and do not call `rewind`; the store stays valid because the files still hold
+  those edits.
+- With `04-sessions/session-resume`, record a cut conversation with
+  `append_compaction(path, out["messages"])` so a resumed session starts from it.
+- Show `restored` and `deleted` to the user; rewind overwrites any change made
+  outside the edit tool.
+- After a rewind the next prompt opens a fresh checkpoint from the rewound state.
+
+Usage:
+
+    from checkpoints import begin, before_write, rewind
+    STORE, ROOT = "/home/me/.agent/checkpoints/app", "/work/app"   # store outside ROOT
+
+    def write_file(path, content):        # the agent's write tool; path already resolved
+        before_write(STORE, ROOT, path)
+        with open(ROOT + "/" + path, "w") as f:
+            f.write(content)
+
+    messages.append({"role": "user", "content": prompt})
+    begin(STORE, "p%d" % len(messages), len(messages) - 1)
+    # ... agent loop runs, calling write_file ...
+    out = rewind(STORE, ROOT, "p7", messages)      # user picked prompt p7
+    messages = out["messages"]
+
+## Design rationale
+
+**First touch wins.** A checkpoint must remember the file as it was when the
+prompt arrived. The agent often edits the same file several times in one prompt
+(edit, run tests, fix). If every edit saved a copy, the copy kept would be the
+agent's own half-finished work and rewinding would land mid-turn. Saving only on
+the first touch also keeps the store to one copy per file per prompt.
+
+**Snapshot before write, versus whole-project copy or git.** Copying the whole
+project at each prompt catches every change but copies gigabytes of
+`node_modules` or build output for nothing. A hidden git commit per prompt is
+efficient but needs git, misbehaves outside repositories or during a merge, and
+writes into a history the user owns. Saving each file just before the agent's
+tool writes it costs one copy per changed file, needs only the file system, and
+never touches the user's repository. The price: only writes that go through
+`before_write` are recorded. Not seen: shell commands the agent runs (`sed -i`,
+`npm install`, formatters, `rm -rf build`), other programs (editors, watchers,
+builds), and the user's own changes between prompts. None are restored, and new
+files they create are not deleted. Tracking the shell would need a copy of
+everything a command might touch, which is the whole-project copy again.
+
+**Overwrite rather than refuse.** If the user edits `a.txt` by hand after the
+agent did, and then rewinds to before the agent's edit, the user's edit is lost
+too. Refusing would need to know what the agent's write left in the file, and
+`before_write` only sees the file before the write; a correct check needs a
+second hook after every write that records a hash. Rewinding is an explicit
+request to put things back as they were at a named point. `restored` and
+`deleted` say exactly which files changed.
+
+**Later checkpoints are discarded.** Once the files are back at the start of
+prompt 2, the copies of prompts 2 and 3 describe an undone history. Keeping them
+would let a later rewind restore a mixture of two timelines. Redo would need
+them; that is branching, a separate function.
+
+**Files and conversation are two choices.** Rewinding only files keeps the
+discussion and lets the model try another approach; rewinding only the
+conversation keeps good code but drops a long detour from the context.
+
+**Copy names are a counter.** A name built from the path would have to handle
+`/`, `..`, spaces, case-insensitive file systems, length limits and Unicode
+normalisation of file names. A counter has none of those problems; the index
+maps copies to paths. The index is written after the copy.
+
+**Never write through a link.** If a symbolic link sits where a file is to be
+restored (for example made by a shell command: `ln -sf ~/.bashrc a.txt`),
+writing through it would change a file outside the project; with a sandboxed
+shell and an unsandboxed rewind, that escapes the sandbox. A hard-linked file
+written in place changes under all its names. Removing whatever is there and
+creating a new file avoids both. Claude Code documents the other choice:
+symlinked and hard-linked files are skipped on rewind, with a warning.
+
+**Atomic index.** Writing `index.json` in place and crashing halfway would leave
+invalid JSON and every checkpoint unreadable; temp file plus rename costs two
+lines.
+
+**Paths outside the root** are refused before anything is saved. The check is
+textual; a symbolic link inside the root that points outside is not caught, so
+the edit tool should refuse those itself. Windows paths are not handled.
+
+**Cap.** 100 by default. Each checkpoint holds only the files changed in it, but
+a session that rewrites a large generated file every prompt would grow without a
+cap. `begin` returns dropped ids so the caller can tell the user.
+
+**Same bytes in three languages.** All keys are inserted in alphabetical order,
+so `index.json` is identical whether the JSON library keeps insertion order or
+sorts keys (serde_json without `preserve_order` sorts). Listings are sorted by
+code point: Python `sorted`, Rust `sort`/`BTreeMap` (UTF-8 byte order),
+TypeScript `Buffer.compare` on UTF-8 bytes, because its default sort compares
+UTF-16 units and orders some characters (for example emoji) differently.
+
+**Elsewhere.** Gemini CLI and Cline snapshot the whole project into a shadow git
+repository (Gemini before each approved file-changing tool, off by default;
+Cline after each tool use). Command Code documents a backup of each file before
+`write_file`/`edit_file` per prompt, like ours. Links:
+https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/checkpointing.md,
+https://github.com/cline/cline/blob/main/docs/core-workflows/checkpoints.mdx,
+https://commandcode.ai/docs/core-concepts/checkpoints,
+https://code.claude.com/docs/en/checkpointing.
+
+## Local-model notes
+
+- Many small edits to one file within a turn are common on small models; first
+  touch wins keeps that to one copy and rewind still returns to before the turn.
+- Models write `../src/x.py` or `/src/x.py` when they mean `src/x.py`. These are
+  refused before anything is saved, so the edit tool can return the error.
+- Small models often edit through the shell (`echo ... > file`, `sed -i`). Those
+  changes are not recorded; give the model a write tool and tell it to use it.
+- After rewinding files and conversation the model sees the same prompt with no
+  memory of the failed attempt and is likely to fail the same way. Rewinding only
+  the files and saying what went wrong is often better.
+
+## Files
+
+- `checkpoints.py`, `checkpoints.ts`, `checkpoints.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 14 scripted cases run as sequences of operations in a temporary directory.
+- `test/driver.*`: adapters; ops `begin`, `before_write`, `write`, `delete`,
+  `shell_write`, `shell_remove`, `shell_link` (replace a file with a symbolic
+  link to `target`), `rewind`, `list`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

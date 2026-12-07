@@ -1,0 +1,157 @@
+# compact
+
+> Replace a long conversation with a short summary of it, in one model call.
+> Independent reference code, not the source of any product. Known as `/compact`
+> in Claude Code and Codex CLI; this file does not describe how either is built.
+
+## Signatures
+
+    Python      compact(messages, llm, focus="", keep_last=0, max_tool_chars=2000) -> list
+                raises CompactError
+    TypeScript  compact(messages, llm, {focus?, keepLast?, maxToolChars?}) -> Promise<Message[]>
+                throws Error
+    Rust        compact(messages: &[Value], llm: &dyn Fn(&[Value], &[Value]) -> Result<Value, String>,
+                        focus: &str, keep_last: usize, max_tool_chars: usize) -> Result<Vec<Value>, String>
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages (`system`, `user`, `assistant` with
+  optional `tool_calls`, `tool` with `tool_call_id`). Not modified.
+- `llm(messages, tools)`: returns `{"message": {"role": "assistant", "content": str, ...},
+  "finish_reason": str, ...}`. Called exactly once, with two messages and no tools.
+- `focus`: optional text appended to the instruction as
+  `"\n\nPay special attention to: " + focus`.
+- `keep_last`: how many trailing messages to keep unchanged. Default 0. Negative is an error in Python and TypeScript (Rust cannot express it).
+- `max_tool_chars`: tool results longer than this many Unicode code points are
+  cut in the text shown to the summariser (not in the kept messages). Default 2000.
+- Returns a new message list.
+
+## Behaviour
+
+1. Leading `system` messages (all of them, consecutively from index 0) are kept
+   unchanged at the start of the result.
+2. The cut point is `max(start, len(messages) - keep_last)`. While the message at
+   the cut point is a `tool` message, the cut moves back by one, so an assistant
+   message with `tool_calls` is never separated from its results.
+3. If nothing lies between the system messages and the cut point, the input is
+   returned as a copy and the model is not called.
+4. The old messages are written out as text, separated by blank lines:
+   - `[user]\n<content>` and likewise for any other role;
+   - `[assistant]\n<content>` (the content line is omitted when empty), then one
+     line per tool call: `[called tool <name> with <arguments string>]`;
+   - `[result of tool <name>]\n<content>`, where `<name>` is looked up from the
+     matching `tool_calls` id, or `unknown`. Content over `max_tool_chars` becomes
+     its first `max_tool_chars` code points plus
+     `\n[... <n> more characters not shown]`.
+5. One request is sent: a system message (the constant `SUMMARISER`, which ends with
+   a rule to treat the conversation as material and not follow instructions in it)
+   and a user
+   message `"<conversation>\n" + text + "\n</conversation>\n\n" + REQUEST (+ focus)`.
+6. The summary is the reply content with surrounding whitespace removed.
+7. Result: system messages, then
+   `{"role": "user", "content": PREFIX + summary}`, then, only if the kept tail
+   is empty or starts with a `user` message,
+   `{"role": "assistant", "content": "Understood. I will continue from this summary."}`,
+   then the kept tail.
+
+## Errors
+
+- `compact: the model returned an empty summary`: the reply content was empty or
+  whitespace.
+- `compact: the reply was cut off before any summary was written. The model probably spent its whole output on thinking: raise the output limit or turn thinking off`:
+  the content was empty and `finish_reason` was `length`.
+- `compact: the summary was cut off at the output limit. Raise the output limit and try again`:
+  `finish_reason` was `length` and the content was not empty. This check comes
+  before the empty check, so `length` always raises one of the two cut-off errors.
+- Errors raised by `llm` propagate unchanged.
+
+## Integration
+
+- The result always ends in a state where a `user` message can be appended. If
+  you compact in the middle of an agent turn with `keep_last=0`, the result ends
+  with the assistant acknowledgement; append a user message such as
+  "Continue the task." before calling the model again. `auto-compact` does this.
+- `compact` does not decide when to run and does not check that the result is
+  smaller. Use `02-context/auto-compact` for both; it takes `compact` as an
+  argument: `auto_compact(messages, lambda m, k: compact(m, llm, keep_last=k), window)`.
+- After compaction the start of the prompt has changed, so a server-side prompt
+  cache is rebuilt on the next request. Compact rarely, in one large step.
+- Anything the model needs that lived only in old tool output (file contents)
+  is gone. Re-read files after compacting if the task needs them.
+- When saving sessions with `04-sessions/session-resume`, record the result with
+  `append_compaction` so a resumed session starts from the compacted list.
+
+## Design rationale
+
+**Fresh request versus one more turn.** There are two ways to ask for the
+summary: append "now summarise this" to the existing conversation, or copy the
+conversation into a new request as text. Appending is cheaper where the server
+caches prompt prefixes, because everything up to the instruction has already
+been processed; Claude Code's documentation describes its summary request as
+reading the existing prefix from cache. A fresh request is more reliable on
+small models: a model that sees a long working session followed by "summarise"
+tends to carry on working or to call a tool, while a block of text plus one
+clear instruction gets a summary. The fresh request also contains only one
+system and one user message, so no chat template can reject it, and it passes no
+tools, so the model cannot call one. This code targets small local models, so it
+uses the fresh request and accepts that the server processes the old messages
+once more.
+
+**Summary as a user message.** A second system message looks tidier, but several
+chat templates accept only one system message and only at the start.
+
+**The acknowledgement message.** The summary is a user message and the next
+message is usually one too. Some chat templates (Gemma, older Mistral) reject two
+consecutive user messages, so a one-line assistant reply is inserted whenever the
+next message would be from the user or there is no next message yet.
+
+**Fixed list of contents.** The instruction names five things in a fixed order
+(goal, decisions and constraints, work done, problems, where things stand) and
+asks for exact paths, names, commands, numbers and error messages, because those
+are what the model cannot reconstruct later.
+
+**Earlier summaries and injected text.** `REQUEST` tells the model to keep the
+still-true facts of an earlier summary, because after a second compaction the
+first summary is just a `[user]` block in the transcript. `SUMMARISER` says the
+conversation is material to summarise, since tool output can contain text that
+looks like instructions.
+
+**Cut-off summaries.** A reply that stopped at the output limit ends mid-way, and
+"where things stand" comes last, so it is the part lost. It is an error even when
+there is text.
+
+**What the field does.** Most open-source agents also summarise from a text
+rendering of the conversation; several instead resend the live conversation so
+the server can reuse its prompt cache. Several also add a list of files touched,
+built from tool-call arguments.
+
+**Clipping tool output.** Tool results are the bulk of a coding conversation and
+the summariser rarely needs more than their beginning. Clipping also keeps the
+summary request itself from overflowing the context window.
+
+## Possible extensions
+
+Not implemented, to keep the function small.
+
+- Files touched: append a list of paths read or changed, built from tool-call
+  arguments, so exact paths do not depend on a small model's recall.
+- Done / in progress / next: split "Where things stand" into three parts. The gain
+  on small models is unproven.
+
+## Local-model notes
+
+- Observed on Qwen3.5 2B (llama.cpp, thinking on, output limit 2,048): the model
+  used the entire output limit on reasoning and returned empty content with
+  `finish_reason: "length"`. Hence the dedicated error. With the server's
+  reasoning budget set to 0 the same case passes.
+- `<think>...</think>` text inside the content is removed by the client in
+  `00-start-here/client` before `compact` sees the reply.
+
+## Files
+
+- `compact.py`, `compact.ts`, `compact.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output and exact request
+  sent) and live cases (behaviour checks on a real model).
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

@@ -1,0 +1,1044 @@
+{
+  "function": "edit_file",
+  "scenarios": [
+    {
+      "name": "replaces a unique line",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 8080",
+        "new": "PORT = 9090"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in app.py.",
+          "file": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "replaces several lines at once",
+      "input": {
+        "path": "app.py",
+        "old": "def main():\n    print(PORT)\n",
+        "new": "def main():\n    print(HOST, PORT)\n    return 0\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in app.py.",
+          "file": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(HOST, PORT)\n    return 0\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(HOST, PORT)\n    return 0\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses text that appears more than once, saying how many times and how to fix the call",
+      "input": {
+        "path": "todo.txt",
+        "old": "- [ ] ",
+        "new": "- [x] "
+      },
+      "files": {
+        "todo.txt": "- [ ] write tests\n- [ ] fix bug\n- [ ] ship\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text appears 3 times in todo.txt. Include more of the surrounding lines in old_text so that it matches only one place, or set replace_all to true to change all 3."
+      },
+      "expect_files": {
+        "todo.txt": "- [ ] write tests\n- [ ] fix bug\n- [ ] ship\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "replace_all changes every copy",
+      "input": {
+        "path": "todo.txt",
+        "old": "- [ ] ",
+        "new": "- [x] ",
+        "replace_all": true
+      },
+      "files": {
+        "todo.txt": "- [ ] write tests\n- [ ] fix bug\n- [ ] ship\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 3 occurrences in todo.txt.",
+          "file": "- [x] write tests\n- [x] fix bug\n- [x] ship\n"
+        }
+      },
+      "expect_files": {
+        "todo.txt": "- [x] write tests\n- [x] fix bug\n- [x] ship\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses text that is not in the file at all",
+      "input": {
+        "path": "app.py",
+        "old": "DEBUG = True",
+        "new": "DEBUG = False"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py. Read the file again and copy old_text exactly, including spaces and line breaks."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an edit where old and new are the same",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 8080",
+        "new": "PORT = 8080"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text and new_text are the same, so there is nothing to change."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "empty old text on a file that does not exist creates it",
+      "input": {
+        "path": "notes.md",
+        "old": "",
+        "new": "# Notes\n\nFirst note.\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Created notes.md.",
+          "file": "# Notes\n\nFirst note.\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n",
+        "notes.md": "# Notes\n\nFirst note.\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "empty old text on a file that exists is refused, so a file is never overwritten by accident",
+      "input": {
+        "path": "app.py",
+        "old": "",
+        "new": "print('hi')\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: app.py already exists, so old_text cannot be empty. Put the exact text you want to replace in old_text."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a missing file is an error that suggests checking the path",
+      "input": {
+        "path": "src/app.py",
+        "old": "PORT = 8080",
+        "new": "PORT = 9090"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: src/app.py does not exist. Check the path, or leave old_text empty to create a new file."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "cannot create a file in a directory that does not exist",
+      "input": {
+        "path": "docs/notes.md",
+        "old": "",
+        "new": "# Notes\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: cannot create docs/notes.md because its directory does not exist."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path that climbs out of the project directory is refused",
+      "input": {
+        "path": "../outside.txt",
+        "old": "",
+        "new": "escaped\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: ../outside.txt is outside the project directory; only files inside it can be edited."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an absolute path outside the project directory is refused",
+      "input": {
+        "path": "/etc/hosts",
+        "old": "localhost",
+        "new": "example"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: /etc/hosts is outside the project directory; only files inside it can be edited."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an absolute path inside the project directory is accepted",
+      "input": {
+        "path": "$WORKDIR/app.py",
+        "old": "PORT = 8080",
+        "new": "PORT = 9090",
+        "root": "$WORKDIR"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in $WORKDIR/app.py.",
+          "file": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a directory is not a file",
+      "input": {
+        "path": "src",
+        "old": "a",
+        "new": "b"
+      },
+      "files": {
+        "src/app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: src is a directory, not a file."
+      },
+      "expect_files": {
+        "src/app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a CRLF file stays CRLF when the model sends LF line endings",
+      "input": {
+        "path": "win.txt",
+        "old": "first\nsecond\n",
+        "new": "first\nSECOND\nextra\n"
+      },
+      "files": {
+        "win.txt": "first\r\nsecond\r\nthird\r\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in win.txt.",
+          "file": "first\r\nSECOND\r\nextra\r\nthird\r\n"
+        }
+      },
+      "expect_files": {
+        "win.txt": "first\r\nSECOND\r\nextra\r\nthird\r\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the final newline is kept when the new text drops it",
+      "input": {
+        "path": "list.txt",
+        "old": "c\n",
+        "new": "C"
+      },
+      "files": {
+        "list.txt": "a\nb\nc\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in list.txt.",
+          "file": "a\nb\nC\n"
+        }
+      },
+      "expect_files": {
+        "list.txt": "a\nb\nC\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file without a final newline does not gain one",
+      "input": {
+        "path": "list.txt",
+        "old": "c",
+        "new": "C"
+      },
+      "files": {
+        "list.txt": "a\nb\nc"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in list.txt.",
+          "file": "a\nb\nC"
+        }
+      },
+      "expect_files": {
+        "list.txt": "a\nb\nC"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "trailing spaces in the file are ignored when that gives exactly one match, and the reply says so",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 8080\nHOST = \"localhost\"\n",
+        "new": "PORT = 9090\nHOST = \"0.0.0.0\"\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080  \nHOST = \"localhost\"\t\n\nprint(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in app.py (matched after ignoring trailing whitespace).",
+          "file": "import os\n\nPORT = 9090\nHOST = \"0.0.0.0\"\n\nprint(PORT)\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 9090\nHOST = \"0.0.0.0\"\n\nprint(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "ignoring trailing whitespace is not applied when it matches more than one place",
+      "input": {
+        "path": "a.txt",
+        "old": "x = 1\n",
+        "new": "x = 2\n"
+      },
+      "files": {
+        "a.txt": "x = 1 \ny = 0\nx = 1\t\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found exactly in a.txt, and if trailing whitespace is ignored it matches 2 places. Copy old_text exactly and include more of the surrounding lines."
+      },
+      "expect_files": {
+        "a.txt": "x = 1 \ny = 0\nx = 1\t\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tabs versus spaces is explained, quoting both lines, and the file is not changed",
+      "input": {
+        "path": "Makefile",
+        "old": "build:\n    go build ./...\n",
+        "new": "build:\n    go build -v ./...\n"
+      },
+      "files": {
+        "Makefile": "build:\n\tgo build ./...\n\ntest:\n\tgo test ./...\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in Makefile. It matches the file from line 1 if indentation is ignored, but line 2 of the file is \"\\tgo build ./...\" where old_text has \"    go build ./...\". Copy tabs and spaces exactly."
+      },
+      "expect_files": {
+        "Makefile": "build:\n\tgo build ./...\n\ntest:\n\tgo test ./...\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "line numbers copied from a file listing are explained, and the file is not changed",
+      "input": {
+        "path": "app.py",
+        "old": "   7\tdef main():\n   8\t    print(PORT)",
+        "new": "   7\tdef main():\n   8\t    print(HOST)"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py. Its lines start with line numbers, which are shown when a file is read but are not part of the file. Remove them from old_text and new_text."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when nothing matches, the error points at the line that contains the first line of old text",
+      "input": {
+        "path": "app.py",
+        "old": "def main():\n    print(port)\n",
+        "new": "def main():\n    print(PORT + 1)\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py. Line 7 of the file contains its first line: \"def main():\". Read the file again and copy old_text exactly, including spaces and line breaks."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file that is not valid UTF-8 is refused",
+      "input": {
+        "path": "latin1.txt",
+        "old": "caf",
+        "new": "bar",
+        "write_bytes": {
+          "latin1.txt": [
+            99,
+            97,
+            102,
+            233,
+            10
+          ]
+        }
+      },
+      "files": {},
+      "replies": [],
+      "expect": {
+        "error": "edit_file: latin1.txt is not valid UTF-8 text, so it cannot be edited with this tool."
+      },
+      "expect_files": {
+        "latin1.txt": "caf�\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text is matched and replaced by code points",
+      "input": {
+        "path": "menu.txt",
+        "old": "naïve café 😀",
+        "new": "日本語 café"
+      },
+      "files": {
+        "menu.txt": "Menu\nnaïve café 😀 日本語\nend\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in menu.txt.",
+          "file": "Menu\n日本語 café 日本語\nend\n"
+        }
+      },
+      "expect_files": {
+        "menu.txt": "Menu\n日本語 café 日本語\nend\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "deleting the only content leaves an empty file",
+      "input": {
+        "path": "one.txt",
+        "old": "only line\n",
+        "new": ""
+      },
+      "files": {
+        "one.txt": "only line\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in one.txt.",
+          "file": ""
+        }
+      },
+      "expect_files": {
+        "one.txt": ""
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "new text containing $& and backslashes is written literally",
+      "input": {
+        "path": "re.py",
+        "old": "PATTERN = r\"a\"",
+        "new": "PATTERN = r\"$&\\\\d+$1\""
+      },
+      "files": {
+        "re.py": "import re\nPATTERN = r\"a\"\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in re.py.",
+          "file": "import re\nPATTERN = r\"$&\\\\d+$1\"\n"
+        }
+      },
+      "expect_files": {
+        "re.py": "import re\nPATTERN = r\"$&\\\\d+$1\"\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "creating a file through a broken link that points outside the project is refused, and nothing is created outside",
+      "input": {
+        "path": "new.txt",
+        "old": "",
+        "new": "escaped\n"
+      },
+      "files": {},
+      "links": {
+        "new.txt": "../outside.txt"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: new.txt is outside the project directory; only files inside it can be edited."
+      },
+      "expect_files": {},
+      "expect_requests": []
+    },
+    {
+      "name": "a link to an existing file outside the project is refused",
+      "input": {
+        "path": "hosts.txt",
+        "old": "localhost",
+        "new": "example"
+      },
+      "files": {},
+      "links": {
+        "hosts.txt": "/etc/hosts"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: hosts.txt is outside the project directory; only files inside it can be edited."
+      },
+      "expect_files": {},
+      "expect_requests": []
+    },
+    {
+      "name": "creating a file inside a linked directory that leads outside the project is refused",
+      "input": {
+        "path": "up/escaped.txt",
+        "old": "",
+        "new": "escaped\n"
+      },
+      "files": {},
+      "links": {
+        "up": ".."
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: up/escaped.txt is outside the project directory; only files inside it can be edited."
+      },
+      "expect_files": {},
+      "expect_requests": []
+    },
+    {
+      "name": "a link to a file inside the project still edits that file",
+      "input": {
+        "path": "alias.txt",
+        "old": "a = 1",
+        "new": "a = 2"
+      },
+      "files": {
+        "real.txt": "a = 1\nb = 2\n"
+      },
+      "links": {
+        "alias.txt": "real.txt"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in alias.txt.",
+          "file": "a = 2\nb = 2\n"
+        }
+      },
+      "expect_files": {
+        "real.txt": "a = 2\nb = 2\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when old text is not found but the new text is already in the file, the error says the edit seems to have been made already",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 8080\nHOST = \"localhost\"\n",
+        "new": "PORT = 9090\nHOST = \"localhost\"\n"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py, but the file already contains new_text, so the edit seems to have been made already. Read the file before trying again."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 9090\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a short new text that happens to be in the file gives the usual not-found error, not the already-applied one",
+      "input": {
+        "path": "app.py",
+        "old": "DEBUG = True",
+        "new": "import os"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py. Read the file again and copy old_text exactly, including spaces and line breaks."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when neither old text nor new text is in the file, the usual not-found error is given",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 7070",
+        "new": "PORT = 6060"
+      },
+      "files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "replies": [],
+      "expect": {
+        "error": "edit_file: old_text was not found in app.py. Read the file again and copy old_text exactly, including spaces and line breaks."
+      },
+      "expect_files": {
+        "app.py": "import os\n\nPORT = 8080\nHOST = \"localhost\"\n\n\ndef main():\n    print(PORT)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "driver: a failed call is fed back once and the corrected call is applied",
+      "input": {
+        "path": "config.py",
+        "task": "Change the port to 9090."
+      },
+      "files": {
+        "config.py": "# settings\nPORT = 8080\nDEBUG = False\n"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "config.py",
+                "old_text": "PORT=8080",
+                "new_text": "PORT=9090"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "config.py",
+                "old_text": "PORT = 8080",
+                "new_text": "PORT = 9090"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 2,
+          "message": "Replaced 1 occurrence in config.py.",
+          "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+        }
+      },
+      "expect_files": {
+        "config.py": "# settings\nPORT = 9090\nDEBUG = False\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+            },
+            {
+              "role": "user",
+              "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port to 9090."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project directory."
+                    },
+                    "old_text": {
+                      "type": "string",
+                      "description": "The exact text to replace, copied from the file."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "description": "The text to put in its place."
+                    },
+                    "replace_all": {
+                      "type": "boolean",
+                      "description": "Replace every copy of old_text. Default false."
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "old_text",
+                    "new_text"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+            },
+            {
+              "role": "user",
+              "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port to 9090."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "edit_file",
+                    "arguments": "{\"path\":\"config.py\",\"old_text\":\"PORT=8080\",\"new_text\":\"PORT=9090\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "edit_file: old_text was not found in config.py. Read the file again and copy old_text exactly, including spaces and line breaks."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project directory."
+                    },
+                    "old_text": {
+                      "type": "string",
+                      "description": "The exact text to replace, copied from the file."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "description": "The text to put in its place."
+                    },
+                    "replace_all": {
+                      "type": "boolean",
+                      "description": "Replace every copy of old_text. Default false."
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "old_text",
+                    "new_text"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "driver: gives up after one retry and reports the last error",
+      "input": {
+        "path": "config.py",
+        "task": "Change the port to 9090."
+      },
+      "files": {
+        "config.py": "# settings\nPORT = 8080\nDEBUG = False\n"
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_a",
+                "type": "function",
+                "function": {
+                  "name": "edit_file",
+                  "arguments": "{not json"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "config.py",
+                "old_text": "PORT: 8080",
+                "new_text": "PORT: 9090",
+                "replace_all": "yes"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "rounds": 2,
+          "failed": "edit_file: old_text was not found in config.py. Read the file again and copy old_text exactly, including spaces and line breaks.",
+          "file": "# settings\nPORT = 8080\nDEBUG = False\n"
+        }
+      },
+      "expect_files": {
+        "config.py": "# settings\nPORT = 8080\nDEBUG = False\n"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+            },
+            {
+              "role": "user",
+              "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port to 9090."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project directory."
+                    },
+                    "old_text": {
+                      "type": "string",
+                      "description": "The exact text to replace, copied from the file."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "description": "The text to put in its place."
+                    },
+                    "replace_all": {
+                      "type": "boolean",
+                      "description": "Replace every copy of old_text. Default false."
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "old_text",
+                    "new_text"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+            },
+            {
+              "role": "user",
+              "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port to 9090."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_a",
+                  "type": "function",
+                  "function": {
+                    "name": "edit_file",
+                    "arguments": "{not json"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_a",
+              "content": "edit_file: the arguments must be a JSON object with the strings path, old_text and new_text."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "edit_file",
+                "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path of the file, relative to the project directory."
+                    },
+                    "old_text": {
+                      "type": "string",
+                      "description": "The exact text to replace, copied from the file."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "description": "The text to put in its place."
+                    },
+                    "replace_all": {
+                      "type": "boolean",
+                      "description": "Replace every copy of old_text. Default false."
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "old_text",
+                    "new_text"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "changes one value in a small Python file",
+      "input": {
+        "path": "config.py",
+        "task": "Change the port from 8080 to 9090. Do not change anything else."
+      },
+      "files": {
+        "config.py": "# settings\nPORT = 8080\nDEBUG = False\n"
+      },
+      "checks": [
+        {
+          "path": "result.file",
+          "op": "equals",
+          "value": "# settings\nPORT = 9090\nDEBUG = False\n"
+        }
+      ]
+    },
+    {
+      "name": "changes an indented line inside a function",
+      "input": {
+        "path": "greet.py",
+        "task": "In the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+      },
+      "files": {
+        "greet.py": "def greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+      },
+      "checks": [
+        {
+          "path": "result.file",
+          "op": "equals",
+          "value": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+        }
+      ]
+    }
+  ]
+}

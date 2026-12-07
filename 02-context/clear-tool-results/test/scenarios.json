@@ -1,0 +1,2698 @@
+{
+  "function": "clear_tool_results",
+  "scenarios": [
+    {
+      "name": "nothing to clear: a conversation without tool results is returned unchanged",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          },
+          {
+            "role": "assistant",
+            "content": "Hello."
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Hi"
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty list returns an empty list",
+      "input": {
+        "messages": []
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep_recent protects the newest results and clears the older ones",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f3.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_4",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f4.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4",
+            "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 2,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f3.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_4",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f4.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 2,
+          "chars_freed": 340
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "fewer tool results than keep_recent: nothing is cleared",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 3,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "keep_recent 0 clears every eligible result",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 2,
+          "chars_freed": 340
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "min_chars: results shorter than min_chars are left alone (100 is cleared, 99 is not)",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"ls\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"big.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 o"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"b.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 o"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_4",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"c.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4",
+            "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 "
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "run_shell",
+                    "arguments": "{\"command\":\"ls\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"big.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"big.txt\"}) cleared to save space: 500 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"b.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 o"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_4",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"c.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 "
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 369
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "batch threshold not met: nothing changes, even though a result is eligible",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 5000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "batch threshold met: everything eligible is cleared at once",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f3.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_4",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f4.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4",
+            "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 800
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f3.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "[Old output of read_file (arguments {\"path\":\"f3.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_4",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f4.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 3,
+          "chars_freed": 810
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "batch threshold counts the net saving, not the raw length (exactly at the threshold clears)",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 270
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 270
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "batch threshold one above the net saving does nothing",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 271
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "idempotence: running on an already cleared conversation changes nothing",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f3.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f3.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a cleared result is left alone while a newer large one is cleared",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f3.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_4",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"make\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4",
+            "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Built."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f3.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "[Old output of read_file (arguments {\"path\":\"f3.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_4",
+                  "type": "function",
+                  "function": {
+                    "name": "run_shell",
+                    "arguments": "{\"command\":\"make\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "r4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\nr4 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Built."
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 270
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a placeholder is not cleared again even when min_chars is tiny",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Look at the files."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f1.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f2.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"f3.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Done reading."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 1,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Look at the files."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f1.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"f1.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f2.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of read_file (arguments {\"path\":\"f2.txt\"}) cleared to save space: 400 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"f3.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done reading."
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "missing tool name: no matching tool_calls entry gives unknown and no arguments",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_9",
+            "content": "orphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\norphan output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_9",
+              "content": "[Old output of unknown cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "ok"
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 202
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "parallel tool calls in one assistant message: each result gets its own tool name and arguments",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Read both."
+          },
+          {
+            "role": "assistant",
+            "content": "Reading.",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a.txt\"}"
+                }
+              },
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"b.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "A output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\nA output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "B output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Got both."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Read both."
+            },
+            {
+              "role": "assistant",
+              "content": "Reading.",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"b.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"a.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "B output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\nB output line.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Got both."
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 171
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII: lengths are code points and the arguments keep their characters",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "search",
+                  "arguments": "{\"q\":\"naïve café 😀 日本語\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "naïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\nnaïve café 😀 日本語\n"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "search",
+                    "arguments": "{\"q\":\"naïve café 😀 日本語\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of search (arguments {\"q\":\"naïve café 😀 日本語\"}) cleared to save space: 170 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "ok"
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 36
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "long arguments are left out of the note; malformed short ones are kept as they are",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "write_file",
+                  "arguments": "{\"path\":\"a.txt\",\"text\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "w output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\nw output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\": \"ls"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "s output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\ns output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "write_file",
+                    "arguments": "{\"path\":\"a.txt\",\"text\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of write_file cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "run_shell",
+                    "arguments": "{\"command\": \"ls"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "[Old output of run_shell (arguments {\"command\": \"ls) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "ok"
+            }
+          ],
+          "cleared": 2,
+          "chars_freed": 371
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "exclude_tools: output of a listed tool is never cleared (the unanswered last result is protected too)",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "todo_list",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"c\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output li"
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 100,
+        "min_batch_chars": 0,
+        "exclude_tools": [
+          "todo_list"
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "[Old output of read_file (arguments {\"path\":\"a\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "todo_list",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "r2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output line.\nr2 output li"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"c\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "r3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output line.\nr3 output li"
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 175
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the cleared note is never longer than the output: tiny limits do not grow a result",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Go."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 outpu"
+          }
+        ],
+        "keep_recent": 0,
+        "min_chars": 10,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Go."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"a\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "r1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 output line.\nr1 outpu"
+            }
+          ],
+          "cleared": 0,
+          "chars_freed": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a batch of six parallel results answering the last assistant message all survive keep_recent 3; older ones are cleared",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Read all six files."
+          },
+          {
+            "role": "user",
+            "content": "First, read x."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_0",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"x.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_0",
+            "content": "X output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\nX output line.\n"
+          },
+          {
+            "role": "assistant",
+            "content": "Reading.",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"1.txt\"}"
+                }
+              },
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"2.txt\"}"
+                }
+              },
+              {
+                "id": "call_3",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"3.txt\"}"
+                }
+              },
+              {
+                "id": "call_4",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"4.txt\"}"
+                }
+              },
+              {
+                "id": "call_5",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"5.txt\"}"
+                }
+              },
+              {
+                "id": "call_6",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"6.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "F1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "F2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": "F3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4",
+            "content": "F4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_5",
+            "content": "F5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\n"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_6",
+            "content": "F6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\n"
+          }
+        ],
+        "keep_recent": 3,
+        "min_chars": 100,
+        "min_batch_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a coding assistant."
+            },
+            {
+              "role": "user",
+              "content": "Read all six files."
+            },
+            {
+              "role": "user",
+              "content": "First, read x."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"x.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_0",
+              "content": "[Old output of read_file (arguments {\"path\":\"x.txt\"}) cleared to save space: 300 characters. Call the tool again if you need it.]"
+            },
+            {
+              "role": "assistant",
+              "content": "Reading.",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"1.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"2.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_3",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"3.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_4",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"4.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_5",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"5.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_6",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"6.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "F1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\nF1 output line.\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "F2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\nF2 output line.\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3",
+              "content": "F3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\nF3 output line.\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_4",
+              "content": "F4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\nF4 output line.\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_5",
+              "content": "F5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\nF5 output line.\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_6",
+              "content": "F6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\nF6 output line.\n"
+            }
+          ],
+          "cleared": 1,
+          "chars_freed": 171
+        }
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "after clearing, the model still answers from the recent result and the request is smaller",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Find out which port the staging server listens on, and how many users the report lists."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"logs/old.log\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "old-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nold-log output line.\nol"
+          },
+          {
+            "role": "assistant",
+            "content": "That log is just noise. Let me check the config."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"config/staging.yaml\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": "name: staging\nhost: stage.example.com\nport: 8443\nworkers: 4\nlog_level: info\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n# end of file\n"
+          },
+          {
+            "role": "assistant",
+            "content": "The config is open above."
+          }
+        ],
+        "keep_recent": 1,
+        "min_chars": 200,
+        "min_batch_chars": 1000,
+        "question": "Which port does the staging server listen on? Answer with the number."
+      },
+      "checks": [
+        {
+          "path": "result.cleared",
+          "op": "equals",
+          "value": 1
+        },
+        {
+          "path": "result.messages",
+          "op": "len_equals",
+          "value": 8
+        },
+        {
+          "path": "result.messages.3.content",
+          "op": "contains",
+          "value": "Old output of read_file"
+        },
+        {
+          "path": "result.answer",
+          "op": "contains",
+          "value": "8443"
+        },
+        {
+          "path": "result.request_chars",
+          "op": "lte",
+          "value": 1500
+        },
+        {
+          "path": "result.request_chars_before",
+          "op": "gte",
+          "value": 5000
+        },
+        {
+          "path": "result.messages.3.content",
+          "op": "contains",
+          "value": "cleared to save space"
+        }
+      ]
+    }
+  ]
+}

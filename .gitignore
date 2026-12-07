@@ -1,0 +1,10 @@
+.build/
+_site/
+__pycache__/
+*.pyc
+node_modules/
+target/
+.DS_Store
+models/
+mockups/
+.claude/

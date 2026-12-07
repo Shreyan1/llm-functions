@@ -1,0 +1,67 @@
+function: 05-tools/edit-file
+scripted: python 35/35, typescript 35/35, rust 35/35  (2026-12-07)
+
+live: gemma-4-E2B-it-Q4_K_M.gguf
+  sha256: 740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      3/3  changes one value in a small Python file
+  python      3/3  changes an indented line inside a function
+  typescript  3/3  changes one value in a small Python file
+  typescript  3/3  changes an indented line inside a function
+  rust        3/3  changes one value in a small Python file
+  rust        3/3  changes an indented line inside a function
+
+live: DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf
+  sha256: f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      0/3  changes one value in a small Python file
+  python      0/3  changes an indented line inside a function
+  typescript  0/3  changes one value in a small Python file
+  typescript  0/3  changes an indented line inside a function
+  rust        0/3  changes one value in a small Python file
+  rust        0/3  changes an indented line inside a function
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      3/3  changes one value in a small Python file
+  python      3/3  changes an indented line inside a function
+  typescript  3/3  changes one value in a small Python file
+  typescript  3/3  changes an indented line inside a function
+  rust        3/3  changes one value in a small Python file
+  rust        3/3  changes an indented line inside a function
+
+live: Llama-3.2-3B-Instruct-Q4_K_M.gguf
+  sha256: 6c99cc00ae910f6a532a80022cb4bc1939094527a089c29294b841c0bd87f74d
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      0/3  changes one value in a small Python file
+  python      3/3  changes an indented line inside a function
+  typescript  0/3  changes one value in a small Python file
+  typescript  3/3  changes an indented line inside a function
+  rust        0/3  changes one value in a small Python file
+  rust        3/3  changes an indented line inside a function
+
+live: Llama-3.2-1B-Instruct-Q4_K_M.gguf
+  sha256: 1d0e9419ec4e12aef73ccf4ffd122703e94c48344a96bc7c5f0f2772c2152ce3
+  server: llama.cpp b12977-1579b0254
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-07, runs per case: 3
+  python      0/3  changes one value in a small Python file
+  python      0/3  changes an indented line inside a function
+  typescript  0/3  changes one value in a small Python file
+  typescript  0/3  changes an indented line inside a function
+  rust        0/3  changes one value in a small Python file
+  rust        0/3  changes an indented line inside a function

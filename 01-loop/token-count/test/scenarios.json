@@ -1,0 +1,1524 @@
+{
+  "function": "token_count",
+  "scenarios": [
+    {
+      "name": "an empty message list costs nothing",
+      "input": {
+        "fn": "count",
+        "messages": []
+      },
+      "replies": [],
+      "expect": {
+        "result": 0
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "plain messages cost bytes/4 rounded up plus 4 each",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": 17
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tool call names, arguments, ids and results are all counted",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "What is in a.txt?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "alpha beta gamma delta"
+          },
+          {
+            "role": "assistant",
+            "content": "It holds four words."
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": 54
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "tool definitions are counted as compact JSON",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "run_shell",
+              "description": "Run a shell command and return its output.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": 113
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text is counted in bytes, not characters",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "user",
+            "content": "naïve café 😀 日本語"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": 11
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a calibration above 1000 raises the estimate",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "What is in a.txt?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "alpha beta gamma delta"
+          },
+          {
+            "role": "assistant",
+            "content": "It holds four words."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "calibration": 1180
+      },
+      "replies": [],
+      "expect": {
+        "result": 116
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a calibration below 1000 lowers the estimate",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "What is in a.txt?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "alpha beta gamma delta"
+          },
+          {
+            "role": "assistant",
+            "content": "It holds four words."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "calibration": 820
+      },
+      "replies": [],
+      "expect": {
+        "result": 80
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a calibration of 1000 changes nothing",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "What is in a.txt?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"a.txt\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "alpha beta gamma delta"
+          },
+          {
+            "role": "assistant",
+            "content": "It holds four words."
+          }
+        ],
+        "calibration": 1000
+      },
+      "replies": [],
+      "expect": {
+        "result": 54
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a calibration of zero is an error",
+      "input": {
+        "fn": "count",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "calibration": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "token_count: calibration must be a positive integer (per-mille)"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate gives per-mille ratios up and down",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 1180
+      },
+      "replies": [],
+      "expect": {
+        "result": 1180
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate gives a ratio below 1000 when the estimate was too high",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 820
+      },
+      "replies": [],
+      "expect": {
+        "result": 820
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate rounds half up",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 16,
+        "reported": 17
+      },
+      "replies": [],
+      "expect_requests": [],
+      "expect": {
+        "result": 1063
+      }
+    },
+    {
+      "name": "calibrate rejects a zero estimate",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 0,
+        "reported": 50
+      },
+      "replies": [],
+      "expect": {
+        "error": "token_count: calibrate needs two positive integers"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the report splits tokens by kind and lists the three largest messages",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          },
+          {
+            "role": "user",
+            "content": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+          },
+          {
+            "role": "assistant",
+            "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "role": "user",
+            "content": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          },
+          {
+            "role": "assistant",
+            "content": "bbbbbbbb",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"ls\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+          },
+          {
+            "role": "assistant",
+            "content": "Done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "context_window": 1000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 14,
+          "tools": 44,
+          "user": 133,
+          "assistant": 116,
+          "tool_calls": 9,
+          "tool_results": 256,
+          "total": 572,
+          "free": 428,
+          "percent": 57,
+          "largest": [
+            {
+              "index": 5,
+              "role": "tool",
+              "tokens": 256
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 104
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 104
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "equal-sized messages are ordered by lower index",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "user",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "role": "assistant",
+            "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          },
+          {
+            "role": "user",
+            "content": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+          },
+          {
+            "role": "assistant",
+            "content": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+          },
+          {
+            "role": "user",
+            "content": "small"
+          }
+        ],
+        "tools": null,
+        "context_window": 1000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 0,
+          "tools": 0,
+          "user": 34,
+          "assistant": 28,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 62,
+          "free": 938,
+          "percent": 6,
+          "largest": [
+            {
+              "index": 0,
+              "role": "user",
+              "tokens": 14
+            },
+            {
+              "index": 1,
+              "role": "assistant",
+              "tokens": 14
+            },
+            {
+              "index": 2,
+              "role": "user",
+              "tokens": 14
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "fewer than three messages gives a shorter largest list",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "tools": null,
+        "context_window": 16000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 11,
+          "tools": 0,
+          "user": 6,
+          "assistant": 0,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 17,
+          "free": 15983,
+          "percent": 0,
+          "largest": [
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 11
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 6
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty conversation reports zero",
+      "input": {
+        "fn": "report",
+        "messages": [],
+        "tools": null,
+        "context_window": 16000
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 0,
+          "tools": 0,
+          "user": 0,
+          "assistant": 0,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 0,
+          "free": 16000,
+          "percent": 0,
+          "largest": [],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a window smaller than the total gives zero free and percent over 100",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          },
+          {
+            "role": "user",
+            "content": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+          },
+          {
+            "role": "assistant",
+            "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "role": "user",
+            "content": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          },
+          {
+            "role": "assistant",
+            "content": "bbbbbbbb",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"ls\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+          },
+          {
+            "role": "assistant",
+            "content": "Done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "context_window": 100
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 14,
+          "tools": 44,
+          "user": 133,
+          "assistant": 116,
+          "tool_calls": 9,
+          "tool_results": 256,
+          "total": 572,
+          "free": 0,
+          "percent": 572,
+          "largest": [
+            {
+              "index": 5,
+              "role": "tool",
+              "tokens": 256
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 104
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 104
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "percent is rounded down",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "tools": null,
+        "context_window": 300
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 11,
+          "tools": 0,
+          "user": 6,
+          "assistant": 0,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 17,
+          "free": 283,
+          "percent": 5,
+          "largest": [
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 11
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 6
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a calibration scales the report and keeps the parts adding up",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          },
+          {
+            "role": "user",
+            "content": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+          },
+          {
+            "role": "assistant",
+            "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "role": "user",
+            "content": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          },
+          {
+            "role": "assistant",
+            "content": "bbbbbbbb",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"ls\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+          },
+          {
+            "role": "assistant",
+            "content": "Done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "context_window": 1000,
+        "calibration": 1180
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 17,
+          "tools": 52,
+          "user": 157,
+          "assistant": 137,
+          "tool_calls": 11,
+          "tool_results": 302,
+          "total": 676,
+          "free": 324,
+          "percent": 67,
+          "largest": [
+            {
+              "index": 5,
+              "role": "tool",
+              "tokens": 302
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 123
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 123
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "server-reported usage sets the total and calibrates the parts",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          },
+          {
+            "role": "user",
+            "content": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+          },
+          {
+            "role": "assistant",
+            "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "role": "user",
+            "content": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          },
+          {
+            "role": "assistant",
+            "content": "bbbbbbbb",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "run_shell",
+                  "arguments": "{\"command\":\"ls\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+          },
+          {
+            "role": "assistant",
+            "content": "Done."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ],
+        "context_window": 1000,
+        "usage": {
+          "prompt_tokens": 600,
+          "completion_tokens": 5
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 15,
+          "tools": 46,
+          "user": 139,
+          "assistant": 122,
+          "tool_calls": 9,
+          "tool_results": 269,
+          "total": 600,
+          "free": 400,
+          "percent": 60,
+          "largest": [
+            {
+              "index": 5,
+              "role": "tool",
+              "tokens": 269
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 109
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 109
+            }
+          ],
+          "source": "reported"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "usage with a null prompt size is ignored",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "tools": null,
+        "context_window": 100,
+        "usage": {
+          "prompt_tokens": null
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 11,
+          "tools": 0,
+          "user": 6,
+          "assistant": 0,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 17,
+          "free": 83,
+          "percent": 17,
+          "largest": [
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 11
+            },
+            {
+              "index": 1,
+              "role": "user",
+              "tokens": 6
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a context window of zero is an error",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ],
+        "tools": null,
+        "context_window": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "token_count: context_window must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII text in the report is counted in bytes",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "user",
+            "content": "naïve café 😀 日本語"
+          }
+        ],
+        "tools": null,
+        "context_window": 100
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 0,
+          "tools": 0,
+          "user": 11,
+          "assistant": 0,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 11,
+          "free": 89,
+          "percent": 11,
+          "largest": [
+            {
+              "index": 0,
+              "role": "user",
+              "tokens": 11
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate is clamped to 2000 per-mille at the top",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 5000
+      },
+      "replies": [],
+      "expect": {
+        "result": 2000
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate is clamped to 500 per-mille at the bottom",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 100
+      },
+      "replies": [],
+      "expect": {
+        "result": 500
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate keeps the bounds themselves",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 2000
+      },
+      "replies": [],
+      "expect": {
+        "result": 2000
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate keeps the lower bound itself",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 1000,
+        "reported": 500
+      },
+      "replies": [],
+      "expect": {
+        "result": 500
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "calibrate clamps a tiny ratio after rounding",
+      "input": {
+        "fn": "calibrate",
+        "estimated": 16,
+        "reported": 1
+      },
+      "replies": [],
+      "expect": {
+        "result": 500
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "usage_messages adds an estimate of the messages after the ones the server counted",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": 1000,
+        "usage": {
+          "prompt_tokens": 20,
+          "completion_tokens": 9
+        },
+        "usage_messages": 2
+      },
+      "replies": [],
+      "expect_requests": [],
+      "expect": {
+        "result": {
+          "system": 13,
+          "tools": 0,
+          "user": 25,
+          "assistant": 15,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 53,
+          "free": 947,
+          "percent": 5,
+          "largest": [
+            {
+              "index": 3,
+              "role": "user",
+              "tokens": 18
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 15
+            },
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 13
+            }
+          ],
+          "source": "reported"
+        }
+      }
+    },
+    {
+      "name": "usage_messages equal to the message count gives the reported total",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": 1000,
+        "usage": {
+          "prompt_tokens": 40,
+          "completion_tokens": 9
+        },
+        "usage_messages": 4
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 10,
+          "tools": 0,
+          "user": 18,
+          "assistant": 12,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 40,
+          "free": 960,
+          "percent": 4,
+          "largest": [
+            {
+              "index": 3,
+              "role": "user",
+              "tokens": 13
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 12
+            },
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 10
+            }
+          ],
+          "source": "reported"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "without usage_messages the reported total is used as before",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": 1000,
+        "usage": {
+          "prompt_tokens": 40,
+          "completion_tokens": 9
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 10,
+          "tools": 0,
+          "user": 18,
+          "assistant": 12,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 40,
+          "free": 960,
+          "percent": 4,
+          "largest": [
+            {
+              "index": 3,
+              "role": "user",
+              "tokens": 13
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 12
+            },
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 10
+            }
+          ],
+          "source": "reported"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a usage_messages larger than the conversation is stale and ignored",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": 1000,
+        "usage": {
+          "prompt_tokens": 40,
+          "completion_tokens": 9
+        },
+        "usage_messages": 9
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "system": 11,
+          "tools": 0,
+          "user": 21,
+          "assistant": 13,
+          "tool_calls": 0,
+          "tool_results": 0,
+          "total": 45,
+          "free": 955,
+          "percent": 4,
+          "largest": [
+            {
+              "index": 3,
+              "role": "user",
+              "tokens": 15
+            },
+            {
+              "index": 2,
+              "role": "assistant",
+              "tokens": 13
+            },
+            {
+              "index": 0,
+              "role": "system",
+              "tokens": 11
+            }
+          ],
+          "source": "estimated"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a boolean context window is an error",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": true
+      },
+      "replies": [],
+      "expect": {
+        "error": "token_count: context_window must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a boolean calibration is an error",
+      "input": {
+        "fn": "report",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hi there, how can I help you today?"
+          },
+          {
+            "role": "user",
+            "content": "Please read a.txt and tell me what is in it."
+          }
+        ],
+        "tools": null,
+        "context_window": 1000,
+        "calibration": true
+      },
+      "replies": [],
+      "expect": {
+        "error": "token_count: calibration must be a positive integer (per-mille)"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": [
+    {
+      "name": "the estimate is within a factor of three of the server's prompt_tokens",
+      "input": {
+        "fn": "compare",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a coding assistant."
+          },
+          {
+            "role": "user",
+            "content": "Here is some code:\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\ndef parse_header(line):\n    key, _, value = line.partition(':')\n    return key.strip().lower(), value.strip()\n\n\nReply with the single word OK."
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.estimate",
+          "op": "gte",
+          "value": 1
+        },
+        {
+          "path": "result.reported",
+          "op": "gte",
+          "value": 1
+        },
+        {
+          "path": "result.within_factor",
+          "op": "equals",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

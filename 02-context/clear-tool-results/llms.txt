@@ -1,0 +1,92 @@
+# clear-tool-results
+
+> Replace the content of old tool results with a short placeholder, with no model call.
+> Independent reference code, not the source of any product. This file does not
+> describe how any product is built.
+
+## Signatures
+
+    Python      clear_tool_results(messages, keep_recent=3, min_chars=200, min_batch_chars=2000,
+                                   exclude_tools=(), max_args_chars=80) -> dict
+    TypeScript  clearToolResults(messages, {keepRecent?, minChars?, minBatchChars?, excludeTools?,
+                                            maxArgsChars?}) -> {messages, cleared, chars_freed}
+    Rust        clear_tool_results(messages: &[Value], keep_recent: usize, min_chars: usize,
+                                   min_batch_chars: usize, exclude_tools: &[String],
+                                   max_args_chars: usize) -> Value
+
+No errors are raised. Defaults in TypeScript are the same as in Python.
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages. Not modified.
+- `keep_recent`: the last this-many `tool` messages are never cleared. Default 3. A trailing batch of tool messages (see Behaviour 1) is protected even when it is larger.
+- `min_chars`: results shorter than this (Unicode code points) are left alone. Default 200.
+- `min_batch_chars`: nothing is cleared unless the total net saving reaches this. Default 2000. `0` clears whatever is eligible now.
+- `exclude_tools`: tool names whose results are never cleared. Default none.
+- `max_args_chars`: arguments longer than this are left out of the placeholder. Default 80.
+- Returns `{"messages": [...], "cleared": int, "chars_freed": int}`. When nothing is cleared, `messages` is a copy of the input and both counts are 0.
+
+## Behaviour
+
+1. Count the `tool` messages. Count `b`, the `tool` messages at the very end of the list (results the model has not answered yet; they answer the last assistant message with `tool_calls`). The last `max(keep_recent, b)` tool messages are protected. If there are fewer, all are protected. A batch followed by any other message (for example the assistant's reply) is no longer pending and is protected only by `keep_recent`.
+2. In one pass over the messages, record each assistant `tool_calls` entry as `id -> (name, arguments)`. A result looks up its `tool_call_id` among the calls seen before it.
+3. A tool result is skipped when: protected; its content is shorter than `min_chars`; it already starts with `[Old output of ` and ends with `Call the tool again if you need it.]`; its tool is in `exclude_tools`; or the placeholder would not be shorter than the content.
+4. The placeholder is
+   `[Old output of NAME (arguments ARGS) cleared to save space: N characters. Call the tool again if you need it.]`
+   `N` has thousands separators (`4,210`). `NAME` is `unknown` when no call matches. The ` (arguments ARGS)` part is omitted when ARGS is empty (always, for `unknown`) or longer than `max_args_chars`. ARGS is copied as written, never parsed, even when it is malformed JSON.
+5. `chars_freed` is the sum of (content length - placeholder length) over cleared results, so it is net of the placeholders.
+6. If nothing is eligible, or `chars_freed < min_batch_chars`, return the unchanged copy with `cleared = 0`, `chars_freed = 0`.
+7. Otherwise return the messages in the same order with only the `content` of cleared messages changed.
+8. Running it again on its own output changes nothing (rule 3).
+9. All lengths are Unicode code points. A missing or null `content` counts as empty.
+
+## Errors
+
+None. Malformed arguments and unknown ids are handled by rule 4.
+
+## Integration
+
+- Call it before each model request, or only when `auto-compact` finds the conversation is nearly full. Use `messages = out["messages"]`.
+- Cheaper than `compact` and loses less. Clearing first often avoids compaction. If still too large afterwards, run `compact`.
+- A server-side prompt cache is rebuilt from the first changed message. Keep `min_batch_chars` well below the room you have left, or pass `0` when you must clear now.
+- The model is told which tool and arguments produced the output, so it can call the tool again. Do not use it for output that cannot be reproduced; put such tools in `exclude_tools`.
+- The test drivers pass only `keep_recent`, `min_chars`, `min_batch_chars` and `exclude_tools`; `max_args_chars` is 80.
+
+## Design rationale
+
+**Batches, not one at a time.** A server (hosted, or llama.cpp) keeps the work done on your last prompt and reuses it for the next request, but only for the part of the prompt that is identical from the start (prompt caching). If an old message changes, the prompt differs from there onwards and everything after it is processed again. Clearing one old result every turn would drop the cache every turn, costing more processing time than it saves in tokens. So nothing changes until the saving reaches `min_batch_chars`, then everything eligible is cleared in one go. The single cache miss is paid once, and later turns build on a stable prompt. Trade-off: between batches the context is larger than it could be.
+
+**Recent results are kept.** The model is probably still working from the last few, and a result it just asked for is the worst one to lose. Raising `keep_recent` is safer; lowering it frees more. The unanswered trailing batch is protected whatever its size: a turn with six parallel reads must not lose three of them while the model is still using them. `keep_recent=0` therefore still keeps a trailing batch; it clears everything else.
+
+**Placeholder, not deletion.** Deleting a message breaks the pairing with `tool_calls` and some chat templates reject that. A placeholder keeps the structure valid and says what was there and how to get it back.
+
+**Short results stay.** A 40-character result is not worth a cache miss, and a placeholder could be longer than it. The same check, "note not shorter than content", protects against tiny limits.
+
+**Long arguments left out.** A write_file call with a whole file as its argument would make the placeholder a large message again.
+
+**`exclude_tools`.** Some output is small but must stay, for example a to-do list the model reads each turn.
+
+**No size trigger.** The function clears whenever the batch saving is reached, whatever the total size, so the caller decides when to call it: only when the conversation is large, for example when the token estimate passes a share of the window (`auto-compact` has such an estimate). Anthropic's `clear_tool_uses_20250919` and LangChain's `ClearToolUsesEdit` both gate on a trigger of 100,000 tokens by default; opencode's `prune()` protects 40,000 tokens of recent tool output and prunes only when more than 20,000 would be freed. `min_batch_chars` has the meaning of Anthropic's `clear_at_least` (do nothing unless at least this much is freed). LangChain's option of the same name means the opposite (stop once this much is cleared). Tool inputs (the calls) are never cleared, which is Anthropic's default too.
+
+**Single pass.** Calls always precede their results in a valid conversation, so the map is built while scanning. The protected count needs one cheap look at the end of the list first. The result list is built in the main pass and discarded if the batch rule says no.
+
+## Local-model notes
+
+- llama.cpp reuses its prompt cache only for the unchanged start of the prompt, so each edit to an old message costs a full reprocess of what follows. The batch rule keeps edits rare.
+- A model that sees a placeholder may re-read the file every turn. Raise `keep_recent` or add that tool to `exclude_tools`.
+- Local models sometimes write broken JSON in `arguments`. It is copied as is.
+- Nothing is removed, so no tool result is left without its call.
+
+## Files
+
+- `clear_tool_results.py`, `clear_tool_results.ts`, `clear_tool_results.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 20 scripted cases and one live case (the model answers from the recent result and the request is smaller).
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.
+
+## Sources
+
+- Anthropic context editing: https://platform.claude.com/docs/en/build-with-claude/context-editing
+- opencode v1.0.0 prune(): https://github.com/anomalyco/opencode/blob/v1.0.0/packages/opencode/src/session/compaction.ts
+- LangChain ClearToolUsesEdit: https://github.com/langchain-ai/langchain/blob/62e8cc8f7eb9a966a2f9f534d56d647702691177/libs/langchain_v1/langchain/agents/middleware/context_editing.py

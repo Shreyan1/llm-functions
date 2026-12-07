@@ -1,0 +1,4241 @@
+{
+  "function": "agent_loop",
+  "scenarios": [
+    {
+      "name": "runs the tools the model asks for and stops when it answers",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers are in settings.txt, plus 5?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "add",
+              "arguments": {
+                "a": 37,
+                "b": 5
+              }
+            }
+          ]
+        },
+        {
+          "content": "There are 37 workers; plus 5 is 42."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers are in settings.txt, plus 5?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":37,\"b\":5}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "42"
+            },
+            {
+              "role": "assistant",
+              "content": "There are 37 workers; plus 5 is 42."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers are in settings.txt, plus 5?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers are in settings.txt, plus 5?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers are in settings.txt, plus 5?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":37,\"b\":5}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "42"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers several tool calls from one turn in the same order",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read settings.txt and notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            },
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "37 workers; the release is Juniper."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "The release is called Juniper.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "37 workers; the release is Juniper."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 2
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and notes.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt and notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "The release is called Juniper.\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "returns the plain answer when the model needs no tools, and sends no tools when there are none",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Say hello."
+          }
+        ],
+        "tools": []
+      },
+      "replies": [
+        {
+          "content": "Hello."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hello."
+            },
+            {
+              "role": "assistant",
+              "content": "Hello."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 1
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hello."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops at the turn limit with every tool call answered",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read every file."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 2
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "The release is called Juniper.\n"
+            }
+          ],
+          "stop_reason": "max_turns",
+          "turns": 2
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read every file."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a turn limit of zero makes no model call",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Hi"
+            }
+          ],
+          "stop_reason": "max_turns",
+          "turns": 0
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "answers a repeated call with a note instead of running it, and the model recovers",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "37 workers."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            },
+            {
+              "role": "assistant",
+              "content": "37 workers."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops as stuck when the same call is repeated twice in a row",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_3_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_3_0",
+              "content": "Not run: the same call was repeated again, so the loop stopped."
+            }
+          ],
+          "stop_reason": "stuck",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops when the reply is cut off by the output limit, keeping the partial text",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Explain settings.txt in detail."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": "The file sets workers to 37 and the time",
+          "finish_reason": "length"
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Explain settings.txt in detail."
+            },
+            {
+              "role": "assistant",
+              "content": "The file sets workers to 37 and the time"
+            }
+          ],
+          "stop_reason": "length",
+          "turns": 1
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Explain settings.txt in detail."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nudges once after an empty reply that held only thinking text, then carries on",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<think>The file says 37.</think>"
+          }
+        },
+        {
+          "content": "37 workers."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "user",
+              "content": "Your last reply was empty. Continue the task, or give your final answer."
+            },
+            {
+              "role": "assistant",
+              "content": "37 workers."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            },
+            {
+              "role": "user",
+              "content": "Your last reply was empty. Continue the task, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stops after a second empty reply and removes the nudge, merging it into the user message meanwhile",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "content": ""
+        },
+        {
+          "content": "  "
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "stop_reason": "empty",
+          "turns": 2
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?\n\nYour last reply was empty. Continue the task, or give your final answer."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a tool runner crash answers every call with the error and stops",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read notes.txt and add 2 and 3."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "crash_on": "add"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            },
+            {
+              "name": "add",
+              "arguments": {
+                "a": 2,
+                "b": 3
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and add 2 and 3."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "add",
+                    "arguments": "{\"a\":2,\"b\":3}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: the tool runner failed: fake runner crashed on add"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "Not run: the tool runner failed: fake runner crashed on add"
+            }
+          ],
+          "stop_reason": "tool_error",
+          "turns": 1,
+          "error": "fake runner crashed on add"
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and add 2 and 3."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a tool runner that returns too few results is treated as a runner failure",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read notes.txt and settings.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "drop_last_result": true
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            },
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and settings.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                },
+                {
+                  "id": "call_1_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "Not run: the tool runner failed: agent_loop: run_tools must return one tool message per tool call (got 1, expected 2)"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_1",
+              "content": "Not run: the tool runner failed: agent_loop: run_tools must return one tool message per tool call (got 1, expected 2)"
+            }
+          ],
+          "stop_reason": "tool_error",
+          "turns": 1,
+          "error": "agent_loop: run_tools must return one tool message per tool call (got 1, expected 2)"
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt and settings.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "malformed tool arguments reach the tool runner, which reports them, and the loop goes on",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "bad_1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{path: notes.txt"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "The release is Juniper."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "bad_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{path: notes.txt"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "bad_1",
+              "content": "error: arguments are not a JSON object"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "The release is called Juniper.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "The release is Juniper."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "bad_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{path: notes.txt"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "bad_1",
+              "content": "error: arguments are not a JSON object"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "bad_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{path: notes.txt"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "bad_1",
+              "content": "error: arguments are not a JSON object"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "The release is called Juniper.\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an error from the model propagates unchanged",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "How many workers?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "status": 500,
+          "error": "overloaded"
+        }
+      ],
+      "expect": {
+        "error": "HTTP 500: {\"error\": \"overloaded\"}"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "How many workers?"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the before_turn hook runs before every model call",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Read settings.txt, then notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "before_turn": "clear_old_tool_results"
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Done."
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "[cleared]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "The release is called Juniper.\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Done."
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 3
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then notes.txt."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "workers = 37\ntimeout = 90\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Read settings.txt, then notes.txt."
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"settings.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "[cleared]"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_2_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"notes.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2_0",
+              "content": "The release is called Juniper.\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keeps non-ASCII text intact",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools when you need them."
+          },
+          {
+            "role": "user",
+            "content": "Lis menu.txt 😀"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "menu.txt": "naïve café 😀 日本語\n"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "menu.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Le menu : naïve café 😀 日本語"
+        }
+      ],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Lis menu.txt 😀"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"menu.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "naïve café 😀 日本語\n"
+            },
+            {
+              "role": "assistant",
+              "content": "Le menu : naïve café 😀 日本語"
+            }
+          ],
+          "stop_reason": "done",
+          "turns": 2
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Lis menu.txt 😀"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use the tools when you need them."
+            },
+            {
+              "role": "user",
+              "content": "Lis menu.txt 😀"
+            },
+            {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_1_0",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"menu.txt\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "naïve café 😀 日本語\n"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file and return its contents.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "File name, e.g. notes.txt"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two integers and return the sum.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "reads a file and adds with the tools, then answers with the sum",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools to get facts and do arithmetic. When you have the answer, reply in one short sentence."
+          },
+          {
+            "role": "user",
+            "content": "Read settings.txt to find the number of workers, then use the add tool to add 1205 to it. What is the result?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 8
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.messages.2.tool_calls.0.function.name",
+          "op": "equals",
+          "value": "read_file"
+        },
+        {
+          "path": "result.messages.-1.role",
+          "op": "equals",
+          "value": "assistant"
+        },
+        {
+          "path": "result.messages.-1.content",
+          "op": "contains",
+          "value": "1242"
+        }
+      ]
+    },
+    {
+      "name": "finds a fact in a file and stops without further tool calls",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a helpful assistant. Use the tools to get facts and do arithmetic. When you have the answer, reply in one short sentence."
+          },
+          {
+            "role": "user",
+            "content": "What is the release called? The answer is in notes.txt."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file and return its contents.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "File name, e.g. notes.txt"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two integers and return the sum.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "fake_files": {
+          "settings.txt": "workers = 37\ntimeout = 90\n",
+          "notes.txt": "The release is called Juniper.\n"
+        },
+        "max_turns": 6
+      },
+      "checks": [
+        {
+          "path": "result.stop_reason",
+          "op": "equals",
+          "value": "done"
+        },
+        {
+          "path": "result.messages.3.role",
+          "op": "equals",
+          "value": "tool"
+        },
+        {
+          "path": "result.messages.3.content",
+          "op": "contains",
+          "value": "Juniper"
+        },
+        {
+          "path": "result.messages.-1.content",
+          "op": "contains",
+          "value": "Juniper"
+        },
+        {
+          "path": "result.turns",
+          "op": "lte",
+          "value": 4
+        }
+      ]
+    }
+  ]
+}

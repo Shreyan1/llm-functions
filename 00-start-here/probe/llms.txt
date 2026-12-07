@@ -1,0 +1,121 @@
+# probe
+
+> Run seven small checks against a model and server and report whether the setup is usable for an agent.
+> Independent reference code, not the source of any product. This file does not describe how any product is built.
+
+## Signatures
+
+    Python      probe(llm) -> dict            (never raises; `python3 probe.py` runs it from env vars)
+    TypeScript  probe(llm) -> Promise<{checks, ok, summary}>      (never throws)
+    Rust        probe(llm: Llm) -> Value     (never fails; Llm = &dyn Fn(&[Value], &[Value]) -> Result<Value, String>)
+
+## Inputs and outputs
+
+- `llm(messages, tools)`: the project's model function (`00-start-here/client`). Rust: an empty `tools`
+  slice means no tools; Python and TypeScript pass `None` / `null`.
+- Result: `{"checks": [{"name": str, "ok": bool, "detail": str}, ...], "ok": bool, "summary": str}`.
+- `checks` always holds seven entries in this order: replies, reports_usage, calls_a_tool,
+  arguments_are_valid, uses_tool_result, answers_without_tools_when_not_needed, keeps_long_context.
+- `ok` is true when none of the five required checks failed. The warnings are reports_usage and
+  answers_without_tools_when_not_needed; they show `ok: false` in their own entry but do not change the total.
+
+## Behaviour
+
+1. replies: request `What is the capital of France? Answer in one word.`, no tools. Pass if the content,
+   trimmed, is not empty. If empty and `finish_reason` is `length`, the detail is the CUT_OFF text (see Errors)
+   instead of the generic empty-reply text. Detail on pass: `The model answered a plain question (N characters).` (code points).
+2. reports_usage: no request. Reads reply 1. Pass if `usage` has numeric `prompt_tokens` and `completion_tokens`; null, `{}` or a usage without
+   `prompt_tokens` counts as no token counts. If request 1 failed,
+   fails with a detail starting `skipped:`.
+3. calls_a_tool: request `How many widgets are in stock? Use the get_stock_count tool with item set to widget.`
+   with one tool, `get_stock_count(item: string)`. Pass if any tool call is named get_stock_count. Fail with
+   a different name, or with no call (text answer).
+4. arguments_are_valid: the first get_stock_count call's `arguments` string must parse as JSON, be an object,
+   contain `item`, and `item` must be a string equal to `widget` after trim and lower-casing. Fails with
+   `skipped:` if check 3 found no call. A failure here does not stop check 5.
+5. uses_tool_result: messages are the user request, an assistant message holding only that one call (content
+   from reply 3, or empty), and a tool message `Units in stock: 7243` with the call's id; same tool offered.
+   Pass if the reply has no tool call and the digits of its text contain `7243`.
+6. answers_without_tools_when_not_needed: `What is the capital of Italy? Answer in one word.` with the tool
+   offered. Pass if no tool call and non-empty text. An empty reply with `finish_reason` `length` gets the CUT_OFF
+   detail. Independent of check 3.
+7. keeps_long_context: one user message: `Remember this fact: the vault code is 4821.`, a blank line,
+   `Here is some unrelated background text.`, the filler, then
+   `Question: what is the vault code? Answer with the number only.` Estimate = ceil(utf8 bytes / 4).
+   Pass if the digits of the answer contain `4821`. Otherwise, if `usage.prompt_tokens * 2 < estimate`,
+   the detail says the server truncated the prompt; else it says the fact was lost and names a too-low
+   server context length as the usual cause. Both end with the settings to change (SETTING): `(llama-server
+   option -c, Ollama OLLAMA_CONTEXT_LENGTH, LM Studio's context length at model load)`.
+8. Filler: repeat n = 1, 2, ... appending `Entry n: <subject> <verb> <object> <place>.` until its length
+   reaches 24,000 bytes. Each word is picked from its list of eight by `state = (state * 75 + 74) % 65537`,
+   `index = state % 8`, state starting at 1 and advanced once per word. After the entry, `\n\n` if n is a
+   multiple of 8, else a space. The result is trimmed. The word lists are in the code; the tests pin the output.
+9. digits: all characters other than 0-9 are removed from the answer before searching, so `7,243`, `7 243`
+   and `7.243` pass.
+10. Summary: no failure -> `Usable for an agent: every required check passed.`; only warnings failed ->
+    `Usable for an agent, but: <phrase>; <phrase>.`; otherwise
+    `Not usable for an agent yet: N of the 5 required checks failed (names). Fix this first: <first failed detail>`
+    plus ` Warnings: names.` if any. Warning phrases: `no token counts, so context tracking will rely on
+    estimates`; `the model may call tools when none is needed`.
+
+## Errors
+
+- Never raised. A request error becomes `The request failed: <first 300 code points of the error>`; for
+  check 5 the text ` (the chat template may reject tool results)` is appended.
+- CUT_OFF text, used in checks 1 and 6: `The reply was empty at the output limit, probably used up by thinking:
+  raise the limit or turn thinking off.`
+- Skipped checks fail with details `skipped: the first request failed, so there is no reply to inspect.`,
+  `skipped: calls_a_tool failed, so there are no arguments to check.` and
+  `skipped: calls_a_tool failed, so there is no tool call to answer.`
+
+## Integration
+
+- Run once when you change the model or server settings, before building an agent on it.
+- `python3 probe.py` reads `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, prints one line per check and the
+  summary, and exits 1 if not usable. Only that block imports the client; `probe` itself imports nothing.
+- Use `reports_usage` to decide whether `02-context/auto-compact` must rely on estimates.
+- Server setup (llama.cpp, Ollama, LM Studio) is covered on the `connect` page.
+- Check 7 needs room for about 6,500 tokens. A smaller server window fails it, which is intended.
+
+## Design rationale
+
+- reports_usage reads reply 1: a separate request would add nothing, so the probe makes five requests.
+- Varied filler: one repeated sentence is easy for a model to skip and servers may compress or cache it
+  differently. The generator makes the text identical in all three languages.
+- Fact at the start: servers that overflow drop the oldest text first.
+- Truncation threshold: the estimate is rough, so the truncation message appears only below half of it.
+- Argument strictness: `Widget` and ` widget ` pass (the point is filling in a parameter, not copying
+  case); a missing parameter, wrong value or non-string fails.
+- Dependent checks are skipped, not run blindly. Check 6 does not depend on check 3.
+- Check 5 sends back only the call it answers: a second call without a result is rejected by some chat
+  templates.
+- Warnings: an agent can run on estimated token counts, and its loop survives an unneeded tool call
+  (the tool runs, its result goes back, the model carries on). No tool call at all, or an ignored result,
+  stops an agent, so those stay required.
+- Empty reply at `length`: thinking models often use the whole output on thinking; say so instead of blaming the
+  chat template. Applied to checks 1 and 6 only (check 3 and 7 keep their generic text).
+- Usage: a usage object without both counts is treated as absent in all three languages.
+- Field: checks 3 and 4 resemble the `simple` category of the Berkeley function-calling leaderboard, check 6
+  `irrelevance`, check 7 long context; llama.cpp's function-calling notes list DeepSeek R1 as reluctant to call
+  tools and warn that extreme KV-cache quantization can degrade tool calling. No agent was found shipping an
+  equivalent probe.
+- Digits only: a first run on a small local model answered "There are 7,243 widgets in stock."
+
+## Local-model notes
+
+- Tool call as text: some servers leave an unparsed call in `content`, some have no parser enabled. The client
+  rescues the `<tool_call>` text form; if it cannot, check 3 fails.
+- Malformed arguments: small models drop quotes or add trailing text; check 4 reports it.
+- Template rejects tool messages: the server error becomes the detail of check 5.
+- Ignored result: the made-up number makes it visible.
+- Compulsive tool calls: a small model called get_stock_count with item "Italy" for the Italy question (check 6).
+- Silent truncation: a small server context drops the start of the prompt with no error (check 7).
+- Empty replies are reported as such, not passed.
+
+## Files
+
+- `probe.py`, `probe.ts`, `probe.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 24 scripted cases (exact requests and report) and one live case.
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

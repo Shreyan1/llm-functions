@@ -1,0 +1,1556 @@
+{
+  "function": "llm client",
+  "scenarios": [
+    {
+      "name": "plain text reply with usage",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hi"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Hi.",
+          "usage": {
+            "prompt_tokens": 9,
+            "completion_tokens": 2,
+            "total_tokens": 11
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "Hi."
+              },
+              "usage": {
+                "prompt_tokens": 9,
+                "completion_tokens": 2
+              },
+              "finish_reason": "stop",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reply without usage gives usage null",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hi"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "Hi."
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "Hi."
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool call, and tools are sent in the request",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Read a.txt"
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a file",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "abc",
+              "name": "read_file",
+              "arguments": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "abc",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"a.txt\"}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Read a.txt"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a file",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finish reason becomes tool_calls when the server said stop",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Read a.txt"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "finish_reason": "stop",
+          "tool_calls": [
+            {
+              "id": "abc",
+              "name": "read_file",
+              "arguments": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "abc",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"a.txt\"}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Read a.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arguments sent as an object become a JSON string, key order kept",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Edit"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "x1",
+                "type": "function",
+                "function": {
+                  "name": "edit",
+                  "arguments": {
+                    "path": "naïve.txt",
+                    "old": "a",
+                    "new": "b",
+                    "count": 2,
+                    "all": false,
+                    "extra": null
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "x1",
+                    "type": "function",
+                    "function": {
+                      "name": "edit",
+                      "arguments": "{\"path\":\"naïve.txt\",\"old\":\"a\",\"new\":\"b\",\"count\":2,\"all\":false,\"extra\":null}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Edit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing arguments become an empty object string",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "List"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "x1",
+                "type": "function",
+                "function": {
+                  "name": "list_files"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "x1",
+                    "type": "function",
+                    "function": {
+                      "name": "list_files",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "List"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "malformed argument strings are passed through untouched",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Read"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "x1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.txt\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "x1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\": \"a.txt\""
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Read"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing tool call ids are invented and keep counting across calls",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "one"
+              }
+            ]
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "two"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "a",
+                  "arguments": "{}"
+                }
+              },
+              {
+                "id": "",
+                "type": "function",
+                "function": {
+                  "name": "b",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "given",
+                "type": "function",
+                "function": {
+                  "name": "c",
+                  "arguments": "{}"
+                }
+              },
+              {
+                "type": "function",
+                "function": {
+                  "name": "d",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "a",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "call_2",
+                    "type": "function",
+                    "function": {
+                      "name": "b",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            },
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "given",
+                    "type": "function",
+                    "function": {
+                      "name": "c",
+                      "arguments": "{}"
+                    }
+                  },
+                  {
+                    "id": "call_3",
+                    "type": "function",
+                    "function": {
+                      "name": "d",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "one"
+            }
+          ]
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "two"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "null content becomes an empty string",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hi"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": null
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": ""
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "think block is moved out of the content",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<think>\nSimple sum.\n</think>\n\nThe answer is 4."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "The answer is 4."
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": "Simple sum."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two think blocks",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<think>first</think>The answer <think> second </think>is 4."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "The answer is 4."
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": "first\nsecond"
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closing think tag without an opening one",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "Simple sum.\n</think>\nThe answer is 4."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "The answer is 4."
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": "Simple sum."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "opening think tag that never closes is left alone",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "Use the <think> tag like this."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "Use the <think> tag like this."
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reasoning_content field is returned as reasoning",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "4",
+            "reasoning_content": "Simple sum."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "4"
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": "Simple sum."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reasoning field wins over leaked think text",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "2+2?"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<think>leaked</think>4",
+            "reasoning": "From the field."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "4"
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": "From the field."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "2+2?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool call written as plain text is recovered",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Read a.txt"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "Let me look.\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}\n</tool_call>\n<tool_call>{\"name\": \"list_files\"}</tool_call>"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "Let me look.",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"a.txt\"}"
+                    }
+                  },
+                  {
+                    "id": "call_2",
+                    "type": "function",
+                    "function": {
+                      "name": "list_files",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Read a.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plain-text tool call with broken JSON is left as text",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Read a.txt"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<tool_call>{\"name\": \"read_file\", </tool_call>"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "<tool_call>{\"name\": \"read_file\", </tool_call>"
+              },
+              "usage": null,
+              "finish_reason": "stop",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Read a.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finish reason length is passed through",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Write a lot"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "content": "A long answer that was cut",
+          "finish_reason": "length",
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 4096
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "A long answer that was cut"
+              },
+              "usage": {
+                "prompt_tokens": 5,
+                "completion_tokens": 4096
+              },
+              "finish_reason": "length",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write a lot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "server error becomes an error with the status and body",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "hi"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "status": 500,
+          "error": "overloaded"
+        }
+      ],
+      "expect": {
+        "error": "HTTP 500: {\"error\": \"overloaded\"}"
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a reply cut off in the middle of a tool call keeps finish reason length",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Write the file"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "finish_reason": "length",
+          "raw_message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "w1",
+                "type": "function",
+                "function": {
+                  "name": "write_file",
+                  "arguments": "{\"path\":\"a.txt\",\"content\":\"line one\\nline tw"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "w1",
+                    "type": "function",
+                    "function": {
+                      "name": "write_file",
+                      "arguments": "{\"path\":\"a.txt\",\"content\":\"line one\\nline tw"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "length",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write the file"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool call written as Qwen3 XML text is recovered, values as strings",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Go"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "Checking.\n<tool_call>\n<function=write_file>\n<parameter=path>\nnotes/日本語.txt\n</parameter>\n<parameter=text>\nline one\nline two\n\n</parameter>\n<parameter=count>\n5\n</parameter>\n</function>\n</tool_call>"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "Checking.",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "write_file",
+                      "arguments": "{\"path\":\"notes/日本語.txt\",\"text\":\"line one\\nline two\\n\",\"count\":\"5\"}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Go"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plain-text JSON tool call with parameters instead of arguments is recovered",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Go"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<tool_call>{\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\"}}</tool_call>"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "arguments": "{\"city\":\"Paris\"}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Go"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "last plain-text tool call without a closing tag is recovered when it parses",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Go"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<tool_call>{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}</tool_call>\n<tool_call>\n{\"name\": \"list_files\", \"arguments\": {\"dir\": \"src\"}}\n"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"a.txt\"}"
+                    }
+                  },
+                  {
+                    "id": "call_2",
+                    "type": "function",
+                    "function": {
+                      "name": "list_files",
+                      "arguments": "{\"dir\":\"src\"}"
+                    }
+                  }
+                ]
+              },
+              "usage": null,
+              "finish_reason": "tool_calls",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Go"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unclosed plain-text tool call cut off mid-JSON is left as text",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Go"
+              }
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "raw_message": {
+            "role": "assistant",
+            "content": "<tool_call>{\"name\": \"read_file\", \"argu"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "expect": {
+        "result": {
+          "replies": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "<tool_call>{\"name\": \"read_file\", \"argu"
+              },
+              "usage": null,
+              "finish_reason": "length",
+              "reasoning": ""
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Go"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "answers a plain question",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "What is the capital of France? Answer with one word."
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.replies.0.message.content",
+          "op": "contains_i",
+          "value": "paris"
+        },
+        {
+          "path": "result.replies.0.message.content",
+          "op": "not_contains",
+          "value": "<think>"
+        },
+        {
+          "path": "result.replies.0.usage.prompt_tokens",
+          "op": "gte",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "calls a tool when one is needed",
+      "input": {
+        "calls": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Use the read_file tool to read the file notes.txt."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "description": "Read a text file and return its contents.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "description": "Path of the file"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "result.replies.0.finish_reason",
+          "op": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "path": "result.replies.0.message.tool_calls.0.function.name",
+          "op": "equals",
+          "value": "read_file"
+        },
+        {
+          "path": "result.replies.0.message.tool_calls.0.function.arguments",
+          "op": "contains",
+          "value": "notes.txt"
+        }
+      ]
+    }
+  ]
+}

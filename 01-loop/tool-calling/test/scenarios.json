@@ -1,0 +1,3723 @@
+{
+  "function": "tool_calling",
+  "scenarios": [
+    {
+      "name": "runs two calls in order and returns one tool message for each",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\":\"a.txt\"}"
+              }
+            },
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "add",
+                "arguments": "{\"a\":2,\"b\":3}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "hello"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "5"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a message without tool calls gives no results",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "Nothing to do."
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": []
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown tool name lists the tools that exist",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"a.txt\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: there is no tool named \"read\". Available tools: read_file, add, echo, fail, show_args. Call one of these by its exact name."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a tool that is defined but has no handler counts as unknown",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "add",
+                "arguments": "{\"a\":1,\"b\":2}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello"
+          }
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: there is no tool named \"add\". Available tools: read_file. Call one of these by its exact name."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are not valid JSON are quoted back with the expected parameters",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.txt\""
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for read_file are not valid JSON: {\"path\": \"a.txt\"\nExpected parameters: path (string, required).\nCall read_file again with the arguments as one JSON object."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are a JSON array are rejected",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "add",
+                "arguments": "[2, 3]"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for add must be a JSON object, not an array.\nExpected parameters: a (integer, required), b (integer, required).\nCall add again with the arguments as one JSON object."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments that are a plain JSON string are rejected",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "\"a.txt\""
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for read_file must be a JSON object, not a string.\nExpected parameters: path (string, required).\nCall read_file again with the arguments as one JSON object."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "missing, unknown and wrongly typed parameters are all reported at once",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "add",
+                "arguments": "{\"a\":\"five\",\"c\":1}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for add have problems:\n- missing required parameter \"b\"\n- \"a\" must be an integer, not a string\n- unknown parameter \"c\"\nExpected parameters: a (integer, required), b (integer, required).\nCall add again with corrected arguments."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a value outside the enum is reported with the allowed values",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "{\"count\":1,\"mode\":\"medium\",\"tags\":\"x\",\"options\":[]}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for show_args have problems:\n- \"mode\" must be one of \"fast\", \"slow\", not \"medium\"\n- \"tags\" must be an array, not a string\n- \"options\" must be an object, not an array\nExpected parameters: count (integer, required), ratio (number), verbose (boolean), mode (string), tags (array), options (object).\nCall show_args again with corrected arguments."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "repairs: double-encoded arguments, quoted whole numbers and quoted booleans",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "\"{\\\"count\\\":\\\"7\\\",\\\"ratio\\\":\\\"-2\\\",\\\"verbose\\\":\\\"true\\\",\\\"mode\\\":\\\"fast\\\"}\""
+              }
+            },
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "add",
+                "arguments": "{\"a\":\"40\",\"b\":2}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "{\"count\":7,\"ratio\":-2,\"verbose\":true,\"mode\":\"fast\"}"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "42"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "quoted numbers that are not whole or too long are not repaired",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "{\"count\":\"2.5\",\"ratio\":\"1234567890123456\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for show_args have problems:\n- \"count\" must be an integer, not a string\n- \"ratio\" must be a number, not a string\nExpected parameters: count (integer, required), ratio (number), verbose (boolean), mode (string), tags (array), options (object).\nCall show_args again with corrected arguments."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "empty arguments mean an empty object, and a failing handler is reported",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "fail",
+                "arguments": ""
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the tool fail failed: disk is full\nFix the problem or try a different approach."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a handler error for a missing file is passed to the model",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\":\"b.txt\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the tool read_file failed: no such file: b.txt\nFix the problem or try a different approach."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "long output keeps its start and end by code points, with a note in the middle",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"naïve café 😀 the middle part is cut 日本語 end 😀\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        },
+        "max_result_chars": 14
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "naïve c\n[... 31 characters not shown. Ask for a smaller part if you need them.]\n語 end 😀"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with an odd limit the start gets the extra character",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"naïve café 😀 the middle part is cut 日本語 end 😀\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        },
+        "max_result_chars": 15
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "naïve ca\n[... 30 characters not shown. Ask for a smaller part if you need them.]\n語 end 😀"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a limit of zero is rejected before any call runs",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"hello\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        },
+        "max_result_chars": 0
+      },
+      "replies": [],
+      "expect": {
+        "error": "tool_calling: max_result_chars must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative limit is rejected before any call runs",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"hello\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        },
+        "max_result_chars": -5
+      },
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "replies": [],
+      "expect": {
+        "error": "tool_calling: max_result_chars must be a positive integer"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "null for an optional parameter is dropped; null for a required one is an error",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "{\"count\":1,\"ratio\":null,\"mode\":null,\"extra\":null}"
+              }
+            },
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "{\"count\":null}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "{\"count\":1}"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "Error: the arguments for show_args have problems:\n- \"count\" must be an integer, not null\nExpected parameters: count (integer, required), ratio (number), verbose (boolean), mode (string), tags (array), options (object).\nCall show_args again with corrected arguments."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a raw newline and tab inside a string are escaped and the arguments parse",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"line 1\nline 2\tend\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "line 1\nline 2\tend"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a backslash before an invalid escape is doubled; valid escapes are kept",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"^\\d+$ in C:\\users\\new \\\"x\\\" \\u00e9\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "^\\d+$ in C:\\users\new \"x\" é"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "arguments still broken after the string repair are quoted back as sent",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"a\nb\",}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "Error: the arguments for echo are not valid JSON: {\"text\":\"a\nb\",}\nExpected parameters: text (string, required).\nCall echo again with the arguments as one JSON object."
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an empty result becomes a short placeholder",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"\"}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "(no output)"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII arguments and output pass through unchanged",
+      "input": {
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "arguments": "{\"text\":\"naïve café 😀 日本語\"}"
+              }
+            },
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "show_args",
+                "arguments": "{\"count\":1,\"tags\":[\"日本語\"],\"options\":{\"é\":true}}"
+              }
+            }
+          ]
+        },
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "echo",
+              "description": "Return the text unchanged.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "fail",
+              "description": "A tool that always fails.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "show_args",
+              "description": "Show the arguments it received.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "verbose": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "slow"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "content": "naïve café 😀 日本語"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_2",
+              "content": "{\"count\":1,\"tags\":[\"日本語\"],\"options\":{\"é\":true}}"
+            }
+          ]
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the driver asks the model, then runs the tool call it made",
+      "input": {
+        "request": "What does the file notes.txt say?",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "replies": [
+        {
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "notes.txt"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "result": {
+          "reply": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1_0",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\":\"notes.txt\"}"
+                }
+              }
+            ]
+          },
+          "messages": [
+            {
+              "role": "tool",
+              "tool_call_id": "call_1_0",
+              "content": "The staging port is 8443."
+            }
+          ]
+        }
+      },
+      "expect_requests": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What does the file notes.txt say?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "Read a text file.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "add",
+                "description": "Add two whole numbers.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    },
+                    "b": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "name": "the model reads a file and gets its content back",
+      "input": {
+        "request": "Use the read_file tool to read notes.txt.",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "checks": [
+        {
+          "path": "result.messages",
+          "op": "len_equals",
+          "value": 1
+        },
+        {
+          "path": "result.messages.0.content",
+          "op": "equals",
+          "value": "The staging port is 8443."
+        }
+      ]
+    },
+    {
+      "name": "the model adds two numbers with the add tool",
+      "input": {
+        "request": "Use the add tool to add 17 and 25.",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "description": "Read a text file.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "add",
+              "description": "Add two whole numbers.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "integer"
+                  },
+                  "b": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "a",
+                  "b"
+                ]
+              }
+            }
+          }
+        ],
+        "handlers": {
+          "read_file": {
+            "a.txt": "hello",
+            "notes.txt": "The staging port is 8443."
+          },
+          "add": "a + b",
+          "echo": "text",
+          "fail": "disk is full",
+          "show_args": "arguments as JSON"
+        }
+      },
+      "checks": [
+        {
+          "path": "result.messages",
+          "op": "len_equals",
+          "value": 1
+        },
+        {
+          "path": "result.messages.0.content",
+          "op": "equals",
+          "value": "42"
+        }
+      ]
+    }
+  ]
+}

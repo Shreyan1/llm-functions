@@ -1,0 +1,226 @@
+# tool-calling
+
+> Run the tool calls in an assistant message and return one `tool` message per call,
+> turning every failure into text the model can act on. Makes no model calls.
+> Independent reference code, not the source of any product.
+
+## Signatures
+
+    Python      run_tool_calls(message, tools, handlers, max_result_chars=8000) -> list
+                handlers: {name: function(args: dict) -> str}; raises ToolCallingError only for a bad limit
+    TypeScript  runToolCalls(message, tools, handlers, {maxResultChars?}) -> Promise<Message[]>
+                handlers: {[name]: (args) => string | Promise<string>}; throws only for a bad limit
+    Rust        run_tool_calls(message: &Value, tools: &[Value], handlers: &HashMap<String, Handler>,
+                               max_result_chars: usize) -> Result<Vec<Value>, String>
+                pub type Handler = Box<dyn Fn(&Value) -> Result<String, String>>
+
+## Inputs and outputs
+
+- `message`: an OpenAI-style assistant message. Only `tool_calls` is read; a
+  message without it (or with an empty list) gives `[]`.
+- `tools`: the OpenAI tool definitions sent to the model (`null`/`None` allowed in
+  Python and TypeScript). `function.parameters` is the JSON Schema used to check
+  the arguments; missing or not an object counts as `{}`. If two definitions share
+  a name, the later schema wins and the name keeps its first position.
+- `handlers`: tool name to function. The function receives the arguments as an
+  object, after repairs, and returns a string. To fail: raise (Python), throw
+  (TypeScript) or return `Err(text)` (Rust).
+- `max_result_chars`: content longer than this many Unicode code points is cut.
+  Default 8000. Must be a positive integer, checked before any call runs.
+- Returns `[{"role": "tool", "tool_call_id": call.id or "", "content": str}, ...]`,
+  one per call, in the order of `tool_calls`. The input is not modified.
+
+## Behaviour
+
+For each call, in order (the numbers match the step comments in the code):
+
+1. The name (`call.function.name`, `""` if missing) must have a tool definition
+   and a handler. Otherwise the content is the unknown-tool error, listing tools
+   that have both, in definition order, or `none`.
+2. Arguments (`call.function.arguments`):
+   - missing, `null`, or a string of only whitespace: `{}`;
+   - a string: parsed as JSON. Python rejects `NaN`/`Infinity` like `JSON.parse`.
+     If that fails, the text goes through the string repair (below) and is parsed
+     once more. If that fails too, the invalid-JSON error quotes the first 200 code
+     points of the ORIGINAL text, followed by `...` if longer;
+   - if the parsed value is itself a string, it is parsed once more (arguments
+     encoded twice). If that fails, the string is kept and step 3 rejects it;
+   - any other value (an object passed by the caller) is used as given.
+   String repair (`repair_strings` / `repairStrings`), one hand-written pass over
+   the characters, tracking whether it is inside a `"..."` literal (a `"` toggles
+   it, except as part of an escape). Inside a literal only:
+   - `\` followed by `"`, `\`, `/`, `b`, `f`, `n`, `r`, `t`, or `u` plus four hex
+     digits is a valid escape and is copied unchanged (both characters);
+   - any other `\` (including one at the very end) is written as `\\`, so `\d`
+     becomes the two characters backslash and `d`;
+   - a raw newline, carriage return or tab is written as `\n`, `\r`, `\t`.
+   Everything outside literals is copied. A valid document is never changed, and
+   the repair runs only after a failed parse. Note `C:\new` still means a newline:
+   `\n` is a valid escape.
+3. The arguments must be a JSON object. Otherwise the not-an-object error names the
+   type: `null`, `a boolean`, `a number`, `a string`, `an array`.
+4. Keys whose value is `null` and that are not in `required` are removed from the
+   arguments (whether or not `properties` lists them): they are not checked and not
+   passed to the handler. A `null` for a required key stays and fails the type
+   check (`"count" must be an integer, not null`), as before.
+   Check against the schema (top level only). All problems are collected, in this
+   order:
+   - each string in `required` that is not a key of the arguments:
+     `missing required parameter "<key>"`;
+   - if `properties` is not an object, nothing more is checked and any keys are
+     accepted. Otherwise, for each argument key in order:
+     - not in `properties`: `unknown parameter "<key>"` (an empty `properties` object
+       makes every key unknown);
+     - repairs, by the parameter's `type` (a string; anything else counts as no type):
+       a string matching `^-?[0-9]{1,15}$` becomes an integer where the type is
+       `integer` or `number`; exactly `"true"`/`"false"` become booleans where it is
+       `boolean`. Nothing else is repaired (`"2.5"`, 16 or more digits, `"TRUE"`);
+     - type check for `string`, `number`, `integer`, `boolean`, `array`, `object`.
+       `integer` accepts any number with no fractional part (`3.0` passes). Booleans
+       are never numbers. Other type names are not enforced:
+       `"<key>" must be <a string|a number|an integer|...>, not <kind>`;
+     - only if the type check passed: if the spec has an `enum` list, the value's
+       compact JSON text must equal one entry's compact JSON text (so `true` is not
+       `1`): `"<key>" must be one of <entries as JSON, comma-separated>, not <value as
+       JSON, cut to 200 code points + "...">`. Known difference: TypeScript has one
+       number type, so `1.0` sent for an enum entry `1` prints as `1` and is accepted;
+       Python and Rust print `1.0` and reject it.
+   Any problem gives the problems error, one `- ` line per problem.
+5. The handler runs with the repaired arguments. Its string is the content. A
+   failure gives the handler error; an empty failure text becomes `(no message)`.
+   TypeScript uses `e.message` for an `Error`, else `String(e)`.
+6. Empty content becomes `(no output)`. Content over `max_result_chars` (N) code
+   points keeps its first ceil(N/2) and its last floor(N/2) code points, with the
+   clip note on its own line between them. The note is added on top of the limit.
+
+## Errors
+
+One is raised (Python `ToolCallingError`, TypeScript `Error`, Rust `Err`), before any
+call runs, when `max_result_chars` is not a positive integer:
+
+    tool_calling: max_result_chars must be a positive integer
+
+Every other problem is reported, not raised. These are the exact tool-message contents (`<expected>` is
+`\nExpected parameters: <key> (<type or "any">[, required]), ....` built from
+`properties` in schema order, or empty when `properties` is missing or empty):
+
+    Error: there is no tool named "<name>". Available tools: <a, b or none>. Call one of these by its exact name.
+    Error: the arguments for <name> are not valid JSON: <preview><expected>\nCall <name> again with the arguments as one JSON object.
+    Error: the arguments for <name> must be a JSON object, not <kind>.<expected>\nCall <name> again with the arguments as one JSON object.
+    Error: the arguments for <name> have problems:\n- <problem>\n- <problem><expected>\nCall <name> again with corrected arguments.
+    Error: the tool <name> failed: <message>\nFix the problem or try a different approach.
+    <first ceil(N/2) code points>\n[... <M> characters not shown. Ask for a smaller part if you need them.]\n<last floor(N/2) code points>
+    (no output)
+
+## Integration
+
+- Agent loop: `reply = llm(messages, tools)`; append `reply["message"]`; if it has
+  `tool_calls`, append `run_tool_calls(reply["message"], tools, handlers)` and call
+  the model again. With `01-loop/agent-loop`, pass
+  `lambda m: run_tool_calls(m, tools, handlers)` as its `run_tools` argument.
+- Pass the same `tools` you sent to the model, so the check matches what the model saw.
+- Tool calls written as text (`<tool_call>` blocks) are recovered by the client in
+  `00-start-here/client`, before this function sees the message.
+- Handler bugs become tool results, not stack traces. Log inside your handlers if
+  you need them.
+- Handlers own their defaults: a missing optional parameter is simply absent.
+- Python and TypeScript handlers may do anything; TypeScript awaits them one at a
+  time, in order. Rust handlers are `Fn`, so they cannot mutate captured state
+  without a `RefCell` or `Mutex`.
+- Rust: parameter order in messages follows the schema's key order only with
+  serde_json's `preserve_order` feature; otherwise it is alphabetical.
+
+## Design rationale
+
+**Report problems, never raise.** Every failure, including a bug in your own
+handler, becomes a tool result. The loop goes on, and the model gets a chance to
+recover. The cost is that your own bugs show up as tool errors rather than stack
+traces.
+
+**Reject unknown parameters rather than ignore them.** A model that writes
+`max_line` instead of `max_lines` meant something. Dropped silently, the tool runs
+with the default and the model believes its setting was applied. Rejecting costs
+one more turn but keeps the model's picture of what happened true. A schema with no
+`properties` accepts any keys, because there is nothing to compare them with.
+
+**All problems in one message.** Reporting only the first would make the model fix
+one per turn.
+
+**The expected parameters in every argument error.** The model must resend the
+whole call; listing the parameters with their types lets it rebuild the call
+without going back to the tool definition.
+
+**Which repairs, and which not.** A repair is made only if there is one obvious
+meaning and getting it wrong cannot do harm:
+- empty arguments mean `{}` (models often send `""` for a tool with no parameters);
+- arguments encoded twice are decoded once more; the result is still validated;
+- quoted whole numbers, only where the schema says `integer` or `number`, and only
+  `-?[0-9]{1,15}`: up to 15 digits every language reads the number exactly; beyond
+  that JavaScript would round it. `"2.5"` is not repaired, to keep floating-point
+  numbers, which the languages print differently, out of the results;
+- quoted booleans, only the exact strings `"true"` and `"false"`, only where the
+  schema says `boolean`.
+- raw newlines, returns and tabs inside string literals, and a backslash that starts
+  an invalid escape (`\d` in a regex, `\s` in a path): small models write code and
+  regexes into arguments this way. The repair touches only string literals, cannot
+  change a valid document, and runs only after the first parse failed. The error
+  quotes the original text, so the model sees what it really sent;
+- `null` for a parameter that is not required means "not given". Small models often
+  send `"offset": null`; rejecting it costs a turn for no benefit. A `null` for a
+  required parameter is still an error, because the handler needs a value.
+Not repaired: broken JSON structure (trailing commas, single quotes, a missing
+brace), because every fix is a guess; near-miss tool names (`Read_File`, `readfile`), because running
+the wrong tool is worse than asking; a single value where an array is expected;
+missing parameters, even ones with a `default`, because the handler should own its
+defaults. Repairs are silent: the model is not told, since its call worked.
+
+**Enum comparison as JSON text.** Comparing the compact JSON of the value with that
+of each entry is one rule all three languages implement the same way, and it keeps
+`true` and `1` apart.
+
+**Schema subset.** Only top-level `type`, `required`, `enum` and `properties`.
+`minimum`, `pattern`, `items`, nested `properties`, `additionalProperties`, `oneOf`
+and lists of types are ignored, not enforced. A full validator is many times the
+size of this file.
+
+**How much output to keep.** 8,000 characters is about 2,000 tokens, an eighth of a
+16,000-token window. The cut keeps the first half and the last half of that budget:
+a file or listing starts with what matters, while compiler errors, test summaries
+and stack traces come last. The note sits between them, on its own line, and tells
+the model to ask for a smaller part. Codex CLI (`truncate.rs`) and mini-swe-agent
+keep head and tail the same way; Claude Code documents a head-and-tail excerpt for
+failing commands.
+
+**Where the field differs.** Codex CLI does no argument repairs and returns the
+parser's error. pi repairs string literals as we do and also coerces more (a single
+value to an array, `null` for an optional property). Our error text is longer than
+both, listing tools and parameters, because 2-4B models do not re-read schemas well.
+
+**Placeholder for empty output.** Some chat templates drop or reject a tool message
+with empty content, and a model that sees nothing may call the same tool again.
+`(no output)` says the call ran.
+
+## Local-model notes
+
+- LM Studio documents that a tool call it cannot parse is left in
+  `message.content`; the client recovers `<tool_call>` blocks written as text.
+- vLLM documents that in `auto` tool-choice mode the arguments may not match the
+  schema; step 4 says exactly which parameter is wrong.
+- Small models invent tool names (step 1 lists the real ones), send broken JSON
+  (step 2 repairs string literals, else quotes it back with the expected
+  parameters), quote numbers and booleans, send `null` for optional parameters and
+  empty or double-encoded arguments (repaired), and can produce huge or empty
+  output (step 6).
+- Live cases (a file read, an addition) pass 3/3 on Qwen3.5 2B, Llama 3.2 3B and
+  Gemma 4 E2B in all three languages, and 0/3 on Llama 3.2 1B and
+  DeepSeek-R1-Distill-Qwen 1.5B (whose chat template drops tools); see `VERIFIED`.
+
+## Files
+
+- `tool_calling.py`, `tool_calling.ts`, `tool_calling.rs`: the three
+  implementations, same steps.
+- `test/scenarios.json`: scripted cases and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; fake handlers
+  `read_file`, `add`, `echo`, `show_args`, `fail` built from the input table.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

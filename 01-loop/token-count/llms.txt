@@ -1,0 +1,146 @@
+# token-count
+
+> Estimate request size and context-window use from ceil(utf8_bytes / 4), with per-mille calibration from server usage. No tokenizer, no model call. Independent reference code, not the source of any product. Known as `/context` in Claude Code and the token usage line of `/status` in Codex CLI; this file does not describe how either is built.
+
+## Signatures
+
+    Python      count_tokens(messages, tools=None, calibration=None) -> int
+                context_report(messages, tools, context_window, usage=None, calibration=None,
+                               usage_messages=0) -> dict
+                calibrate(estimated, reported) -> int
+                raises TokenCountError
+    TypeScript  countTokens(messages, tools = null, calibration = null): number
+                contextReport(messages, tools, contextWindow, usage = null, calibration = null,
+                              usageMessages = 0): Report
+                calibrate(estimated, reported): number
+                throws Error
+    Rust        count_tokens(messages: &[Value], tools: &[Value], calibration: Option<i64>) -> Result<i64, String>
+                context_report(messages: &[Value], tools: &[Value], context_window: i64,
+                               usage: Option<&Value>, calibration: Option<i64>,
+                               usage_messages: usize) -> Result<Value, String>
+                calibrate(estimated: i64, reported: i64) -> Result<i64, String>
+                (an empty tools slice means no tools)
+
+## Inputs and outputs
+
+- `messages`, `tools`: OpenAI chat-format messages and tool definitions. Not modified.
+- `calibration`: positive integer in per-mille (1000 = no change), or none.
+- `context_window`: positive integer.
+- `usage`: `{"prompt_tokens": int, ...}` or none, as returned by the client.
+- `usage_messages`: how many messages (from the start) the request that produced `usage` held.
+  0 means not given (same convention as `02-context/auto-compact`).
+- `count_tokens` returns an integer.
+- `context_report` returns `system`, `tools`, `user`, `assistant`, `tool_calls`, `tool_results`
+  (integers), `total`, `free`, `percent`, `largest` (list of `{index, role, tokens}`, at most 3),
+  and `source` (`"reported"` or `"estimated"`).
+- `calibrate` returns an integer per-mille ratio.
+
+## Behaviour
+
+1. A piece of text costs ceil(utf8 bytes / 4). Anything that is not a string costs 0.
+2. A message costs 4 (role and template markers), plus its `content`, plus its `tool_call_id`,
+   plus for each tool call the call `id`, `function.name` and `function.arguments`. Each is rounded
+   up separately. Arguments are counted as text and never parsed.
+3. Each tool definition is written as compact JSON (no spaces, key order kept, non-ASCII not
+   escaped) and counted as its own piece.
+4. `count_tokens` is the scaled tool tokens plus the scaled (own + calls) of every message.
+5. Scaling is `(n * calibration + 500) // 1000` (half up), applied to each message and to the
+   tool block separately, so the report's parts add up to the total. No calibration means no change.
+6. `context_report` puts each message into a kind by role: `system`, `assistant`, `tool` (as
+   `tool_results`); any other role, or none, counts as `user`. Tool calls are moved out of the
+   message that carries them into `tool_calls`.
+7. Let `n = usage_messages`, or the number of messages if it is 0. If `usage.prompt_tokens` is a
+   positive integer and `n <= len(messages)`: the calibration is `calibrate(seen, prompt_tokens)`
+   where `seen` is the raw estimate of the tool definitions plus `messages[:n]` (none if `seen` is
+   0), `total = prompt_tokens + sum of the scaled (own + calls) of messages[n:]`, and `source` is
+   `"reported"`. It wins over a `calibration` argument. Otherwise `total` is the sum of the kinds
+   and `source` is `"estimated"`. A null, missing or non-positive `prompt_tokens`, or an `n` larger
+   than the conversation (stale: it was compacted since), is ignored. The parts can differ from
+   `total` by rounding, and by more when the ratio was clamped (rule 10).
+   Known limitation: with `usage_messages` left at 0, `usage` must belong to a request of exactly
+   these messages. If the usage is from an earlier request, the total leaves out the reply and the
+   messages added since, so it reads low. Pass `usage_messages` to avoid that; the reply itself is
+   then counted as one of the later messages.
+8. `free = max(0, context_window - total)`; `percent = total * 100 // context_window`
+   (may pass 100).
+9. `largest`: the three biggest messages by scaled size (calls included), biggest first, ties by
+   lower index; fewer if there are fewer messages.
+10. `calibrate(estimated, reported) = (reported * 1000 + estimated // 2) // estimated`, clamped to
+    500..2000 (0.5x to 2x), so one bad sample (a truncated prompt, a template quirk) cannot skew
+    later estimates.
+11. Integer arguments (`context_window`, `calibration`, both `calibrate` arguments, `prompt_tokens`)
+    reject booleans in all three languages. The Rust driver turns a present non-integer
+    `calibration` into 0, so it fails the same way.
+
+## Errors
+
+- `token_count: context_window must be a positive integer`
+- `token_count: calibration must be a positive integer (per-mille)`
+- `token_count: calibrate needs two positive integers`
+
+## Integration
+
+- Run `count_tokens` before each request; compare with the window, then compact, clear tool
+  results or warn.
+- After each reply with `usage`, call `calibrate(estimate, usage.prompt_tokens)` and pass the ratio
+  to later calls while the content stays similar (same language, same kind of code).
+- To measure the current conversation, pass `usage` of the last reply and `usage_messages` = the
+  number of messages that request held (as `auto_compact` takes them). After a compaction the
+  count is stale; pass 0 or none.
+- `usage` can be null on some servers; the estimate is the fallback.
+- Nothing here calls a model or imports another file of this project.
+
+## Design rationale
+
+**Bytes divided by four.** Tokenizers average roughly four characters per token for English text
+and code. Cheap, needs no data files, gives the same integer in every language. A rule of thumb.
+
+**Bytes, not characters.** `é` is one character but two bytes, `😀` four, each Japanese character
+three. Tokenizers work on bytes underneath and non-Latin text usually takes more tokens per
+character. `naïve café 😀 日本語` is 15 characters, 27 bytes, 7 tokens (not 4).
+
+**Where it is wrong.** No error figures were measured, so none are quoted. Code with many short
+symbols, numbers, punctuation and long unusual identifiers usually takes more tokens than bytes/4,
+so the estimate runs low. Plain English prose fits best. Other languages vary by language and model.
+Repeated boilerplate can go the other way. Chat templates add model-specific markers; the flat 4 per
+message is a guess. Keep a safety margin.
+
+**No real tokenizer.** Each model has its own, so the right one with the right files would be needed
+for every model a user might run. llama.cpp's server has `/tokenize`, but Ollama's OpenAI-compatible
+route has none, so code for any server cannot rely on one.
+
+**Server usage is the best number.** `usage.prompt_tokens` is exact for the messages just sent,
+template included. `calibrate` turns it into a ratio for later estimates.
+
+**Clamp.** The ratio from one sample can be wrong (the server truncated the prompt, a template
+quirk). Gemini CLI's source clamps its learned multiplier to 0.5..2.0; this does the same, with
+no smoothing and no state.
+
+**Reported plus tail.** Codex CLI's and pi's sources both take the last reported usage and add an
+estimate of what came after it. Using `prompt_tokens` alone as the total leaves out the reply and
+any tool result appended since, the wrong direction for a compaction trigger.
+
+**Integer arithmetic only.** Per-text round up, calibration half up, percent round down. No floats,
+so all three languages print identical integers.
+
+**Window smaller than the total.** `free` is 0 and `percent` exceeds 100 (572 for a total of 572 in
+a window of 100): the overflow stays visible while `free` is safe as a budget.
+
+## Local-model notes
+
+- No `usage` in the reply (client returns None): fall back to the estimate.
+- Ollama's OpenAI route has no token-count endpoint.
+- Windows of 4,000 to 16,000 tokens make a 20% error matter; calibrate after the first reply.
+- Broken JSON in `arguments` is counted as plain text.
+- `content` missing or `null` counts as empty.
+- The live case sends one code prompt and checks that the reported `prompt_tokens` is positive,
+  the estimate is positive, and the two are within a factor of three. It has not been run against
+  a real server for this write-up.
+
+## Files
+
+- `token_count.py`, `token_count.ts`, `token_count.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 35 scripted cases and one live case.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; `fn` picks count, calibrate, report or compare.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

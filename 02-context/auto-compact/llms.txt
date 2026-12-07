@@ -1,0 +1,179 @@
+# auto-compact
+
+> Before each model call, decide whether the conversation is too big and, if it is,
+> compact it so that it fits again. Independent reference code, not the source of
+> any product. Known as auto-compaction in Claude Code (`/autocompact`) and Codex CLI
+> (`model_auto_compact_token_limit`); this file does not describe how either is built.
+
+## Signatures
+
+    Python      auto_compact(messages, compact, context_window, reserve_output=2048,
+                             trigger_tokens=None, usage=None, usage_messages=0) -> dict
+                raises AutoCompactError
+                compact(messages, keep_last) -> list
+    TypeScript  autoCompact(messages, compact, contextWindow,
+                            {reserveOutput?, triggerTokens?, usage?, usageMessages?}) -> Promise<Result>
+                throws Error
+                compact: (messages: Message[], keepLast: number) => Promise<Message[]>
+    Rust        auto_compact(messages: &[Value], compact: &dyn Fn(&[Value], usize) -> Result<Vec<Value>, String>,
+                             context_window: usize, reserve_output: usize, trigger_tokens: Option<usize>,
+                             usage: Option<&Value>, usage_messages: usize) -> Result<Value, String>
+
+Typical `compact` argument, using 02-context/compact:
+
+    Python      lambda m, k: compact(m, llm, keep_last=k)
+    TypeScript  (m, k) => compact(m, llm, { keepLast: k })
+    Rust        |m: &[Value], k| compact::compact(m, &llm, "", k, 2000)
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages, the conversation about to be sent. Not modified.
+- `compact(messages, keep_last)`: does the summarising; must return a new list that
+  keeps the last `keep_last` messages unchanged. Called zero, one or two times.
+- `context_window`: the model's context size in tokens.
+- `reserve_output`: tokens kept free for the reply. Default 2048.
+- `trigger_tokens`: prompt size above which to compact. Default (None / null)
+  `floor((context_window - reserve_output) * 9 / 10)`. Never above the room.
+- `usage`: the `usage` of the last reply, `{"prompt_tokens": int, ...}` or None.
+- `usage_messages`: how many messages (from the start) the request that produced
+  `usage` contained. 0 means unknown, and `usage` is then ignored.
+- Returns `{"messages": [...], "compacted": bool, "tokens_before": int, "tokens_after": int}`.
+  When not compacted, `messages` is a copy of the input and `tokens_after == tokens_before`.
+
+## Behaviour
+
+1. `room = context_window - reserve_output`. If `room <= 0`, error.
+   `trigger = min(trigger_tokens if given, else floor(room * 9 / 10), room)`.
+2. Estimate per message: `4 + ceil(bytes / 4)` where `bytes` is the UTF-8 length
+   of `content` plus, for each tool call, the UTF-8 length of the function name and
+   of the arguments string. The 4 stands for the template's role markers.
+3. Measure. If `usage.prompt_tokens` is an integer and `0 < usage_messages <= len(messages)`:
+   `hidden = max(0, prompt_tokens - estimate(messages[:usage_messages]))`,
+   `before = prompt_tokens + estimate(messages[usage_messages:])`.
+   Otherwise `before = estimate(messages)`, `hidden = 0`.
+4. If `before <= trigger`: return unchanged, `compacted: false`, no call to `compact`.
+5. Choose the tail to keep word for word:
+   - `start` = number of leading `system` messages;
+   - `last_user` = index of the last `user` message at or after `start`, or `len(messages)`;
+   - walk back from the end while the cut is after `last_user` and the tail plus the
+     next message stays within `floor(trigger / 4)`;
+   - then move the cut forward past any `tool` messages (their call is summarised);
+   - if the cut is at or before `start`, keep 0; else keep `len(messages) - cut`.
+6. Attempts: `[keep_last, 0]`, or `[0]` when `keep_last` is 0. For each:
+   - `result = compact(messages, keep)`;
+   - if the input ended on a `user` or `tool` message and `result` ends on an
+     `assistant` message, append `{"role": "user", "content": "Continue the task from where you left off."}`;
+   - `after = estimate(result) + hidden`; if `after <= trigger`, return with
+     `compacted: true`.
+7. If no attempt fits, error (below). There is no third attempt.
+
+## Errors
+
+- `auto_compact: reserve_output must be smaller than context_window`
+- `auto_compact: still <after> tokens after compacting, over the limit of <trigger>; not compacting again`
+  (`<after>` is the measure of the last attempt).
+- Errors from `compact` (and so from `llm`) propagate unchanged. With the `compact` in
+  02-context/compact these include `compact: the model returned an empty summary`,
+  the "cut off before any summary was written" error, and
+  `compact: the summary was cut off at the output limit. Raise the output limit and try again`
+  (finish_reason "length" with some text).
+
+## Integration
+
+- Call it before every model call, passing the `usage` of the previous reply and the
+  number of messages that request contained:
+
+      usage, sent = None, 0
+      while True:
+          messages = auto_compact(messages, summarise, 16000, usage=usage, usage_messages=sent)["messages"]
+          reply = llm(messages, tools)
+          usage, sent = reply["usage"], len(messages)
+          messages.append(reply["message"])
+          # run tools, append results, stop when done
+
+- After a compaction `len(messages)` shrinks, so a stale `usage_messages` larger than
+  the conversation is detected and ignored automatically.
+- The function keeps no state between calls, so it cannot notice thrashing across turns.
+  On the error, the caller decides: start a new session, use a bigger window, or
+  shorten the system prompt.
+- `reserve_output` (default 2048) is room for the next reply. The summary request made
+  right after a trigger also needs output room: a summary cut off at the output limit
+  makes `compact` raise. 2048 suits 8K to 32K windows; with large windows reserve more
+  (pi reserves 16,384 by default, the Cline SDK gives its summariser 8,192).
+- Anything that lived only in old tool output is gone after compaction; re-read files
+  if the task needs them.
+
+## Design rationale
+
+**A fraction or a number of tokens?** A fixed margin ("compact when 13,000 tokens are
+left") does not work across window sizes: 13,000 is most of a 16K window and almost
+nothing of a 1M one. A fraction scales, but what must stay free is really an amount
+(the next tool result, the reply). So the trigger is a number of tokens, defaulting to
+90% of the room for the prompt. Claude Code's documentation states its threshold in tokens.
+
+**Whose count to trust?** The byte estimate is cheap and needs no tokenizer, but it is
+an average. Code, JSON and non-English text often take more tokens per byte, so the
+estimate can under-count, the dangerous direction. It also cannot see what the server
+adds: tool definitions and the chat template. `prompt_tokens` is exact for the
+messages the server saw, so it is used for those and only the messages appended since
+are estimated.
+
+**`hidden`.** The difference between the reported count and the estimate of the same
+messages is added back when the compacted result is measured, because tool
+definitions and the template are still there afterwards. When the tokenizer, not the
+overhead, caused the difference this over-counts the result, the safe direction.
+
+**Stale counts.** If `usage_messages` is larger than the conversation, it was compacted
+after that reply and the number describes a conversation that no longer exists; using
+it would compact again for no reason.
+
+**How much to keep word for word.** From the last user message on, the model sees the
+request it is working on and every tool result since, exactly: what it needs in the
+middle of a task. One tool result can be bigger than the window, so the tail is capped
+at a quarter of the trigger, which also leaves the result well under the trigger so
+the next turn does not compact again at once. A kept tail never starts with a tool
+result whose call was summarised.
+
+**Where the field stands.** The 90% default matches Codex (`auto_compact_token_limit`
+defaults to 90% of the window); Cline uses 81% and goose 80%. Measuring as the last
+reported count plus an estimate of newer messages is what pi and opencode do. The
+quarter-of-trigger tail cap differs from pi and opencode (fixed budgets of about 20k and
+15k tokens), which suits small windows. Cline never summarises away the latest user
+prompt; this function does when the cap excludes it (see below). The CONTINUE message
+is our own addition for small models.
+
+**Why the latest user message is not always kept.** `compact` keeps a contiguous tail
+(`keep_last`), so keeping the last user message means keeping every tool result after
+it. When those results are bigger than the cap, keeping them would usually leave the
+result over the trigger, cost a second summary call, and then summarise the user
+message anyway in the keep-nothing retry. The summary request asks for the goal and
+the next step, which carries the request forward.
+
+**Two tries.** The second keeps nothing, the smallest result `compact` can make. If
+that does not fit, the summary or the system messages alone are too big, and
+compacting again would summarise a summary and lose more each time.
+
+**Measure after, not trust.** `compact` does not promise a short summary, so the
+result is always measured. It is an estimate, not a model call.
+
+## Local-model notes
+
+- Some servers report no `usage`; the client gives None and the estimate is used.
+- The estimate is low for code and non-English text on some tokenizers; pass `usage`
+  whenever available. The default 10% gap absorbs some of the rest.
+- When nothing is kept, `compact` ends on its own assistant acknowledgement. If the
+  model was due to speak, many small models then write nothing or repeat the last
+  message, hence the CONTINUE user message.
+- Two user messages in a row and a tool result without its call are rejected by some
+  chat templates; the tail never starts with a tool result, and `compact` inserts its
+  acknowledgement between the summary and a following user message.
+- llama.cpp reuses its prompt cache only while the start of the prompt is unchanged, so
+  every compaction reprocesses the whole prompt: compact rarely and in one large step.
+
+## Files
+
+- `auto_compact.py`, `auto_compact.ts`, `auto_compact.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact output and requests) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; they wire in the real `compact`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

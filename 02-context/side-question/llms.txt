@@ -1,0 +1,119 @@
+# side-question
+
+> Answer a quick question about a conversation without changing it, in one model call with no tools.
+> Independent reference code, not the source of any product. Known as `/btw` in Claude Code and
+> `/side` or `/btw` in Codex CLI; this file does not describe how either is built.
+
+## Signatures
+
+    Python      side_question(messages, llm, question, tools=None) -> str
+                raises SideQuestionError
+    TypeScript  sideQuestion(messages, llm, question, tools = null) -> Promise<string>
+                throws Error
+    Rust        side_question(messages: &[Value], llm: &dyn Fn(&[Value], &[Value]) -> Result<Value, String>,
+                              question: &str, tools: &[Value]) -> Result<String, String>
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages, in any state, including mid-turn. Not modified.
+- `llm(messages, tools)`: called exactly once. Only `reply["message"]` is read (`content`, `tool_calls`).
+- `question`: the user's question, appended to the instruction `REQUEST`.
+- `tools`: optional tool definitions (Python `None`, TypeScript `null`, Rust `&[]` = none). Passed to `llm` unchanged. Never run.
+- Returns the trimmed answer string. Nothing else: no usage, no new message list.
+
+## Behaviour
+
+1. A blank question (empty or whitespace only) is an error; the model is not called.
+2. The request starts as a copy of `messages`.
+3. Find the last `assistant` message. If it exists and every message after it has role `tool`
+   (including none), then for each of its `tool_calls`, in order, whose `id` has no `tool` message
+   with that `tool_call_id`, append `{"role":"tool","tool_call_id":<id>,"content":"(still running)"}`.
+   If anything other than `tool` follows the assistant message, nothing is added.
+4. If the request now ends with a `user` message, append `{"role":"assistant","content":"(working on it)"}`.
+5. Append `{"role":"user","content": REQUEST + question}`, where REQUEST is:
+
+       This is a side question about the conversation above. It is not part of the task.
+       Answer it briefly, using only what is in the conversation above.
+       Do not continue the task and do not call any tools.
+       If the conversation does not contain the answer, say so.
+
+       Question: 
+
+   (ends with "Question: " and a space).
+6. Call `llm(request, tools)` once.
+7. answer = reply content with surrounding whitespace removed. If it is not empty, return it. Any tool
+   call in the reply is ignored (never run) and no note is added to the answer.
+8. If the answer is empty and the reply has a tool call, raise the tool-call error naming the first call.
+9. Otherwise (empty answer, no call) raise the empty-answer error.
+
+Endings of the copy: assistant with calls and no results gets a placeholder per call; with some
+results gets placeholders for the missing ones; ending in a user message gets the bridge; all
+results present or no assistant message gets the question directly.
+
+## Errors
+
+- `side_question: the question is empty`
+- `side_question: the model called the tool NAME instead of answering` (only when there is a call and no text; NAME is the first call's name)
+- `side_question: the model returned an empty answer`
+- Errors from `llm` propagate unchanged.
+
+## Integration
+
+- Pass a snapshot of the live message list (for example `list(messages)`); do not append the question or answer.
+- The function reads only and writes nothing, so it can run while the main loop continues. The answer
+  reflects the conversation at the moment of the call. If the loop runs on another thread, hand over a
+  snapshot taken between two appends.
+- If the conversation already fills the context window, the side request will not fit; run `compact` first.
+- Pass the main loop's `tools` only to keep the request prefix identical (see rationale); they are never run.
+
+## Design rationale
+
+- Send the messages as they are, not rendered to text (unlike `compact`). The answer needs precise
+  details (a path, a port, a number from a tool result) that text rendering and clipping would discard.
+  The request is small (one message, short answer), so the risk of the model wandering off is lower,
+  and the instruction forbids it. Speed matters: the user asked while the agent was busy.
+- Prompt cache: a server with prompt caching reuses the processed start of a prompt when a later request
+  begins with the same text. The side request begins with exactly the main conversation, so only the
+  question needs processing. Hence existing messages are never edited; the placeholders and bridge are
+  added after them. Whether a server does this depends on the server and its settings.
+- The tool list can break reuse: on servers whose chat template writes tool definitions into the start
+  of the prompt, a request without them differs from the first definition onward. So `tools` is optional
+  and passed through unchanged. A small model that sees tool definitions is more likely to try one, so
+  pass it only when the cache gain is worth it. Default is none so it works on servers without caching.
+- Placeholders instead of dropping the unfinished assistant message: dropping would also orphan its
+  finished results, and the model would no longer see what the agent is doing now (a likely question).
+  Placeholders keep every real message and byte of the prefix, and `(still running)` is true. Small risk
+  that the model reads it as a real result; the instruction says to answer from the conversation.
+- Bridge instead of merging into a pending user message: merging changes a message already sent (the cached
+  prefix ends one message earlier) and the model may read the pending request and the question as one and
+  start the task. The cost is a made-up assistant turn, so its text is a plain parenthesis.
+- A tool call is never run (there is no runner here). If the reply also has text, the text is returned and the
+  call ignored: small models often answer and also emit a call, and discarding the answer helps nobody. With a
+  call and no text there is nothing to return, so it is an error. An empty reply is an error because an empty
+  string looks like a real answer to the code that displays it.
+- Field, for choosing: Claude Code's docs say /btw has no tool access and gives a single response, and that when
+  the model writes tool calls as text the answer ends with a note that nothing was executed (we add no note).
+  Codex CLI's source (codex-rs/context-fragments/src/side_conversation.rs) forks the thread, marks earlier
+  history as reference context only, and allows non-mutating tools. We follow the first: no tool runner needed.
+  https://code.claude.com/docs/en/interactive-mode
+- Only the last assistant message is checked for pending calls; earlier ones are assumed finished.
+
+## Local-model notes
+
+- Tool call without a result: chat templates often reject it; step 3 adds placeholders.
+- Two user messages in a row: some templates reject it; step 4 bridges.
+- The model carries on with the task: small models continue the conversation they see. The instruction
+  says not to and ends with a clearly marked question; if it still calls a tool the caller gets an error and can ask again.
+- Tool calls written as text (`<tool_call>...</tool_call>`): the client turns them into real tool calls and
+  steps 7 to 9 handle them (a call alone is an error) instead of returning markup as an answer.
+- Thinking text: the client removes `<think>` blocks before this function sees the reply. If the model only
+  thinks, the answer is empty and the empty-answer error is raised.
+- A model asked about something the conversation never said may invent it. The instruction asks it to say
+  so; check live with a question whose answer is not there.
+
+## Files
+
+- `side_question.py`, `side_question.ts`, `side_question.rs`: the same function in three languages.
+- `README.md`: the short page. `llms.txt`: this file.
+- `test/scenarios.json`: 15 scripted cases and live cases; `test/driver.py|ts|rs`: tiny adapters.
+- `VERIFIED`: written by the test runner.

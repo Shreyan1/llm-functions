@@ -1,0 +1,206 @@
+# client
+
+> The model client: one function `llm(messages, tools)` over any OpenAI-compatible
+> chat endpoint, returning one fixed reply shape whatever the server sent.
+> Independent reference code, not the source of any product. It is the only
+> network code in this project; every other function takes `llm` as an argument.
+
+## Signatures
+
+    Python      make_llm(base_url, model, api_key="", temperature=0, max_tokens=None, timeout=600)
+                    -> llm(messages, tools=None) -> dict          raises LLMError
+                from_env() -> llm
+                normalise(data, counter) -> dict                  counter = {"calls": int}
+                strip_think(content) -> (content, thinking)
+                extract_text_tool_calls(content) -> (content, calls)
+                parse_tool_call(text) -> {"function": {...}} or None    (helper)
+    TypeScript  makeLlm(baseUrl, model, apiKey = "", {temperature?, maxTokens?, timeout?}) -> LLM
+                    LLM = (messages: Message[], tools?: Tool[] | null) => Promise<Reply>   throws LLMError
+                fromEnv(): LLM
+                normalise(data, counter: {calls: number}): Reply
+                stripThink(content) -> {content, thinking}
+                extractTextToolCalls(content) -> {content, calls}
+                parseToolCall(text) (not exported)
+                types exported: ToolCall, Message, Tool, Reply, LLM, LlmOptions
+    Rust        make_llm(base_url: &str, model: &str, api_key: &str, max_tokens: Option<u64>)
+                    -> impl Fn(&[Value], &[Value]) -> Result<Value, String>   (empty tools slice = no tools)
+                from_env() -> impl Fn(&[Value], &[Value]) -> Result<Value, String>
+                normalise(data: &Value, counter: &Cell<u64>) -> Result<Value, String>
+                strip_think(content: &str) -> (String, String)
+                extract_text_tool_calls(content: &str) -> (String, Vec<Value>)
+                parse_tool_call(text: &str) -> Option<Value> (private)
+                Difference by design: Rust make_llm has no temperature or timeout argument;
+                temperature is always 0 and the timeout 600 s. Python and TypeScript take both.
+                Crates: serde_json, ureq 2. Turn on serde_json `preserve_order` to keep key order.
+
+## Inputs and outputs
+
+- `base_url`: e.g. `http://localhost:8080/v1`. Trailing slashes are removed; the
+  request goes to `{base_url}/chat/completions`.
+- `model`: the `model` field of the request.
+- `api_key`: sent as `Authorization: Bearer <key>` when not empty.
+- `temperature`: default 0. `max_tokens`: sent only when set. `timeout`: seconds.
+- `from_env()` reads `LLM_BASE_URL` (default `http://localhost:8080/v1`),
+  `LLM_MODEL` (default `local`), `LLM_API_KEY` (default empty) and
+  `LLM_MAX_TOKENS` (after trimming whitespace it must be ASCII digits only;
+  unset, empty or anything else means no limit, in all three languages).
+- Request body, in this key order: `model`, `messages`, `temperature`,
+  `stream: false`, then `max_tokens` if set, then `tools` if the list is not empty.
+  Messages are sent exactly as given.
+- Reply:
+
+      {
+        "message": {"role": "assistant", "content": str, "tool_calls": [...]},
+        "usage": {"prompt_tokens": int, "completion_tokens": int} or null,
+        "finish_reason": "stop" | "tool_calls" | "length" | ...,
+        "reasoning": str
+      }
+
+  `tool_calls` is present only when non-empty. Each call is
+  `{"id": str, "type": "function", "function": {"name": str, "arguments": str}}`.
+
+## Behaviour
+
+`normalise(data, counter)`, in order:
+
+1. No `choices`, or an empty list: error. Otherwise use `choices[0]`; its
+   `message` (missing or empty: `{}`).
+2. `content` is the message content if it is a string, else `""`.
+   `reasoning` is the first non-empty of `reasoning_content`, `reasoning`, else
+   `""`; if it is not a string, `""`.
+3. Think tags. While the content holds `</think>`: if `<think>` occurs before it,
+   the text between the tags is taken out (the tags too); otherwise everything
+   before `</think>` is taken out (the opening tag was part of the prompt). Each
+   piece is trimmed; pieces are joined with `\n`. If any piece was taken out, the
+   remaining content is trimmed. An opening tag with no closing tag is left as is.
+4. If `reasoning` is empty, it becomes the thinking text from step 3. A server
+   reasoning field wins over leaked tags.
+5. Text tool calls. Only when the server sent no `tool_calls` (missing or empty).
+   While the content holds `<tool_call>`: the block's text runs to the next
+   `</tool_call>`, or to the end of the content if there is none (an unclosed
+   last block). That text is parsed (rules below); if it does not parse,
+   recovery stops and the block and everything after it stay in the content
+   exactly as they were. Otherwise the block (with its closing tag, if any) is
+   removed and the call kept. If any call was found, the content is trimmed.
+   Parsing one block's text, after trimming whitespace:
+   a. XML form (Qwen3 / Qwen3.5 chat templates): the text starts with
+      `<function=` and ends with `</function>`. The name is everything up to the
+      first `>` (the whole inside if there is no `>`); an empty name fails. Then
+      each `<parameter=KEY>` up to the next `</parameter>` gives one argument;
+      a `<parameter=` with no `>` or no `</parameter>` after it fails. The value
+      loses one leading `\n` and then one trailing `\n` if present, and stays a
+      string ("5" stays "5"). Text between parameters is ignored. Arguments are
+      an object with keys in the order they appear (a repeated key keeps its
+      first position and its last value).
+      Known TypeScript difference (here and for JSON arguments): object keys
+      that look like integers ("0", "12") are ordered first by JavaScript.
+   b. JSON form: the text must parse as a JSON object with a string `name`.
+      Arguments are its `arguments` if that key is present (even if null),
+      else its `parameters` (the Llama 3.x JSON form), else missing.
+   Example: `<tool_call>\n<function=read_file>\n<parameter=path>\na.txt\n</parameter>\n</function>\n</tool_call>`
+   becomes `read_file` with arguments `{"path":"a.txt"}`.
+6. For each call: `arguments` missing or null becomes `"{}"`; a string is kept
+   as is (malformed JSON is passed through untouched); anything else is
+   serialised as compact JSON, key order kept, non-ASCII not escaped.
+   A missing or empty `id` becomes `call_<n>`, where `n` is the client's counter
+   plus one. The counter belongs to one `llm` instance and keeps counting across
+   calls. A missing `name` becomes `""`.
+7. `finish_reason`: the server's value, or `"stop"` if missing or empty. If there
+   is at least one tool call and the value is not `"length"`, it becomes
+   `"tool_calls"`.
+8. `usage`: only when `data.usage` is an object whose `prompt_tokens` is an
+   integer; then `{"prompt_tokens": n, "completion_tokens": m or 0}`. Otherwise
+   null.
+
+## Errors
+
+- `response has no choices`: the server's JSON had no choices.
+- `HTTP <status>: <first 500 code points of the body>`: any non-2xx status.
+- `cannot reach <url>: <reason>`: connection refused, DNS failure, timeout.
+- `the response from <url> is not JSON`: a 2xx body that does not parse. The
+  message is the same in all three languages and carries no parser detail.
+- `the response from <url> is over 10 MB`: the body (on any status) is longer
+  than 10,000,000 bytes. Only that much plus one byte is read.
+- Rust only: `cannot read the response from <url>: ...` when the connection
+  fails while the body is being read.
+- Python raises `LLMError`, TypeScript throws `LLMError` (a subclass of
+  `Error`), Rust returns `Err(String)`.
+
+## Integration
+
+- Build one client and pass it to every function. Drivers use `from_env()`.
+- Pass `None` / `null` / an empty slice when there are no tools; the request
+  then has no `tools` key.
+- Check `finish_reason == "length"` before running tool calls: the last call's
+  arguments may be cut off.
+- `usage` may be null; functions that need a token count fall back to an
+  estimate (see `01-loop/token-count`).
+- To use another library instead, write your own `llm` that returns the same
+  reply shape; `normalise` can be reused on any OpenAI-format response.
+- No retries, no streaming. Add them in your own wrapper around `llm`.
+
+## Design rationale
+
+- One place for quirk repairs keeps every function short and lets them assume a
+  clean reply.
+- Thinking text is kept (in `reasoning`), not thrown away, so callers can log or
+  show it; it never stays in `content`, where it would be fed back to the model
+  and parsed as the answer.
+- A tool call needs an id so a `tool` message can point at it with
+  `tool_call_id`; ids are invented with a per-client counter so they are unique
+  within a conversation and deterministic in tests.
+- `"length"` beats `"tool_calls"`: a cut-off reply may hold a half-written tool
+  call, and the caller must know.
+- Text tool-call recovery stops at the first bad block rather than guessing,
+  and keeps the calls before it. vLLM's Hermes parser instead returns the whole
+  output as text if any block fails; ours is no worse and keeps more.
+- The XML form is accepted because it is what Qwen3.5's own chat template asks
+  the model to write; if the server's parser misses it (old llama.cpp build,
+  templates off), JSON-only recovery would find nothing. Values stay strings:
+  the client has no schema; `01-loop/tool-calling` converts them (for example
+  "5" to 5 for an integer parameter).
+- An unclosed last block is accepted (as vLLM does) because a model sometimes
+  omits the closing tag; when the reply was really cut off, the text usually
+  does not parse and stays as text, and `finish_reason` stays `length`.
+- Other text formats (Mistral `[TOOL_CALLS]`, Llama pythonic `[f(a=1)]`, Gemma 4
+  `call:name{...}`) are not recovered: each needs its own parser, and servers
+  parse them when templates are on.
+- Standard library only (Python, TypeScript); Rust uses `ureq` 2, a small
+  blocking HTTP client.
+
+## Local-model notes
+
+- `<think>...</think>` in content: reasoning models served without a reasoning
+  parser. A lone `</think>` appears when the chat template already wrote the
+  opening tag into the prompt.
+- `<tool_call>{...}</tool_call>` in content: the server failed to parse the
+  model's tool call and returned it as text.
+- Qwen3.5-2B's chat template asks for `<tool_call>` with `<function=NAME>` and
+  `<parameter=KEY>` blocks, values on their own lines
+  (https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/chat_template.jinja).
+- Llama 3.2's documented JSON tool-call form uses `"parameters"`, not
+  `"arguments"` (https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/text_prompt_format.md).
+- llama.cpp `--reasoning-format`: `none` leaves thoughts in content, `deepseek`
+  moves them to `reasoning_content`, `deepseek-legacy` does both; this client
+  handles all three (the server field wins, tags are still stripped).
+- Arguments as a JSON object instead of a string, and tool calls without an id
+  (the fake server's `raw_message` cases reproduce both).
+- `finish_reason: "stop"` with tool calls: some servers.
+- `reasoning_content` or `reasoning`: the two field names servers use for
+  separated thinking text.
+- Live runs (see VERIFIED): Qwen3.5 2B, Llama 3.2 3B and Gemma 4 E2B answer and
+  call a tool through this client. DeepSeek-R1-Distill-Qwen 1.5B and Llama 3.2 1B
+  answer but did not call the tool in any run. For DeepSeek the cause is its chat
+  template, which has no place for tools, so llama.cpp drops them before the model
+  sees them; check with llama-server's /apply-template endpoint.
+
+## Files
+
+- `llm.py`, `llm.ts`, `llm.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 24 scripted cases (one per quirk and branch) and two
+  live cases.
+- `test/driver.*`: make each call in `input.calls` with one client and return
+  the replies.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.
+- `../fake-server/fake_server.py`: the scripted server the tests run against.

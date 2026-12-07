@@ -1,0 +1,106 @@
+# session-resume
+
+> Save a conversation to an append-only JSON Lines file as it happens, and load it back with repairs. Independent reference code, not the source of any product. Known as `/resume` in Claude Code and Codex CLI; this file does not describe how either is built.
+
+## Signatures
+
+    Python      append_message(path, message) -> None
+                append_compaction(path, messages) -> None
+                load_session(path) -> {"messages": list, "repairs": list[str]}
+                raises SessionResumeError
+    TypeScript  appendMessage(path: string, message: Message): void
+                appendCompaction(path: string, messages: Message[]): void
+                loadSession(path: string): { messages: Message[]; repairs: string[] }
+                throws Error
+    Rust        append_message(path: &str, message: &Value) -> Result<(), String>
+                append_compaction(path: &str, messages: &[Value]) -> Result<(), String>
+                load_session(path: &str) -> Result<Value, String>      (Value = {"messages", "repairs"})
+
+No model is called. No argument has a default.
+
+## Inputs and outputs
+
+- `path`: transcript file. Created by the first append. Directories are not created.
+- `message`: one OpenAI chat-format message object.
+- `messages` (compaction): the complete new conversation after compacting; may be empty.
+- `load_session` returns `messages` (the conversation to continue with) and `repairs` (one English sentence per repair, in order).
+
+File format, one record per line, compact JSON, key order kept, non-ASCII not escaped, each line ending in `\n`; all three languages write identical bytes:
+
+    {"type":"message","message":{...}}
+    {"type":"compaction","messages":[...]}
+
+## Behaviour
+
+Appending:
+1. If the file exists, is not empty and its last byte is not `\n`, the last write was interrupted: `\n` is written before the new record, in the same write call. The cut-off fragment stays in the file, on its own line.
+2. The record is written as one line with one write call. Nothing in the file is ever truncated or rewritten.
+
+Loading:
+1. The file is decoded as UTF-8 with replacement characters, then split on `\n`. Lines are numbered from 1.
+2. Blank lines (only spaces, tabs, `\r`) are skipped without a report.
+3. A line that is not valid JSON is skipped wherever it is, and reported with its line number (one sentence per line). It is never an error.
+4. `type = "message"` with an object `message`: appended. `type = "compaction"` with a list `messages`: replaces everything read so far. Anything else (other type, not an object, wrong field type): skipped and reported.
+5. Tool pairing, over the whole list in one pass. Each assistant message with `tool_calls` makes those call ids pending. A `tool` message directly after it (or after earlier results) whose `tool_call_id` is pending is kept and the id is no longer pending. Any other `tool` message is dropped and reported. When a non-tool message follows (or the list ends), every call still pending gets a `tool` message with the text `INTERRUPTED`, in call order, and is reported.
+6. Repairs are computed on every load and never written to the file.
+
+Repair sentences (exact):
+- `Skipped line N because it is not valid JSON.`
+- `Skipped line N because it is not a record this version understands.`
+- `Dropped a tool result (ID) because no tool call asked for it.`
+- `Added a result for the tool call ID (NAME), which had none, saying it was interrupted.`
+
+Interrupted text: `Interrupted: the program stopped before this tool call finished, so whether it worked is unknown. Check before assuming it succeeded.`
+
+## Errors
+
+- `session_resume: a message must be an object` (append_message; Rust and TypeScript check too)
+- `session_resume: a compaction needs a list of messages` (Python and TypeScript; Rust is typed)
+- `session_resume: no transcript file at <path>`
+- Rust only: `session_resume: cannot read|open|write to <path>: <io error>`. Python and TypeScript let the OS error propagate.
+
+## Integration
+
+- Call `append_message` for every user, assistant and tool message as soon as it exists, before running the tools.
+- After `02-context/compact` (or auto-compact), call `append_compaction` with the new list.
+- On start: if the file exists, `load_session`, show or log `repairs`, continue with `messages`.
+- The loaded list can end on a user message or on an interrupted tool result; the caller decides how to continue (reply, or merge) so that two user messages do not follow each other.
+- After `04-sessions/checkpoints` rewinds the conversation, call `append_compaction` with the cut list; the latest compaction record wins on load, so no separate rewind record is needed.
+- One process writes a session file at a time. There is no locking: two processes appending to one file can interleave or lose messages.
+- Not restored: file contents on disk (see `04-sessions/checkpoints`) and running processes.
+- Ids, timestamps and titles are not stored; they would need a clock or id generator, which the project passes in as arguments.
+
+## Design rationale
+
+**Append-only log versus rewriting the list each turn.** Rewriting is simpler to read, but a crash during the rewrite can destroy the old copy as well as the new (unless you write a temporary file and rename), and it costs time proportional to the conversation on every turn. One appended line costs the same at any length, and a crash can damage only the line being written.
+
+**Full list in the compaction record.** The in-memory list no longer equals the sum of the message lines after compaction. Rewriting the file would lose history and is the rewrite we avoid. A pointer such as "messages 1 to 40 replaced by this summary" ties the record to line numbers and needs replay to understand. The full list is correct alone; loading can start from the last one. Cost: the file grows by the compacted size each time, which is small by design.
+
+**Skip a bad line anywhere, and report it.** A crash during an append can leave a torn last line, and an edit or disk fault can damage a middle line. Failing the whole load loses a session over one line, so every unparseable line is skipped and named in `repairs`. This also keeps appending trivial: it writes `\n` first when the file does not end in one, and never parses or truncates the old fragment. The cost is that the torn fragment stays in the file and is reported on every load, and that a damaged middle line leaves a hole in the conversation, which the tool-pairing pass then patches as far as it can. An earlier version failed on a middle line (it cannot come from a crash) and truncated a torn fragment on append. Per our research notes, the Codex CLI, pi and Gemini CLI readers skip bad lines anywhere.
+
+**Reported repairs.** A silent repair hides that a message may be missing. Returning sentences keeps the function usable in any program (no printing).
+
+**Interrupted, not failed.** The command may have finished or half-finished; the model should check (read the file, run `git status`). Every unanswered call in the list is repaired, so a transcript resumed once without saving the repair still loads cleanly.
+
+**Unmatched results dropped.** They pair with nothing and templates reject them; a second result for an answered call is dropped too.
+
+**Same two repairs as other agents.** Adding a result for each unanswered call and dropping results with no call match what the Codex CLI (`normalize.rs`) and pi (`transform-messages.ts`) sources do; only the inserted text differs (`aborted`, `No result provided`, versus ours, which says the outcome is unknown and to check).
+
+**Unknown records skipped.** A newer version may add `title` or `fork` records; an older reader must not fail on them.
+
+## Local-model notes
+
+- Local servers are killed or run out of memory more often than hosted ones; per-message appends limit the loss to one message.
+- Chat templates reject an assistant `tool_calls` message without results, and some reject any `tool` message without a call.
+- A small model told only "no result" tends to assume success; the interrupted text says the outcome is unknown and to check.
+- After a crash before the assistant replied, the file ends on a user message; two user messages in a row are rejected by some templates, so the caller must handle it.
+
+## Files
+
+- `session_resume.py`, `session_resume.ts`, `session_resume.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 24 scripted cases (byte-exact file contents included).
+- `test/driver.*`: adapters used by `tools/run_tests.py`.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.
+
+Edge cases, identical in all three languages: if one assistant message repeats a call id, the first call with that id is the one tracked, so one result is accepted and, if none arrives, one interrupted result is added. If a call has no `function.name`, the "Added a result" sentence uses `unknown` as the name. Scenarios 22 and 23 pin both.

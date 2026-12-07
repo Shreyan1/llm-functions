@@ -1,0 +1,208 @@
+# agent-loop
+
+> Call the model, run the tools it asks for, feed the results back, and repeat until
+> it answers or a safety exit fires. Independent reference code, not the source of
+> any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      agent_loop(messages, llm, tools, run_tools, max_turns=20, before_turn=None) -> dict
+    TypeScript  agentLoop(messages, llm, tools, runTools, {maxTurns?, beforeTurn?}) -> Promise<LoopResult>
+                maxTurns defaults to 20
+    Rust        agent_loop(messages: &[Value],
+                           llm: Llm,   // = &dyn Fn(&[Value], &[Value]) -> Result<Value, String>
+                           tools: &[Value],
+                           run_tools: RunTools,   // = &dyn Fn(&Value) -> Result<Vec<Value>, String>
+                           max_turns: usize,
+                           before_turn: Option<BeforeTurn>)   // BeforeTurn = &dyn Fn(Vec<Value>) -> Vec<Value>
+                           -> Result<Value, String>
+
+## Inputs and outputs
+
+- `messages`: OpenAI chat-format messages. Not modified.
+- `llm(messages, tools)`: returns `{"message": assistant message, "finish_reason": str, ...}`.
+  Called with the tool list, or `None` / `null` / an empty slice when there are no tools
+  (the client then leaves `tools` out of the request).
+- `tools`: OpenAI tool definitions, passed to every model call unchanged.
+- `run_tools(assistant_message)`: returns one `tool` message per tool call, in order.
+  Python and TypeScript may raise/throw (TypeScript may also return a Promise); Rust
+  returns `Err(String)`. `01-loop/tool-calling` is one such function.
+- `max_turns`: the most model calls to make. Default 20. `0` makes no call.
+- `before_turn(messages) -> messages`: optional; runs before every model call and its
+  return value becomes the conversation (Python copies it with `list(...)`, TypeScript
+  with a spread; Rust takes and returns the `Vec` by value).
+- Result: `{"messages": [...], "stop_reason": str, "turns": int}`, plus `"error": str`
+  when `stop_reason` is `tool_error`. TypeScript type `LoopResult`; Rust a `Value`.
+
+Stop reasons and what the conversation ends with:
+
+    done        the model answered without tool calls      the answer
+    max_turns   max_turns model calls were made            the last tool results (or the input)
+    stuck       same tool call(s) three turns running      the calls, with "Not run" results
+    length      finish_reason was "length"                 the partial text, without tool calls
+    empty       two empty replies in a row                 as before the empty replies
+    tool_error  run_tools failed or returned too few/many  the calls, with "Not run" results
+
+## Behaviour
+
+Each turn, in this order:
+
+1. If `turns >= max_turns`, stop with `max_turns`. Otherwise, if `before_turn` is set,
+   replace the conversation with its result.
+2. Call `llm`; `turns += 1`. Errors from `llm` propagate unchanged (no result is returned).
+3. If `finish_reason == "length"`: append `{"role": "assistant", "content": <content or "">}`
+   (tool calls dropped, other fields dropped) and stop with `length`.
+4. If the reply has no tool calls and its content is empty or whitespace:
+   - if a nudge is pending (the previous reply was also empty), stop with `empty` and
+     return the conversation as it was before the nudge;
+   - otherwise remember the conversation, then add the nudge `EMPTY_NUDGE` as a user
+     message; if the conversation ends with a user message, append
+     `"\n\n" + EMPTY_NUDGE` to its content instead. The empty reply is not recorded.
+     Go to 1.
+   Any non-empty reply clears the pending nudge.
+5. Append the assistant message as received. If it has no tool calls, stop with `done`.
+6. Signature = list of `(function.name, function.arguments)` of the calls, in order
+   (arguments compared as raw strings). If equal to the previous tool-calling turn's
+   signature, `repeats += 1`, else `repeats = 0`. Empty-reply turns do not reset it.
+   - `repeats == 1`: answer each call with a tool message `REPEAT_NOTE` (the call is
+     not run); go to 1.
+   - `repeats == 2`: answer each call with `STUCK_NOTE`; stop with `stuck`.
+7. Call `run_tools(message)`. If it raises/throws/returns Err, or returns a different
+   number of messages than there were calls, answer every call with
+   `"Not run: the tool runner failed: " + error`, set `error`, and stop with
+   `tool_error`. Otherwise append the results and go to 1.
+
+Turns count every model call, including empty replies and repeats.
+
+Note texts (byte-identical in the three files):
+
+    REPEAT_NOTE  Not run: you made this exact call in your previous turn and its result is above. Use that result, try something different, or give your final answer.
+    STUCK_NOTE   Not run: the same call was repeated again, so the loop stopped.
+    EMPTY_NUDGE  Your last reply was empty. Continue the task, or give your final answer.
+
+## Errors
+
+- Errors from `llm` propagate unchanged (Python exception, TypeScript rejection, Rust `Err`).
+- Runner failures are not raised; they come back as `stop_reason: "tool_error"` with
+  `error` set to:
+  - the runner's own message (Python `str(e)`, TypeScript `e.message`, Rust the `Err` text), or
+  - `agent_loop: run_tools must return one tool message per tool call (got <n>, expected <m>)`.
+- Errors from `before_turn` propagate.
+
+## Integration
+
+- Every exit leaves a conversation that is valid to send again: every tool call has a
+  result and the loop never adds a second consecutive user message. To continue, append
+  a user message and call `agent_loop` again with the returned `messages`.
+- `run_tools` should turn single-tool errors (missing file, malformed JSON arguments)
+  into ordinary tool results for the model to read; `01-loop/tool-calling` does this.
+  The loop passes malformed arguments through unchanged.
+- `before_turn` is the place for compaction (`02-context/auto-compact`) or clearing old
+  tool output. The test driver uses a hook that replaces all but the latest tool
+  results with `[cleared]`.
+- If `before_turn` changes the conversation and `llm` then raises, the caller loses the
+  changed version (it only has its input). If that matters, catch the error in the
+  caller around `llm` and return the conversation so far.
+- With `stop_reason == "length"`, raise the output limit (`max_tokens`) or ask the model
+  to work in smaller steps.
+
+## Design rationale
+
+**What counts as a turn.** One model call. Empty replies and repeated calls count too,
+so the limit also bounds the cost of a model that keeps misbehaving. The default is 20;
+a real coding agent may need more, so it is an argument.
+
+**What to do at the turn limit.** Stop and return; the conversation ends with tool
+results, a valid place to continue from. A last call without tools asking for a summary
+is friendlier but costs a call and may itself fail, so it is left to the caller.
+
+**What counts as stuck, and why one warning first.** The field uses the same shape:
+Gemini CLI injects feedback on the first detected loop and stops on the second
+(looser rule: a cycle of up to 5 calls repeated 5 times); opencode's `doom_loop` fires
+on 3 identical calls and asks the user. Ours fires on 3 identical turns.
+Only an exact repeat of the previous turn's calls counts (same names, same argument text). A model that alternates between
+two calls, or changes one character, is not caught; that needs a history of calls and a
+looser comparison, and every looser rule also catches legitimate work. Some repeats are
+legitimate (re-running tests after an outside change, polling a slow job). That is why
+the first repeat gets a corrective tool result rather than a stop: a small model often
+recovers when told plainly that it already has the answer. The repeated call is not run,
+because the model needs the nudge more than a second copy of the same output. If your
+tools have side effects that make repeats meaningful, give them an argument that changes
+each time, or change the rule.
+
+**Why answer with tool results instead of a user message.** The calls were made, so the
+conversation must contain a result for each; many servers reject a call without its
+result. A note in the result keeps the order valid and puts the correction where the
+model looks.
+
+**What to do with a cut-off reply.** Tool calls in a cut-off reply are probably
+incomplete, and running half an argument list (half a file to write) is worse than not
+running it. Keep the text, drop the calls and stop: the fix belongs to the caller.
+Continuing with "please go on" is possible, but a model that ran out of room once tends
+to do it again. Elsewhere: pi answers each cut call with an error result ("re-issue the
+call with complete arguments") and continues; opencode continues with a "break the
+work into smaller pieces" message and fails after two continuations in a row.
+
+**Where the empty-reply nudge goes.** In a user message, because only the user can ask
+the model to try again; merged into the last user message if there is one, since two
+user messages in a row break some chat templates. The empty reply is not recorded,
+because some servers reject an assistant message with no content. After a second empty
+reply the nudge is removed so the caller gets the conversation back as it was.
+
+**What a tool runner failure means.** Errors from a single tool should come back as
+ordinary tool results. An exception from `run_tools` means the runner is broken. It is
+not allowed to escape, because the caller would lose every turn made so far; each
+pending call gets a "Not run" result and the loop stops with `tool_error`. Model errors
+propagate, because the loop has added nothing the caller cannot rebuild from its input
+(unless `before_turn` changed it).
+
+**The `before_turn` hook.** Long sessions need compaction or clearing of old tool output
+between turns. Rather than build that in, the loop calls one optional function before
+every model call and uses what it returns.
+
+The exit conditions, stuck detection and empty-reply handling are our design. Claude
+Code's docs describe an agentic loop of gathering context, taking action and verifying
+results (https://code.claude.com/docs/en/how-claude-code-works); llama.cpp documents
+tool calling with local models
+(https://github.com/ggml-org/llama.cpp/blob/master/docs/function-calling.md).
+Sources read for the field comparisons above:
+- Gemini CLI loop detection: https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/services/loopDetectionService.ts
+- opencode `doom_loop`: https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/v1/content/permissions.mdx
+- opencode output-limit continuation: https://github.com/anomalyco/opencode/blob/dev/packages/core/src/session/runner/llm.ts
+- pi cut-off tool calls: https://github.com/badlogic/pi-mono/blob/main/packages/agent/src/agent-loop.ts
+
+## Possible extensions
+
+- Cycle detection: keep the last few turns' signatures and catch A, B, A, B (Gemini CLI checks cycles up to 5 long).
+- At `max_turns`, one final call with `tools` omitted, asking what is done and what is left (opencode does this).
+
+## Local-model notes
+
+- Repeating the same call: small models often call `read_file` on the same file again
+  instead of using the result. Step 6 answers the first repeat with a note and stops
+  at the second.
+- Empty replies from thinking models: a reasoning model may put its whole answer in its
+  thinking. The client in `00-start-here/client` moves `<think>` text out of the reply,
+  which leaves the content empty; step 4 asks once more.
+- Running out of output tokens: local servers often have a low default output limit,
+  and thinking models use much of it on reasoning. Step 3 stops with `length` instead
+  of running cut-off tool calls. The project's client keeps `finish_reason: "length"`
+  even when the reply has tool calls that parsed ("length" beats "tool_calls"), so
+  step 3 always sees `length` and calls from a cut-off reply are never run.
+- Malformed tool arguments: the JSON string may not parse. The loop passes it to
+  `run_tools` unchanged; the runner should answer with an error result so the model can
+  try again, which it usually does.
+- Two user messages in a row: some chat templates reject them; the nudge extends the
+  last user message instead.
+- A tool result without its call, or a call without its result: templates and servers
+  reject both; every exit answers every call before returning.
+
+## Files
+
+- `agent_loop.py`, `agent_loop.ts`, `agent_loop.rs`: the three implementations, same steps.
+- `test/scenarios.json`: scripted cases (exact expected output and requests) and live
+  cases (behaviour checks on a real model).
+- `test/driver.*`: adapters used by `tools/run_tests.py`, with fake `read_file` and
+  `add` tools, a crash/short-result switch, and the `[cleared]` before_turn hook.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

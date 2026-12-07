@@ -1,0 +1,257 @@
+# edit-file
+
+> A file-editing tool for a model: a tool definition plus a handler that replaces one
+> exact piece of a file's text. Independent reference code, not the source of any product.
+
+## Signatures
+
+    Python      edit_file(path, old, new, replace_all=False, root=".") -> str
+                raises EditFileError
+                edit_file_tool() -> dict   (OpenAI tool definition, fresh each call)
+    TypeScript  editFile(path: string, oldText: string, newText: string,
+                         options: { replaceAll?: boolean; root?: string } = {}): string
+                throws Error
+                editFileTool(): Tool
+    Rust        edit_file(path: &str, old: &str, new: &str, replace_all: bool, root: &str)
+                    -> Result<String, String>
+                edit_file_tool() -> serde_json::Value
+
+## Inputs and outputs
+
+- `path`: the path the model gave, relative to `root` or absolute. Echoed unchanged in
+  every message.
+- `old`: the exact text to replace. Empty means "create a new file".
+- `new`: the replacement text (the whole file when creating).
+- `replace_all`: replace every copy of `old`. Default false. Callers should pass true
+  only for JSON `true` from the model.
+- `root`: the project directory. Nothing outside it can be edited. Default ".".
+- Returns one of:
+  - `Created <path>.`
+  - `Replaced 1 occurrence in <path>.`
+  - `Replaced <n> occurrences in <path>.`
+  - `Replaced 1 occurrence in <path> (matched after ignoring trailing whitespace).`
+- The tool definition: name `edit_file`, parameters `path`, `old_text`, `new_text`
+  (required, strings) and `replace_all` (boolean). Its description says: replace one
+  exact piece of text; copy old_text exactly with the same spaces, tabs and line
+  breaks and without line numbers; it must appear exactly once, else add surrounding
+  lines or set replace_all; keep old_text short; leave old_text empty to create a file.
+
+## Behaviour
+
+"Whitespace" below means space, tab, carriage return and line feed only
+(`" \t\r\n"`), the same in all three languages. Lines never contain a line feed, so for
+lines it is space, tab and carriage return.
+
+1. If `old == new`, error SAME.
+2. Path: `root` is resolved to its real path. `path` is joined to it and `.`/`..` are
+   removed. While the result is a symbolic link (at most 40 times), it is replaced by
+   the link's target, taken relative to the real path of the link's directory and with
+   `.`/`..` removed; this follows links even when the final target does not exist.
+   Then, if the result exists, its real path is used (all links followed). Else, if its
+   parent directory exists, the parent's real path plus the file name is used. Else the
+   path is used as is. If the result is neither the root nor inside it, error OUTSIDE.
+   So a path that is, or passes through, a link leading outside root is refused, for
+   editing and for creating; links that stay inside root work normally.
+3. If the target does not exist: `old` not empty gives MISSING; a missing parent
+   directory gives NO_DIR; otherwise `new` is written as UTF-8 and `Created <path>.` is
+   returned. If the target is a directory, IS_DIR. If `old` is empty, EXISTS.
+4. The file is read as bytes and decoded as strict UTF-8 (a byte order mark is kept as
+   text), else NOT_UTF8. `eol` is `\r\n` if the text contains `\r\n` anywhere, else
+   `\n`. In `old` and `new`, every `\r\n` becomes `\n`, then every `\n` becomes `eol`.
+   If they are now equal, SAME.
+5. `n` = number of non-overlapping copies of `old` in the text. `n > 1` without
+   `replace_all` gives MANY. `n >= 1`: every copy is replaced (with `n = 1` that is the
+   one copy), the file is saved, and the count is reported. Replacement text is literal
+   (`$&` and backslashes are not special).
+6. No exact copy. The text is split on `\n` (lines keep any `\r`). `old` with `\r\n`
+   turned back into `\n` is split the same way; if it ended with `\n`, that last empty
+   piece is dropped and the match will also take the line break after the last matched
+   line. FIND with the key "remove trailing whitespace" lists every start index where
+   all lines are equal after the key. More than one: LOOSE. Exactly one: the whole
+   matched lines are replaced by `new` (from the start of the first line to the end of
+   the last line, excluding its `\r\n` or `\n`, or including it when `old` ended with a
+   line break and a line follows), the file is saved, and the "(matched after ignoring
+   trailing whitespace)" reply is returned.
+7. Still no match. Nothing is written; the first of these that applies is the error:
+   a. `new` (after the line-ending conversion) is at least 20 code points long once
+      surrounding whitespace (space, tab, CR, LF) is removed, and occurs in the file:
+      ALREADY. The edit was probably made by an earlier call. A shorter `new` falls
+      through to the explanations below.
+   b. Every non-blank line of `old` starts with a line number (optional spaces,
+      digits 0-9, optional spaces, then a tab, or one of `|`, `:`, `→` followed by an
+      optional single space), and the lines with those prefixes removed are found by
+      FIND with trailing whitespace ignored: NUMBERS.
+   c. FIND with the key "remove leading and trailing whitespace" finds exactly one
+      place: INDENT, naming the first matched file line (1-based), the first line
+      within the match whose trailing-whitespace-stripped text differs, and quoting
+      both lines.
+   d. Some file line contains the first non-blank line of `old` (stripped of
+      whitespace on both sides): NEAR, naming the first such line (1-based) and
+      quoting it.
+   e. NOT_FOUND.
+8. FIND returns nothing when every line of `old` is blank after the key: blank lines
+   alone would match too many places.
+9. Saving: if the original text ended with `\n` and the result is not empty and does
+   not end with `\n`, `eol` is appended. A file that did not end with a newline does not
+   gain one. Deleting the only content leaves an empty file. The file is written as
+   UTF-8 without translation.
+10. Quoted lines are JSON strings (non-ASCII not escaped, a tab shown as `\t`), cut to
+    their first 200 code points plus ` [...]` when longer. File lines lose a trailing `\r`.
+
+## Errors
+
+All texts start with `edit_file: `. `<path>` is the path exactly as given.
+
+- SAME: `edit_file: old_text and new_text are the same, so there is nothing to change.`
+- OUTSIDE: `edit_file: <path> is outside the project directory; only files inside it can be edited.`
+- MISSING: `edit_file: <path> does not exist. Check the path, or leave old_text empty to create a new file.`
+- NO_DIR: `edit_file: cannot create <path> because its directory does not exist.`
+- IS_DIR: `edit_file: <path> is a directory, not a file.`
+- EXISTS: `edit_file: <path> already exists, so old_text cannot be empty. Put the exact text you want to replace in old_text.`
+- NOT_UTF8: `edit_file: <path> is not valid UTF-8 text, so it cannot be edited with this tool.`
+- MANY: `edit_file: old_text appears <n> times in <path>. Include more of the surrounding lines in old_text so that it matches only one place, or set replace_all to true to change all <n>.`
+- LOOSE: `edit_file: old_text was not found exactly in <path>, and if trailing whitespace is ignored it matches <n> places. Copy old_text exactly and include more of the surrounding lines.`
+- ALREADY: `edit_file: old_text was not found in <path>, but the file already contains new_text, so the edit seems to have been made already. Read the file before trying again.`
+- NUMBERS: `edit_file: old_text was not found in <path>. Its lines start with line numbers, which are shown when a file is read but are not part of the file. Remove them from old_text and new_text.`
+- INDENT: `edit_file: old_text was not found in <path>. It matches the file from line <a> if indentation is ignored, but line <b> of the file is <quoted file line> where old_text has <quoted old line>. Copy tabs and spaces exactly.`
+- NEAR: `edit_file: old_text was not found in <path>. Line <k> of the file contains its first line: <quoted file line>. Read the file again and copy old_text exactly, including spaces and line breaks.`
+- NOT_FOUND: `edit_file: old_text was not found in <path>. Read the file again and copy old_text exactly, including spaces and line breaks.`
+
+The texts live in one table (`ERRORS`) in each file; each `{}` is filled in order.
+Rust only, for I/O failures Python and TypeScript raise as native exceptions:
+`edit_file: cannot open the project directory: <e>`, `edit_file: cannot open <path>: <e>`,
+`edit_file: cannot read <path>: <e>`, `edit_file: cannot write <path>: <e>`.
+
+## Integration
+
+- Send the tool definition (`edit_file_tool()`) with every request. For each `edit_file` tool call, parse the
+  JSON arguments; if they are not an object with string `path`, `old_text` and
+  `new_text`, answer with an error text (the test driver uses
+  `edit_file: the arguments must be a JSON object with the strings path, old_text and new_text.`).
+  Pass `replace_all` as true only for JSON `true`.
+- Send the return value, or the error text, back as the `tool` message for that call.
+  Every error is written for the model to act on.
+- Retries: the test driver feeds one error back and allows one more attempt, then
+  stops. Small models that fail twice usually repeat the same call.
+- Show files to the model without line numbers if you can; if your read tool adds
+  them, the NUMBERS error covers the common case.
+- Link rule: the outside-root check follows symbolic links whether or not the final
+  target exists, so neither editing nor creating can write outside root through a
+  link. The file is written at the resolved path, not through the link.
+
+## Design rationale
+
+**Exact replacement over whole-file rewrites and diffs.** Rewriting a whole file makes
+the model copy every unchanged line; small models drop lines, tidy code they were not
+asked to touch, or run out of output tokens. Diffs need correct line numbers and counts
+in hunk headers, which models often get wrong. Exact replacement needs only the lines
+that change and has no numbers to get wrong. Its weakness is copying, which is what
+most of the code handles.
+
+**Which near misses to repair.** A refused edit costs one more model turn. An edit in
+the wrong place costs a broken program nobody notices until later. So only what cannot
+change the meaning of a match is repaired, and only at exactly one place.
+- Line endings are always converted: the model almost always sends `\n`; on a CRLF file
+  nothing would match otherwise, and the new text would mix two styles.
+- Trailing whitespace is ignored as a second try: it means nothing in nearly every
+  language, models drop it, editors add it. The match covers whole lines, must be
+  unique, and the reply says it happened.
+- Indentation is never repaired, only explained: the model's indentation would enter a
+  file that uses another, which breaks Python and Makefiles. Quoting both lines as JSON
+  strings shows a tab as `\t`.
+- Line numbers are never removed, only explained: `3: ` can be real content (a YAML key,
+  a Markdown list), and `new_text` may or may not carry the same prefixes.
+- Every fallback runs at most once, in a fixed order, so a call always gives the same
+  result in all three languages.
+
+**Zero matches and many matches are different errors.** "Not found" means the model
+copied wrongly and should read the file again. "Appears 3 times" means it copied
+correctly but too little. One generic error leaves a small model guessing, and it
+usually guesses by repeating the call.
+
+**Empty `old_text` creates a file but never overwrites one.** One tool fewer for a small
+model to choose between. Replacing a whole existing file on an empty `old_text` would
+let one confused call wipe a file the model never read.
+
+**Final newline and line-ending style are kept.** Models often drop the last line break
+when editing the last line, which shows as "No newline at end of file" in `git diff`.
+
+**Paths are checked after following links.** The model chooses the path; checking only
+its text would miss links out of the project. A link to a file that does not exist yet
+is followed too: otherwise creating a file through a broken link would write outside
+the project.
+
+**Invalid UTF-8 is refused.** Decoding and re-encoding an image or a file in an older
+encoding would damage it.
+
+**The tool description.** Each sentence has a job: say what the tool does in the
+model's terms; name the three ways copying goes wrong before it happens; state the
+uniqueness rule and its two fixes so the error is rarely needed; ask for short
+old_text (more to copy is more to get wrong, and small models paste whole functions);
+and make file creation discoverable. Parameter names are plain words on purpose.
+
+**The reply.** A short confirmation and whether the trailing-whitespace repair was used.
+Showing the changed lines would help but costs context on every call.
+
+**The "already applied" answer.** Small models often repeat an edit that already
+worked (or that landed before an interruption). Plain "not found" sends them to copy
+`old_text` again, which can never succeed. Saying the new text is already there tells
+them to read the file instead. aider and opencode give the same kind of hint. The
+check needs at least 20 code points of `new` (whitespace at both ends removed), the
+same threshold opencode uses: a short `new` such as `}` or `x = 1` appears in most
+files by chance, and "seems to have been made already" would then mislead the model.
+
+**No other fuzzy matching.** Codex, Gemini CLI and aider repair indentation or match
+with similarity scores; opencode had a chain of nine loose matchers (block anchors with
+edit-distance thresholds, whitespace and escape normalisation, and more) and removed it
+after reports of edits that deleted large ranges of a file and of an empty `oldString`
+overwriting a file (one by Gemma 4): https://github.com/anomalyco/opencode/pull/30932 .
+Its current tool, like ours, is exact, then one narrow repair with a unique match.
+
+**Code shape.** One locate routine (`find_lines`) serves every line-based pass with a
+different key: trailing whitespace stripped, line numbers removed, both sides stripped.
+All error texts sit in one table so they stay byte-identical across languages.
+
+## Local-model notes
+
+- Trailing spaces dropped or added: repaired when exactly one place matches.
+- Tabs written as spaces (common in models trained mostly on space-indented code): not
+  repaired; quoting both lines is usually enough for the next call to be right.
+- CRLF files: the model sees and writes `\n`; conversion both ways keeps the file CRLF.
+- Line numbers copied from a numbered listing: explained by the NUMBERS error.
+- Too little context (`return None` appears ten times): MANY gives the count and fixes.
+- A partial match in the wrong place: `PORT = 80` matches inside `PORT = 8080`, and
+  replacing it with `PORT = 90` gives `PORT = 9080`. Exact matching cannot prevent this;
+  the description's advice to include whole lines makes it rarer.
+- Arguments as a string or `replace_all: "yes"`: the test driver treats anything but
+  JSON `true` as false and answers malformed arguments with an error.
+- Live cases (changing a value, changing an indented line): Qwen3.5-2B and gemma-4-E2B
+  passed both in every run; Llama-3.2-3B passed the indented line but not the value
+  change; Llama-3.2-1B and DeepSeek-R1-Distill-Qwen-1.5B passed neither. Per-run counts
+  are in `VERIFIED`.
+
+## Possible extensions
+
+- Curly quotes as straight quotes in the one repair pass (U+2018, U+2019, U+201C,
+  U+201D to `'` and `"`), through the same FIND key and still requiring one unique
+  match. Codex (`codex-rs/apply-patch/src/seek_sequence.rs`), pi and the current opencode
+  added this. Not included: small local models rarely write curly quotes, and in Rust
+  the key would have to return an owned string, which would push the file past its size
+  limit.
+
+## Not handled
+
+- The outside-root check and the write are separate steps: a link swapped in between
+  could still redirect the write. Closing that needs no-follow, directory-relative
+  file opening, which the three standard libraries do not offer simply.
+
+## Files
+
+- `edit_file.py`, `edit_file.ts`, `edit_file.rs`: the three implementations, same steps.
+- `test/scenarios.json`: 35 scripted cases (exact output, files and errors, including
+  CRLF, non-ASCII, `$&` in new text, symbolic links in and out of the project, and the
+  "already applied" answer) and live cases.
+- `test/driver.*`: adapters used by `tools/run_tests.py`; the live path gives the model
+  the file and the tool and allows one retry.
+- `VERIFIED`: test results, written by the test runner.
+- `README.md`: the short page for people.

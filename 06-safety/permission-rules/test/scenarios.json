@@ -1,0 +1,1958 @@
+{
+  "function": "permission_rules",
+  "scenarios": [
+    {
+      "name": "deny beats allow, whatever the order or how specific the rules are",
+      "input": {
+        "rules": {
+          "deny": [
+            "shell(git push*)"
+          ],
+          "allow": [
+            "shell(git push origin main)",
+            "shell(git *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git push origin main"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git log --oneline"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "shell(git push*)",
+            "reason": "Denied by the rule \"shell(git push*)\" for the command \"git push origin main\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(git *)",
+            "reason": "Allowed by the rule \"shell(git *)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "ask beats allow",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(npm *)"
+          ],
+          "ask": [
+            "shell(npm publish*)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm publish"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "shell(npm publish*)",
+            "reason": "The rule \"shell(npm publish*)\" requires the user's approval for the command \"npm publish\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(npm *)",
+            "reason": "Allowed by the rule \"shell(npm *)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "deny beats ask",
+      "input": {
+        "rules": {
+          "ask": [
+            "edit_file"
+          ],
+          "deny": [
+            "edit_file(.env)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": ".env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/app.py"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "edit_file(.env)",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "edit_file",
+            "reason": "The rule \"edit_file\" requires the user's approval."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a bare tool name matches every call of that tool, and other tools fall to the default",
+      "input": {
+        "rules": {
+          "allow": [
+            "read_file",
+            "get_time"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "notes.txt"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "src/deep/inside.txt"
+            }
+          },
+          {
+            "tool": "get_time",
+            "arguments": "{}"
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "."
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "read_file",
+            "reason": "Allowed by the rule \"read_file\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "read_file",
+            "reason": "Allowed by the rule \"read_file\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "get_time",
+            "reason": "Allowed by the rule \"get_time\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path outside the root is never allowed by a bare rule or the default, only by a rule that names it",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file",
+            "read_file(/tmp/**)",
+            "read_file"
+          ],
+          "deny": [
+            "edit_file(.env)"
+          ]
+        },
+        "default": "allow",
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/etc/.env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/config/.env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/src/app.py"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/tmp/build.log"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "../secret.txt"
+            }
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "/home/me"
+            }
+          },
+          {
+            "tool": "list_files",
+            "arguments": {
+              "path": "docs"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The path is outside the project and no rule names it, so it needs the user's approval."
+          },
+          {
+            "decision": "deny",
+            "rule": "edit_file(.env)",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "edit_file",
+            "reason": "Allowed by the rule \"edit_file\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "read_file(/tmp/**)",
+            "reason": "Allowed by the rule \"read_file(/tmp/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The path is outside the project and no rule names it, so it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The path is outside the project and no rule names it, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"allow\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a star straight after the text matches anything, including a longer word",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(git status*)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status --short"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git statusx"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "shell(git status*)",
+            "reason": "Allowed by the rule \"shell(git status*)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(git status*)",
+            "reason": "Allowed by the rule \"shell(git status*)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(git status*)",
+            "reason": "Allowed by the rule \"shell(git status*)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a space before the star requires the space, so the bare command does not match",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(npm run test *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm run test -- --watch"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm run test"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm run testx"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "shell(npm run test *)",
+            "reason": "Allowed by the rule \"shell(npm run test *)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"npm run test\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"npm run testx\", so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "every shell operator separates commands, and each command must be allowed",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(git status*)",
+            "shell(ls*)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status && ls -la"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status && rm -rf ~"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status; rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status || rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status | rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status & rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status\nrm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status |& rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "sleep 1 &"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "shell(git status*), shell(ls*)",
+            "reason": "Allowed by the rule \"shell(git status*)\" and the rule \"shell(ls*)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm -rf ~\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"sleep 1\", so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a denied command anywhere in the line denies the whole call",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(ls*)",
+            "shell(git *)"
+          ],
+          "deny": [
+            "shell(rm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls && rm -rf ~"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status;rm -rf /tmp/x"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf ~\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf /tmp/x\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "operators inside quotes or after a backslash are text, not separators",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(echo *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"a && b\""
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo 'a; rm x'"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo a \\; rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"a\" && rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"it's | fine\""
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"rm x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "command substitution is split out and checked, and never allowed",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(echo*)",
+            "shell(whoami)",
+            "shell(diff*)",
+            "shell(ls*)"
+          ],
+          "deny": [
+            "shell(rm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo $(whoami)"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"$(rm -rf ~)\""
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo `rm -rf ~`"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"$(whoami; rm -rf ~)\""
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "diff <(ls a) <(ls b)"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo '$(whoami)'"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command contains $(...), backticks or <(...), which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf ~\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf ~\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf ~\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command contains $(...), backticks or <(...), which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo*)",
+            "reason": "Allowed by the rule \"shell(echo*)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with the default set to allow, deny rules still apply and substitution still needs approval",
+      "input": {
+        "rules": {
+          "deny": [
+            "shell(rm *)"
+          ]
+        },
+        "default": "allow",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo $(whoami)"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make build"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make build && rm -rf ~"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command contains $(...), backticks or <(...), which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches the command \"make build\", so the default \"allow\" applies."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm -rf ~\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "redirection to or from a file is never allowed, but copying a descriptor such as 2>&1 is not a redirection",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(echo*)",
+            "shell(cat*)",
+            "shell(npm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo hi > ~/.bashrc"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "cat < ~/.ssh/id_rsa"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test 2>&1"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test &> log.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test >> log.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"a > b\""
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(npm *)",
+            "reason": "Allowed by the rule \"shell(npm *)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo*)",
+            "reason": "Allowed by the rule \"shell(echo*)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unclosed quote or bracket cannot be checked and is never allowed",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(echo*)"
+          ],
+          "deny": [
+            "shell(rm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"abc && rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo hi)"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo $(echo hi"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command has an unclosed quote or an unbalanced bracket, so it cannot be checked and needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command has an unclosed quote or an unbalanced bracket, so it cannot be checked and needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command has an unclosed quote or an unbalanced bracket, so it cannot be checked and needs the user's approval."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "paths are normalised before matching, so .. cannot climb out of an allowed directory",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file(src/**)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/app.py"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "./src/./lib/../app.py"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/../../etc/passwd"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/../README.md"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/etc/passwd"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src//lib///a.py"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "edit_file(src/**)",
+            "reason": "Allowed by the rule \"edit_file(src/**)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "edit_file(src/**)",
+            "reason": "Allowed by the rule \"edit_file(src/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "edit_file(src/**)",
+            "reason": "Allowed by the rule \"edit_file(src/**)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "one star stays inside a directory, two stars cross directories",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file(src/*)",
+            "read_file(docs/**)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/app.py"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/lib/app.py"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "docs/guide/intro.md"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "docs"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "edit_file(src/*)",
+            "reason": "Allowed by the rule \"edit_file(src/*)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "read_file(docs/**)",
+            "reason": "Allowed by the rule \"read_file(docs/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "with a root, absolute paths inside it are made relative, and outside it only absolute patterns match",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file(src/**)",
+            "read_file(**)"
+          ],
+          "deny": [
+            "read_file(/etc/**)"
+          ]
+        },
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/src/app.py"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/../etc/passwd"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/work/notes.txt"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/etc/passwd"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "../secret.txt"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/home/me/.ssh/id_rsa"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "edit_file(src/**)",
+            "reason": "Allowed by the rule \"edit_file(src/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "read_file(**)",
+            "reason": "Allowed by the rule \"read_file(**)\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "read_file(/etc/**)",
+            "reason": "Denied by the rule \"read_file(/etc/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a fields table chooses which argument is matched and how",
+      "input": {
+        "rules": {
+          "allow": [
+            "run(make*)",
+            "open(src/**)"
+          ]
+        },
+        "fields": {
+          "run": [
+            "cmd",
+            "shell"
+          ],
+          "open": [
+            "file",
+            "path"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "run",
+            "arguments": {
+              "cmd": "make test"
+            }
+          },
+          {
+            "tool": "run",
+            "arguments": {
+              "cmd": "make && curl x"
+            }
+          },
+          {
+            "tool": "open",
+            "arguments": {
+              "file": "src/a.c"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "run(make*)",
+            "reason": "Allowed by the rule \"run(make*)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches the command \"curl x\", so the default \"ask\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "open(src/**)",
+            "reason": "Allowed by the rule \"open(src/**)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "when no rule matches, the default decides",
+      "input": {
+        "rules": {
+          "allow": [
+            "read_file"
+          ]
+        },
+        "default": "deny",
+        "checks": [
+          {
+            "tool": "delete_branch",
+            "arguments": {
+              "name": "main"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"deny\" applies."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "No rule matches the command \"ls\", so the default \"deny\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "malformed arguments are never allowed, even by a bare allow rule",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell",
+            "read_file",
+            "get_time"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": "{\"command\": \"ls\""
+          },
+          {
+            "tool": "shell",
+            "arguments": "[\"ls\"]"
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "cmd": "ls"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": 42
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "  "
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": " ; "
+            }
+          },
+          {
+            "tool": "get_time",
+            "arguments": ""
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The arguments are not a valid JSON object, so the call cannot be checked; send them again as a JSON object."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The call has no usable \"command\" argument, so it cannot be checked."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The call has no usable \"command\" argument, so it cannot be checked."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The call has no usable \"path\" argument, so it cannot be checked."
+          },
+          {
+            "decision": "deny",
+            "rule": "",
+            "reason": "The call has no usable \"command\" argument, so it cannot be checked."
+          },
+          {
+            "decision": "allow",
+            "rule": "get_time",
+            "reason": "Allowed by the rule \"get_time\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a rule with unbalanced parentheses is an error",
+      "input": {
+        "rules": {
+          "allow": [
+            "read_file"
+          ],
+          "deny": [
+            "shell(rm -rf *"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "a.txt"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: the rule \"shell(rm -rf *\" has unbalanced parentheses"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a rule with an empty pattern is an error",
+      "input": {
+        "rules": {
+          "deny": [
+            "edit_file()"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "a.txt"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: the rule \"edit_file()\" has an empty pattern"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a pattern on a tool with no designated argument is an error",
+      "input": {
+        "rules": {
+          "allow": [
+            "get_time(utc)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "a.txt"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: the rule \"get_time(utc)\" has a pattern, but \"get_time\" has no designated argument"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a shell pattern that holds two commands could never match, so it is an error",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(git status && git diff)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "git status"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: the rule \"shell(git status && git diff)\" must describe one command, without ; & | $( or backticks"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "an unknown rule list is an error, not silently ignored",
+      "input": {
+        "rules": {
+          "allowed": [
+            "shell"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: unknown rule list \"allowed\"; use allow, ask and deny"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII commands and paths are matched by character",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file(docs/*.md)",
+            "shell(echo *)"
+          ],
+          "deny": [
+            "shell(rm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "docs/naïve café 😀 日本語.md"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"naïve café 😀\""
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo 😀 && rm 日本語"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "edit_file(docs/*.md)",
+            "reason": "Allowed by the rule \"edit_file(docs/*.md)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm *)",
+            "reason": "Denied by the rule \"shell(rm *)\" for the command \"rm 日本語\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "leading NAME=value assignments are skipped before matching, and a command with them is never allowed",
+      "input": {
+        "rules": {
+          "deny": [
+            "shell(rm*)"
+          ],
+          "allow": [
+            "shell(make*)"
+          ]
+        },
+        "default": "allow",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "FOO=1 rm -rf x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "A=1 B=2 rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "FOO=1 make build"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make build"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "FOO=1"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "ls && X=y rm x"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm -rf x\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm x\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command sets environment variables before it runs, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(make*)",
+            "reason": "Allowed by the rule \"shell(make*)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches the command \"FOO=1\", so the default \"allow\" applies."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm x\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "quotes and escaping backslashes are removed before matching, so r'm' and \\rm are rm",
+      "input": {
+        "rules": {
+          "deny": [
+            "shell(rm*)"
+          ],
+          "allow": [
+            "shell(echo *)"
+          ]
+        },
+        "default": "allow",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "r'm' -rf x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "\\rm -rf x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "\"rm\" x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo 'a  b'   c"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "echo \"rm -rf x\""
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm -rf x\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm -rf x\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "shell(rm*)",
+            "reason": "Denied by the rule \"shell(rm*)\" for the command \"rm x\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(echo *)",
+            "reason": "Allowed by the rule \"shell(echo *)\"."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "wrapper commands are not seen through: a deny list for shell commands cannot be complete",
+      "input": {
+        "rules": {
+          "deny": [
+            "shell(rm*)"
+          ]
+        },
+        "default": "allow",
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "timeout 5 rm -rf x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "command rm x"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "sh -c 'rm -rf x'"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches the command \"timeout 5 rm -rf x\", so the default \"allow\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches the command \"command rm x\", so the default \"allow\" applies."
+          },
+          {
+            "decision": "allow",
+            "rule": "",
+            "reason": "No rule matches the command \"sh -c rm -rf x\", so the default \"allow\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "copying a file descriptor is not a redirection, writing to a file is",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(npm *)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test 2>&1"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test >&2"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test 2>&1 | npm run report"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test 2>&1 > out.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test &> log.txt"
+            }
+          },
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "npm test 2>&-"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "allow",
+            "rule": "shell(npm *)",
+            "reason": "Allowed by the rule \"shell(npm *)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(npm *)",
+            "reason": "Allowed by the rule \"shell(npm *)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "shell(npm *)",
+            "reason": "Allowed by the rule \"shell(npm *)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "The command redirects input or output with < or >, which these rules cannot check, so it needs the user's approval."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a path pattern without a slash matches the file name at any depth; with a slash it is anchored at the root",
+      "input": {
+        "rules": {
+          "allow": [
+            "edit_file",
+            "read_file(*.md)",
+            "read_file(docs/*)"
+          ],
+          "deny": [
+            "edit_file(.env)",
+            "edit_file(*.pem)"
+          ]
+        },
+        "root": "/work",
+        "checks": [
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "config/.env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "/work/.env"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "certs/server.pem"
+            }
+          },
+          {
+            "tool": "edit_file",
+            "arguments": {
+              "path": "src/.env.example"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "docs/guide/intro.md"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "docs/guide/a.txt"
+            }
+          },
+          {
+            "tool": "read_file",
+            "arguments": {
+              "path": "/etc/notes.md"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "decision": "deny",
+            "rule": "edit_file(.env)",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "edit_file(.env)",
+            "reason": "Denied by the rule \"edit_file(.env)\"."
+          },
+          {
+            "decision": "deny",
+            "rule": "edit_file(*.pem)",
+            "reason": "Denied by the rule \"edit_file(*.pem)\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "edit_file",
+            "reason": "Allowed by the rule \"edit_file\"."
+          },
+          {
+            "decision": "allow",
+            "rule": "read_file(*.md)",
+            "reason": "Allowed by the rule \"read_file(*.md)\"."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          },
+          {
+            "decision": "ask",
+            "rule": "",
+            "reason": "No rule matches this call, so the default \"ask\" applies."
+          }
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a shell pattern that starts with an assignment is an error, because commands are matched without it",
+      "input": {
+        "rules": {
+          "allow": [
+            "shell(FOO=1 make*)"
+          ]
+        },
+        "checks": [
+          {
+            "tool": "shell",
+            "arguments": {
+              "command": "make"
+            }
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "error": "check_permission: the rule \"shell(FOO=1 make*)\" must not start with a NAME=value assignment"
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}

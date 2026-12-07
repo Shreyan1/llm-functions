@@ -1,0 +1,988 @@
+{
+  "function": "checkpoints",
+  "scenarios": [
+    {
+      "name": "an edited file goes back to what it was when the checkpoint began",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "a.txt": "v1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file the agent created is deleted on rewind",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "new.txt",
+            "content": "hello\n"
+          },
+          {
+            "op": "list"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "keep.txt": "kept\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "new.txt"
+              ]
+            }
+          ],
+          {
+            "restored": [],
+            "deleted": [
+              "new.txt"
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 1\n}\n",
+        "keep.txt": "kept\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file the agent deleted is recreated on rewind",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "delete",
+            "path": "old.txt"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "old.txt": "old content\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          {
+            "restored": [
+              "old.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "old.txt": "old content\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "two edits to one file in one checkpoint keep the first saved copy, so rewind gives the original",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v3\n"
+          },
+          {
+            "op": "before_write",
+            "path": "a.txt"
+          },
+          {
+            "op": "list"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          false,
+          false,
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "a.txt"
+              ]
+            }
+          ],
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "a.txt": "v1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rewinding to the middle of three checkpoints undoes the last two and cuts the conversation before that prompt",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "begin",
+            "id": "p2",
+            "message_index": 3
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v3\n"
+          },
+          {
+            "op": "write",
+            "path": "b.txt",
+            "content": "b\n"
+          },
+          {
+            "op": "begin",
+            "id": "p3",
+            "message_index": 5
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v4\n"
+          },
+          {
+            "op": "rewind",
+            "id": "p2",
+            "messages": [
+              {
+                "role": "system",
+                "content": "You are a coding assistant."
+              },
+              {
+                "role": "user",
+                "content": "Make a.txt say v2."
+              },
+              {
+                "role": "assistant",
+                "content": "Done."
+              },
+              {
+                "role": "user",
+                "content": "Now v3, and add b.txt."
+              },
+              {
+                "role": "assistant",
+                "content": "Done."
+              },
+              {
+                "role": "user",
+                "content": "Now v4."
+              },
+              {
+                "role": "assistant",
+                "content": "Done."
+              }
+            ]
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          [],
+          true,
+          true,
+          [],
+          true,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": [
+              "b.txt"
+            ],
+            "messages": [
+              {
+                "role": "system",
+                "content": "You are a coding assistant."
+              },
+              {
+                "role": "user",
+                "content": "Make a.txt say v2."
+              },
+              {
+                "role": "assistant",
+                "content": "Done."
+              }
+            ]
+          },
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "a.txt"
+              ]
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/copies/1": "v1\n",
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [\n        {\n          \"path\": \"a.txt\",\n          \"saved\": \"1\"\n        }\n      ],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 4\n}\n",
+        "a.txt": "v2\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "rewinding twice: a discarded checkpoint is gone, an older one still works",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "begin",
+            "id": "p2",
+            "message_index": 3
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v3\n"
+          },
+          {
+            "op": "rewind",
+            "id": "p2"
+          },
+          {
+            "op": "rewind",
+            "id": "p2"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          [],
+          true,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          },
+          {
+            "error": "checkpoints: unknown checkpoint: p2"
+          },
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          },
+          []
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 3\n}\n",
+        "a.txt": "v1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "files in new nested folders are deleted, and a file whose folders were removed is recreated with them",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "src/lib/deep/x.txt",
+            "content": "new\n"
+          },
+          {
+            "op": "delete",
+            "path": "docs/guide/intro.md"
+          },
+          {
+            "op": "shell_remove",
+            "path": "docs"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "docs/guide/intro.md": "# Intro\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          true,
+          null,
+          {
+            "restored": [
+              "docs/guide/intro.md"
+            ],
+            "deleted": [
+              "src/lib/deep/x.txt"
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "docs/guide/intro.md": "# Intro\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "paths outside the root are refused and nothing is saved; paths that stay inside are tidied",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "../escape.txt",
+            "content": "x"
+          },
+          {
+            "op": "before_write",
+            "path": "$WORKDIR/../escape.txt"
+          },
+          {
+            "op": "before_write",
+            "path": "sub/../../escape.txt"
+          },
+          {
+            "op": "before_write",
+            "path": "$WORKDIR"
+          },
+          {
+            "op": "write",
+            "path": "sub/../ok.txt",
+            "content": "ok\n"
+          },
+          {
+            "op": "before_write",
+            "path": "$WORKDIR/./ok.txt"
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          {
+            "error": "checkpoints: path is outside the root: ../escape.txt"
+          },
+          {
+            "error": "checkpoints: path is outside the root: $WORKDIR/../escape.txt"
+          },
+          {
+            "error": "checkpoints: path is outside the root: sub/../../escape.txt"
+          },
+          {
+            "error": "checkpoints: path is outside the root: $WORKDIR"
+          },
+          true,
+          false,
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "ok.txt"
+              ]
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [\n        {\n          \"path\": \"ok.txt\",\n          \"saved\": null\n        }\n      ],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 1\n}\n",
+        "ok.txt": "ok\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "errors: unknown checkpoint, writing before any checkpoint, a repeated id, a folder instead of a file",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "list"
+          },
+          {
+            "op": "rewind",
+            "id": "nope"
+          },
+          {
+            "op": "before_write",
+            "path": "a.txt"
+          },
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 3
+          },
+          {
+            "op": "before_write",
+            "path": "src"
+          },
+          {
+            "op": "rewind",
+            "id": "nope"
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n",
+        "src/main.py": "print(1)\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          {
+            "error": "checkpoints: unknown checkpoint: nope"
+          },
+          {
+            "error": "checkpoints: no checkpoint has been started"
+          },
+          [],
+          {
+            "error": "checkpoints: checkpoint already exists: p1"
+          },
+          {
+            "error": "checkpoints: not a file: src"
+          },
+          {
+            "error": "checkpoints: unknown checkpoint: nope"
+          },
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": []
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [],\n      \"id\": \"p1\",\n      \"message_index\": 1\n    }\n  ],\n  \"next_copy\": 1\n}\n",
+        "a.txt": "v1\n",
+        "src/main.py": "print(1)\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "non-ASCII file names and contents are saved and restored exactly",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "notes/café 日本語.txt",
+            "content": "naïve café 😀 日本語 v2\n"
+          },
+          {
+            "op": "write",
+            "path": "😀 new.md",
+            "content": "😀\n"
+          },
+          {
+            "op": "list"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "notes/café 日本語.txt": "naïve café 😀 日本語\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          true,
+          [
+            {
+              "id": "p1",
+              "message_index": 1,
+              "files": [
+                "notes/café 日本語.txt",
+                "😀 new.md"
+              ]
+            }
+          ],
+          {
+            "restored": [
+              "notes/café 日本語.txt"
+            ],
+            "deleted": [
+              "😀 new.md"
+            ]
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "notes/café 日本語.txt": "naïve café 😀 日本語\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "changes made outside the edit tool are not tracked, and rewind overwrites them",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "agent edit\n"
+          },
+          {
+            "op": "shell_write",
+            "path": "a.txt",
+            "content": "user edit\n"
+          },
+          {
+            "op": "shell_write",
+            "path": "b.txt",
+            "content": "made by a shell command\n"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          null,
+          null,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "a.txt": "v1\n",
+        "b.txt": "made by a shell command\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "only the newest checkpoints are kept; the oldest is dropped with its copies",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "begin",
+            "id": "p2",
+            "message_index": 3
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v3\n"
+          },
+          {
+            "op": "begin",
+            "id": "p3",
+            "message_index": 5
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          },
+          {
+            "op": "list"
+          }
+        ],
+        "max_checkpoints": 2
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          true,
+          [],
+          true,
+          [
+            "p1"
+          ],
+          {
+            "error": "checkpoints: unknown checkpoint: p1"
+          },
+          [
+            {
+              "id": "p2",
+              "message_index": 3,
+              "files": [
+                "a.txt"
+              ]
+            },
+            {
+              "id": "p3",
+              "message_index": 5,
+              "files": []
+            }
+          ]
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/copies/2": "v2\n",
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [\n    {\n      \"files\": [\n        {\n          \"path\": \"a.txt\",\n          \"saved\": \"2\"\n        }\n      ],\n      \"id\": \"p2\",\n      \"message_index\": 3\n    },\n    {\n      \"files\": [],\n      \"id\": \"p3\",\n      \"message_index\": 5\n    }\n  ],\n  \"next_copy\": 3\n}\n",
+        "a.txt": "v3\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a checkpoint with no edits rewinds nothing, and an empty message list stays empty",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 0
+          },
+          {
+            "op": "rewind",
+            "id": "p1",
+            "messages": []
+          },
+          {
+            "op": "list"
+          }
+        ]
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          [],
+          {
+            "restored": [],
+            "deleted": [],
+            "messages": []
+          },
+          []
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 1\n}\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a file replaced by a symbolic link to outside the project is restored as a regular file, and nothing outside changes",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "shell_link",
+            "path": "a.txt",
+            "target": "../outside.txt"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "a.txt": "v1\n"
+      },
+      "expect": {
+        "result": [
+          [],
+          true,
+          null,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        ".checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "a.txt": "v1\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a limit of zero is refused instead of dropping the new checkpoint",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "list"
+          }
+        ],
+        "max_checkpoints": 0
+      },
+      "replies": [],
+      "expect": {
+        "result": [
+          {
+            "error": "checkpoints: max_checkpoints must be at least 1"
+          },
+          []
+        ]
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a negative limit is refused instead of dropping the new checkpoint",
+      "input": {
+        "root": "$WORKDIR",
+        "store": "$WORKDIR/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "list"
+          }
+        ],
+        "max_checkpoints": -1
+      },
+      "replies": [],
+      "langs": [
+        "py",
+        "ts"
+      ],
+      "expect": {
+        "result": [
+          {
+            "error": "checkpoints: max_checkpoints must be at least 1"
+          },
+          []
+        ]
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}
