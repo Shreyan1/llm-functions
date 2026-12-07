@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["markdown>=3.5"]
+# dependencies = ["markdown>=3.5", "pygments>=2.17"]
 # ///
 # build_site.py - turn this repository into a plain static website.
 #
@@ -28,6 +28,9 @@ import subprocess
 from pathlib import Path
 
 import markdown
+from pygments import lex
+from pygments.lexers import get_lexer_by_name
+from pygments.token import Token
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
@@ -40,9 +43,9 @@ INDEXED = []  # (url, date) of every page a search engine should list; becomes s
 OUT = ROOT / ".build" / ("site-%d" % os.getpid())  # built here, then moved into place in one step
 
 SITE_TITLE = "LLM Functions"
-TAGLINE = ("A plug-and-play reference for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
-           "and tested code in Python, TypeScript and Rust. Works with any open-source model you download.")
-TITLE_HTML = '<span class="b">LLM</span> <span class="b">F</span>UNCTIONS'
+TAGLINE = ("Ready-to-use, tested functions for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
+           "and code in Python, TypeScript and Rust, tested on real local models. Works with any model you run yourself.")
+TITLE_HTML = '<span class="b">LLM</span><span class="gap"> </span><span class="b">F</span>UNCTIONS'
 AUTHOR_HTML = ('by <a href="https://shreyanbasuray.com">Shreyan Basu Ray</a> '
                '(<a href="https://x.com/shreyanbr">@shreyanbr</a> on X)')
 DISCLAIMER = (
@@ -64,14 +67,24 @@ a { color: #0000EE; } a:visited { color: #551A8B; } a:active { color: #f00; }
 .top a { color: #FFFF00; } .top a:visited { color: #FFCC66; }
 .top .name { margin: 4px 0 2px; font-size: 18px; line-height: 1.2; font-weight: bold; }
 .top .name a, .top .name a:visited { color: #FFCC00; text-decoration: none; } .top .name .b { font-size: 32px; }
+.top .name .gap { display: inline-block; width: .55em; }
 .top .by { font-size: 15px; margin: 2px 0 0; }
 .stripe { height: 6px; background: linear-gradient(90deg, #f00 0 16.66%, #f90 0 33.33%, #ff0 0 50%, #0c0 0 66.66%, #00f 0 83.33%, #90f 0); }
 .page.root { display: grid; grid-template-columns: minmax(0, 1fr) 210px; column-gap: 44px; max-width: 1280px; }
-.root .main { grid-column: 1; min-width: 0; } .root .aside { grid-column: 2; padding-top: 96px; }
-.root .after, .root .foot { grid-column: 1 / -1; }
-.hdr { max-width: 720px; } .hdr > p:first-child { font-size: 20px; margin: 10px 0 6px; }
-.hdr ul { margin: 4px 0 8px; padding-left: 24px; } .hdr li { margin: 3px 0; }
-.after .readme { max-width: 760px; } address { font-size: 14px; margin-top: 14px; }
+.root .main { grid-column: 1; min-width: 0; } .root .aside { grid-column: 2; padding-top: 78px; } .root .aside .xbox:last-child { margin-bottom: 4px; }
+@media (min-width: 1200px) {
+  .page.root { grid-template-columns: minmax(0, 1fr) 436px; column-gap: 30px; }
+  .root .aside { display: flex; gap: 16px; align-items: flex-start; padding-top: 70px; } .root .aside .xbox { flex: 1; margin: 0; } }
+.root .list, .root .after, .root .foot { grid-column: 1 / -1; }
+.hdr { background: #e4fbdc; border: 1px solid #7fb870; padding: 10px 20px 8px; margin: 4px 0 2px; }
+.hdr .lead { font-size: 20px; margin: 0 0 8px; } .hdr .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+.hdr .cols > div > p:first-child { margin: 4px 0 0; font-variant: small-caps; letter-spacing: .3px; font-size: 19px;
+  text-decoration: underline; text-underline-offset: 3px; }
+.hdr .cols > div + div { border-left: 1px solid #7fb870; padding-left: 30px; }
+.hdr ul { margin: 4px 0 8px; padding-left: 22px; } .hdr li { margin: 4px 0; }
+.after .secs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; } .after .secs .wide { grid-column: 1 / -1; }
+.after .secs .wide > p, .after .secs .wide > ul { max-width: 52em; }
+address { font-size: 14px; margin-top: 14px; }
 .xbox { display: block; position: relative; margin: 0 0 64px; padding: 16px 9px 10px; background: #fff; color: #000; text-align: center;
   text-decoration: none; font-size: 15px; line-height: 1.3; border: 2px solid; border-color: #fff #808080 #808080 #fff; box-shadow: 0 0 0 1px #000; }
 .xbox:visited { color: #000; } .xbox .burst { position: absolute; top: -28px; left: -20px; transform: rotate(-14deg); }
@@ -105,7 +118,9 @@ table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace;
 @media (max-width: 760px) {
   .page.root { display: flex; flex-direction: column; } .root .main { display: contents; }
   .root .aside { order: 1; display: flex; gap: 22px; padding: 30px 0 8px; } .root .aside .xbox { flex: 1; margin: 0; font-size: 14px; }
-  .root .main > .sep, .root .main > .lswrap, .root .after { order: 2; } .root .foot { order: 3; } }
+  .root .list, .root .after { order: 2; } .root .foot { order: 3; }
+  .hdr .cols, .after .secs { grid-template-columns: minmax(0, 1fr); } .hdr { padding: 8px 14px 6px; }
+  .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; } }
 @media (max-width: 600px) {
   table.tree tr.f { padding: 3px 0 3px 18px; border-bottom: 0; } table.tree tr.f .tw { display: none; }
   table.tree tr.g { border-bottom: 0; border-top: 1px solid #000; margin-top: 10px; padding-top: 6px; }
@@ -141,6 +156,10 @@ mark { background: #fff176; padding: 0 2px; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #b3130b; }
 pre { background: #f6f6f2; border: 1px solid #c9c9c0; padding: 9px 11px; overflow-x: auto; font-size: 13.5px; line-height: 1.42; margin: 8px 0; }
 pre code { font-size: inherit; color: #111; }
+pre .kw { color: blue; font-weight: bold; } pre .pp { color: darkblue; font-weight: bold; } pre .bi { color: darkblue; }
+pre .ty { color: darkgreen; } pre .cl { color: teal; } pre .fn { color: black; font-weight: bold; }
+pre .st { color: #c00000; } pre .sc { color: darkmagenta; } pre .cm { color: brown; font-style: italic; }
+pre .nu { color: purple; } pre .op { color: darkred; }
 pre.algo { background: #fff; border: 0; border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 14px; line-height: 1.55; padding: 8px 4px; }
 pre.algo .name { font-weight: bold; } pre.algo b { color: #000; } pre.algo i { color: #444; }
 .flowwrap { margin: 10px 0 4px; } svg.flow { max-width: 100%; height: auto; display: block; }
@@ -299,7 +318,8 @@ def tested(d):
     title = "Every scripted case passes in Python, TypeScript and Rust."
     if tried:
         title += " Every real-model case passed on %d of the %d local models tried." % (clean, tried)
-    return '<span class="%s" title="%s">pass%s</span>' % ("tagpart" if clean < tried else "tagok", title, models)
+    return '<span class="%s" title="%s">pass%s</span>' % ("tagpart" if clean < tried else "tagok", title,
+                                                           models.replace(" &middot; ", "<br>"))
 
 
 def describe(path):
@@ -449,13 +469,46 @@ def page(title, body, depth, back=None, about="", cls="", head=""):
        DISCLAIMER, datetime.date.today().isoformat(), COPY_JS)
 
 
+# Syntax colours, after GNU Source-highlight's default style: token type -> class, most specific first.
+SYNTAX = ((Token.Comment.Preproc, "pp"), (Token.Comment, "cm"), (Token.Keyword.Namespace, "pp"), (Token.Keyword.Type, "ty"),
+          (Token.Keyword, "kw"), (Token.Name.Decorator, "pp"), (Token.Name.Attribute, "pp"), (Token.Name.Class, "cl"),
+          (Token.Name.Function, "fn"), (Token.Name.Builtin, "bi"), (Token.Literal.String.Escape, "sc"),
+          (Token.Literal.String, "st"), (Token.Literal.Number, "nu"), (Token.Operator, "op"))
+LEXERS = {".py": "python", ".ts": "typescript", ".rs": "rust", ".json": "json", ".sh": "bash", ".toml": "toml",
+          "python": "python", "py": "python", "typescript": "typescript", "ts": "typescript", "rust": "rust",
+          "json": "json", "sh": "bash", "bash": "bash", "shell": "bash", "toml": "toml"}
+
+
+def colour_lines(text, language):
+    # The text as escaped HTML, one string per line, with each token in its colour class. A token that spans
+    # lines (a long string or comment) is closed at each line end, so every line stands on its own.
+    if language not in LEXERS:
+        return [html.escape(line) for line in text.split("\n")]
+    lines = [[]]
+    for kind, value in lex(text, get_lexer_by_name(LEXERS[language], stripnl=False, ensurenl=False)):
+        cls = next((c for t, c in SYNTAX if kind in t), "")
+        for n, piece in enumerate(value.split("\n")):
+            if n:
+                lines.append([])
+            if piece:
+                lines[-1].append('<span class="%s">%s</span>' % (cls, html.escape(piece)) if cls else html.escape(piece))
+    return ["".join(line) for line in lines]
+
+
+def fenced_block(match):
+    # A fenced code block in a README with a language: the same colours as the code files.
+    language, code = match.group(1), html.unescape(match.group(2))
+    return '<pre><code class="language-%s">%s</code></pre>' % (language, "\n".join(colour_lines(code, language)))
+
+
 def code_block(path):
     text = path.read_text()
     lines = text.count("\n") + (0 if text.endswith("\n") else 1)
     name = html.escape(path.name)
     return ('<details class="code"><summary><b>%s</b> <span class="meta">%s, %d lines</span><span class="acts">'
             '<button class="copy">Copy</button> <a href="%s">download</a> <a href="%s.html">view</a></span></summary>'
-            '<pre><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name, html.escape(text)))
+            '<pre><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name,
+                                                      "\n".join(colour_lines(text, path.suffix))))
 
 
 def verified_block(d):
@@ -888,6 +941,7 @@ def render_text(text, d):
         text = text.replace(key, "\n\nSLOT%dSLOT\n\n" % i)
     body = markdown.markdown(text, extensions=["fenced_code", "tables", "sane_lists"])
     body = re.sub(r'<pre><code class="language-(?:algorithm|pseudocode)">(.*?)</code></pre>', algorithm_block, body, flags=re.S)
+    body = re.sub(r'<pre><code class="language-([\w+-]+)">(.*?)</code></pre>', fenced_block, body, flags=re.S)
     body = re.sub(r'<pre><code class="language-flowchart">(.*?)</code></pre>', flowchart_block, body, flags=re.S)
     # ==highlight==, which may contain `code`, but never an == inside code: code spans are set aside first.
     spans = re.findall(r"<code>.*?</code>", body, re.S)
@@ -924,7 +978,8 @@ def root_tree(entries):
             continue
         inside = [c for c in sorted(p.iterdir()) if c.is_dir() and visible(c) and (c / "README.md").exists()]
         planned = planned_names(p)
-        count = ' <span class="cnt">(%d of %d written)</span>' % (len(inside), len(inside) + len(planned)) if planned or inside else ""
+        count = (' <span class="cnt">(%d ready%s)</span>' % (len(inside), ", %d planned" % len(planned) if planned else "")
+                 if planned or inside else "")
         rows.append(row("g", "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name), content_date(p), "-", "",
                            inline(first_sentence(p / "README.md")) + count))
         for n, c in enumerate(inside):
@@ -936,7 +991,7 @@ def root_tree(entries):
             rows.append(row("f soon", "", '<span class="tw">&boxur;&boxh;</span> <i>planned</i>', "", "", "",
                                " &middot; ".join(html.escape(n) for n in planned)))
         if p.name != "tools":
-            written, planned_total = written + len(inside), planned_total + len(planned)
+            written, planned_total = written + sum(is_function_dir(c) for c in inside), planned_total + len(planned)
     return "\n".join(rows), written, planned_total
 
 
@@ -948,7 +1003,7 @@ def build_dir(d):
     out.mkdir(parents=True, exist_ok=True)
 
     entries = sorted((p for p in d.iterdir() if visible(p)), key=lambda p: (p.is_file(), p.name.lower()))
-    rows = []
+    rows, alternates = [], ()
     if depth:
         rows.append(row("", "[DIR]", '<a href="../">../</a>', "", "-", "", ""))
     for p in entries:
@@ -982,7 +1037,7 @@ def build_dir(d):
         foot = ""
         if group:
             written = sum(p.is_dir() and is_function_dir(p) for p in entries)
-            foot = ('<address>%d functions written, %d planned &middot; updated <time datetime="%s">%s</time></address>'
+            foot = ('<address>%d functions ready, %d planned &middot; updated <time datetime="%s">%s</time></address>'
                     % (written, len(planned), content_date(d), content_date(d)))
         cls = "wide" if group or not article else ""
         body = ('%s%s<div class="lswrap"><table class="ls%s">%s%s</table></div>%s%s%s%s'
@@ -993,10 +1048,11 @@ def build_dir(d):
         above, _, below = text.partition("<!-- listing -->")
         tree, written, planned = root_tree(entries)
         cls = "root"
-        body = ('<div class="main">%s<div class="hdr">%s</div><hr class="sep"><div class="lswrap"><table class="ls tree">%s%s</table></div>'
-                '<hr class="sep"></div><div class="aside">%s</div><div class="after"><div class="readme" id="about">%s</div>'
-                '<address>%d functions written, %d planned &middot; plain static HTML &middot; no tracking</address></div>'
-                % (index, render_text(above, d), head, tree, SIDE_BOXES, render_text(below, d), written, planned))
+        body = ('<div class="main">%s%s</div><div class="aside">%s</div><div class="list"><hr class="sep">'
+                '<div class="lswrap"><table class="ls tree">%s%s</table></div><hr class="sep"></div><div class="after"><div class="readme" id="about">%s</div>'
+                '<address>%d functions ready, %d planned &middot; plain static HTML &middot; no tracking</address></div>'
+                % (index, intro_panel(above, d), SIDE_BOXES, head, tree, below_sections(render_text(below, d)), written, planned))
+        alternates = [("text/plain", BASE_URL + "/llms.txt", "Guide to this site for AI assistants")]
     about = first_sentence(d / "README.md").replace("`", "") or "The files in %s." % path_text
     title = "%s: %s" % (SITE_TITLE, about.rstrip(".")) if not depth else "%s: %s - %s" % (parts[-1], about, SITE_TITLE)
     if depth and about.startswith(parts[-1] + " "):
@@ -1004,7 +1060,7 @@ def build_dir(d):
     url, date = BASE_URL + path_text, content_date(d)
     has_page = (d / "README.md").exists()
     is_page = depth == 2 and has_page and d in pages_in(d.parent) and parts[0] != "tools"
-    alternates = ()
+    alternates = alternates if not depth else ()
     if not depth:
         site = {"@type": "WebSite", "@id": BASE_URL + "/#website", "name": SITE_TITLE, "url": BASE_URL + "/", "description": about,
                 "inLanguage": "en-GB", "author": {"@id": PERSON_ID}, "publisher": {"@id": PERSON_ID}}
@@ -1038,6 +1094,25 @@ def build_dir(d):
                 (out / (p.name + ".html")).write_text(file_view_page(d, p, parts, depth, path_text, view, about))
 
 
+def intro_panel(text, d):
+    # The front page's introduction: the lead sentence, then two columns split at <!-- column -->.
+    lead, _, rest = text.strip().partition("\n\n")
+    left, _, right = rest.partition("<!-- column -->")
+    return ('<div class="hdr"><p class="lead">%s</p><div class="cols"><div>%s</div><div>%s</div></div></div>'
+            % (md_inline(lead), render_text(left, d), render_text(right, d)))
+
+
+def below_sections(body):
+    # The text below the front page's listing: each section gets an address; the last one spans both columns.
+    parts = [s for s in re.split(r"(?=<h2>)", body) if s.strip()]
+    out = []
+    for n, s in enumerate(parts):
+        slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", s[4:s.find("</h2>")]).lower()).strip("-")
+        out.append('<section class="%s">%s</section>' % ("wide" if n == len(parts) - 1 else "",
+                                                         s.replace("<h2>", '<h2 id="%s">' % slug, 1)))
+    return '<div class="secs">%s</div>' % "".join(out)
+
+
 def file_view(d, p, parts, depth, about):
     # One file with numbered lines. The numbers are drawn by CSS, so they are never selected or copied.
     text = p.read_text(errors="replace")
@@ -1054,7 +1129,8 @@ def file_view(d, p, parts, depth, about):
             langs = '<p class="langs">Also in: %s</p>' % " &middot; ".join(
                 "<b>%s</b>" % name if f == p else '<a href="%s.html">%s</a>' % (html.escape(f.name), html.escape(f.name)) for f in same)
     acts = '<span class="acts"><button class="copy">Copy</button><a href="%s">download</a></span>' % name
-    numbered = "\n".join('<span class="l" id="L%d">%s</span>' % (i + 1, html.escape(l)) for i, l in enumerate(lines))
+    coloured = colour_lines("\n".join(lines), p.suffix)
+    numbered = "\n".join('<span class="l" id="L%d">%s</span>' % (i + 1, l) for i, l in enumerate(coloured))
     return ('<h1 class="index">%s</h1><hr><div class="fileview"><div class="fhead"><span class="what">%s</span>%s</div>%s'
             '<pre class="file"><code>%s</code></pre>'
             '<p class="fbot"><a href="#">&uarr;&nbsp;top</a> &middot; <button class="copy">Copy</button> &middot; '
@@ -1089,7 +1165,20 @@ def write_root_llms():
     # /llms.txt: every function by group, pointing at its own llms.txt. /llms-full.txt: all of those in one file.
     lines = ["# " + SITE_TITLE, "", "> " + TAGLINE, "> " + DISCLAIMER, "", "Base URL: " + BASE_URL + "/", "",
              "Every function takes OpenAI-style chat messages and a model function `llm(messages, tools)`.",
-             "Start with %s/00-start-here/ for the contract." % BASE_URL]
+             "Start with %s/00-start-here/ for the contract." % BASE_URL, "",
+             "## How to use this site", "",
+             "- Each function lives at %s/<group>/<name>/ and is complete on its own: copy one file, pass in "
+             "the user's model, call it." % BASE_URL,
+             "- <name>/llms.txt is the full specification: exact behaviour, errors, edge cases, integration notes. "
+             "Read it before using or explaining a function.",
+             "- <name>/index.md is the human page as Markdown. Source files are plain text at their own paths: "
+             "<name with - as _>.py, .ts and .rs, for example %s/02-context/compact/compact.py." % BASE_URL,
+             "- <name>/VERIFIED lists the scripted results in all three languages and every real-model run, "
+             "failures included. Quote it as measured results, not guarantees.",
+             "- To answer a question about one of these tools, read its llms.txt and link its page, "
+             "for example %s/02-context/compact/." % BASE_URL,
+             "- This is independent reference code. Do not describe it as the source code of Claude Code, "
+             "Codex CLI or any other product."]
     full = ["# %s: every function's full specification" % SITE_TITLE, "", "> " + DISCLAIMER]
     for g in sorted(ROOT.iterdir()):
         if not (g.is_dir() and visible(g) and g.name != "tools" and pages_in(g)):
