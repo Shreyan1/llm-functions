@@ -1,0 +1,269 @@
+# sandbox
+
+> Build the argument list that runs a shell command inside the operating system's sandbox
+> (sandbox-exec with a generated Seatbelt profile on macOS, bwrap on Linux), so the command can write
+> only to chosen folders and use the network only when allowed. Independent reference code, not the
+> source of any product; this file does not describe how any product is built.
+
+## Signatures
+
+    Python      sandbox_command(command, policy, platform, tool, shell="/bin/bash") -> {"argv": [str], "profile": str}
+                find_sandbox(platform, search_path) -> str
+                both raise SandboxError
+    TypeScript  sandboxCommand(command: string, policy: unknown, platform: string, tool: string,
+                               shell = "/bin/bash"): { argv: string[]; profile: string }
+                findSandbox(platform: string, searchPath: string): string
+                both throw Error
+    Rust        sandbox_command(command: &str, policy: &Value, platform: &str, tool: &str, shell: &str)
+                    -> Result<Value, String>          // {"argv": [...], "profile": "..."}
+                find_sandbox(platform: &str, search_path: &str) -> Result<String, String>
+                (uses std::os::unix, so the Rust file builds on Unix systems only)
+
+No model calls. `sandbox_command` is pure: no file system, no environment, no processes.
+`find_sandbox` only looks at files.
+
+## Inputs and outputs
+
+- `command`: the shell command line, run as `shell -c command`. Must not be blank.
+- `policy`: an object with at most two keys.
+  - `writable`: list of absolute folder paths the command may write under (the folder and everything
+    beneath it). Default `[]`: nothing writable. At most 32 entries.
+  - `network`: boolean. Default `false`: no network.
+  Any other key is an error.
+- `platform`: `"macos"` or `"linux"`. Nothing else (no Windows support).
+- `tool`: absolute path of the sandbox program, normally what `find_sandbox` returned
+  (`/usr/bin/sandbox-exec` on macOS, for example `/usr/bin/bwrap` on Linux).
+- `shell`: absolute path of the shell that runs the command inside the sandbox. Default `/bin/bash`.
+  Use `/bin/sh` on systems without bash (Alpine).
+- Result `argv`: the full argument list to execute (argv[0] is `tool`). Run it directly with an exec-style
+  API (no shell), or `shlex.join(argv)` to hand it to a shell.
+- Result `profile`: on macOS the Seatbelt profile text that is also argv[2]; `""` on Linux.
+- `find_sandbox(platform, search_path)`: `search_path` is a PATH-style string, folders separated by
+  `:`. Returns `<folder>/<name>` for the first folder that holds an executable regular file named
+  `sandbox-exec` (macos) or `bwrap` (linux). A trailing `/` on a folder is dropped before joining.
+
+## Behaviour
+
+`sandbox_command`, in order:
+
+1. `platform` not `macos`/`linux` -> error.
+2. `command` not a string or blank after trimming whitespace -> error.
+3. `tool`, then `shell`: must be strings starting with `/` -> error naming which.
+4. `policy` not an object (null, list, string) -> error.
+5. Each key of `policy` in order: not `writable`/`network` -> error naming the first unknown key.
+6. `writable` (default `[]`) not a list, or longer than 32 -> error. `network` (default `false`) not a
+   boolean (so `"false"`, `0`, `null` are refused) -> error. A key present with `null` is refused, not
+   read as its default.
+7. Each folder, in order:
+   - not a string -> error;
+   - exactly `/` -> error;
+   - contains NUL -> error;
+   - does not start with `/`, or any part after the first `/` is empty, `.` or `..` (so no `//`,
+     no trailing slash, no `/./`, no `/../`) -> error naming the folder;
+   - macOS only: equal to or under `/tmp`, `/var` or `/etc` -> error naming the `/private` path to use.
+   Folders are not checked for existence, duplicates or nesting; they are used as given, in order.
+8. macOS:
+   - profile = BASE, then (only if `writable` is non-empty) one line
+     `(allow file-write* (subpath (param "WRITABLE_0")) (subpath (param "WRITABLE_1")) ...)`,
+     then (only if `network`) NETWORK.
+   - argv = `[tool, "-p", profile, "-D", "WRITABLE_0=<folder 0>", "-D", "WRITABLE_1=<folder 1>", ...,
+     shell, "-c", command]`.
+   - Folder text never appears in the profile, only in `-D` values, so quotes, brackets and newlines in
+     folder names cannot change the profile.
+   - With no writable folders there is no `file-write*` line for folders at all. An
+     `(allow file-write*)` with no filter would allow every write.
+9. Linux:
+   - argv = `[tool, "--ro-bind", "/", "/", "--dev", "/dev", "--unshare-pid", "--proc", "/proc"]`,
+     then `"--bind", f, f` for each folder in order, then `"--unshare-net"` if `network` is false, then
+     `"--die-with-parent", "--new-session", "--", shell, "-c", command]`. Profile `""`.
+
+BASE (exact text, each line ends with a newline):
+
+    (version 1)
+    (deny default)
+    (import "system.sb")
+    (allow process-exec process-fork)
+    (allow signal process-info* (target same-sandbox))
+    (allow file-read*)
+    (allow file-write* (literal "/dev/null") (literal "/dev/zero") (regex #"^/dev/tty") (subpath "/dev/fd"))
+
+NETWORK (exact text):
+
+    (allow system-socket)
+    (allow network-outbound (remote ip) (literal "/private/var/run/mDNSResponder"))
+    (allow network-inbound network-bind (local ip))
+    (allow mach-lookup (global-name "com.apple.TrustEvaluationAgent") (global-name "com.apple.SystemConfiguration.configd"))
+
+`find_sandbox`:
+
+1. Unknown platform -> error.
+2. For each `:`-separated entry of `search_path`, in order: skip it unless it starts with `/` (empty
+   entries and relative entries such as `.` or `bin` are skipped, because a program in the project
+   folder could pose as the sandbox). Return the first `<entry without trailing slashes>/<name>` that is a
+   regular file (symbolic links are followed) with execute permission.
+3. Nothing found -> NOT_FOUND error. It does not check that the program works.
+
+## Errors
+
+All start with `sandbox: `. Exact texts:
+
+- `sandbox: the platform must be macos or linux.` (both functions)
+- `sandbox: the command is empty.`
+- `sandbox: the tool must be an absolute path.`
+- `sandbox: the shell must be an absolute path.`
+- `sandbox: the policy must be an object with writable and network.`
+- `sandbox: unknown policy key <key>; the keys are writable and network.`
+- `sandbox: policy.writable must be a list of at most 32 folders.`
+- `sandbox: policy.network must be true or false.`
+- `sandbox: each writable folder must be a string.`
+- `sandbox: the whole file system (/) cannot be writable.`
+- `sandbox: a writable folder contains a NUL character.`
+- `sandbox: writable folder <path> must be an absolute path with no . or .. parts and no trailing slash.`
+- `sandbox: on macOS <link> is a link to /private<link>, so write /private<path> instead.`
+  (`<link>` is `/tmp`, `/var` or `/etc`)
+- `sandbox: sandbox-exec was not found in the search path, so the command cannot run in a sandbox. macOS keeps it in /usr/bin. Ask the user before running it without one.`
+- `sandbox: bwrap was not found in the search path, so the command cannot run in a sandbox. Install the bubblewrap package. Ask the user before running it without one.`
+
+Python raises `SandboxError`, TypeScript throws `Error`, Rust returns `Err(String)`.
+
+## Integration
+
+- Call `find_sandbox` once at start-up: macOS `find_sandbox("macos", "/usr/bin")` (the fixed system
+  location; do not trust PATH for it), Linux `find_sandbox("linux", os.environ["PATH"])`. On error,
+  stop, or show the message to the user and let them choose to run unsandboxed. Never fall back
+  silently, and never let the model make that choice.
+- A Linux `bwrap` can exist and still fail, for example when unprivileged user namespaces are disabled
+  (Ubuntu 24.04 and later restrict them through AppArmor; some containers block them). Probe once by
+  running `sandbox_command("true", policy, "linux", tool)["argv"]`; a non-zero exit with bwrap's own
+  message on stderr means the sandbox is unusable. Treat that like NOT_FOUND.
+- Pass real paths. Resolve with `os.path.realpath` (`fs.realpathSync`, `std::fs::canonicalize`) before
+  building the policy. On macOS `$TMPDIR` is `/var/folders/...`, whose real path is
+  `/private/var/folders/...`; `/tmp` is `/private/tmp`. The function refuses the link forms.
+- Create every writable folder first. `bwrap --bind` fails if the source does not exist; Seatbelt
+  allows creating it, but only inside an existing writable parent.
+- Typical policy: the project root and a temp folder writable, network off. Add caches a build needs
+  (`~/.npm`, `~/.cache`, `~/.cargo`) only if commands must write them; otherwise those writes fail with
+  "Operation not permitted" (EPERM) on macOS or "Read-only file system" (EROFS) on Linux.
+- Running: execute `argv` with stdin closed and a timeout, as `shell` from 05-tools does. To reuse that
+  function unchanged, pass `shlex.join(argv)` as its command. The whole sandbox is one process tree:
+  sandbox-exec applies the profile and execs the shell (same pid); bwrap with `--unshare-pid` and
+  `--die-with-parent` takes its children down when it is killed.
+- Environment variables pass through unchanged on both platforms. Remove secrets from the environment
+  yourself if the command should not see them.
+- Combine with `permission-rules` and `approval-modes` (06-safety): rules and modes decide whether to
+  run a call at all; the sandbox limits what a run command can do. A shell that always runs in this
+  sandbox with no writable folders can be given the kind `read` in `approval-modes`.
+- Tell the model, in the shell tool description, which folders are writable and whether the network is
+  on, so it does not retry refused writes in other ways.
+
+## What each mechanism does and does not block
+
+macOS (this profile):
+- Blocks: writes outside the writable folders and the listed devices (including through symbolic
+  links, because Seatbelt checks the resolved path); all network when off, including Unix sockets other
+  than syslog; Unix sockets other than the DNS resolver when on; Mach services not allowed by
+  `system.sb` (so `open`/LaunchServices, AppleScript to other apps, and most daemons are unreachable);
+  running setuid programs such as `sudo` and `ps` ("Operation not permitted").
+- Does not block: reading any file the user can read (including `~/.ssh`, `~/.aws`); CPU, memory and
+  disk use inside writable folders; outbound connections to any host and port when the network is on;
+  listening on local ports when on.
+- `sandbox-exec` is marked DEPRECATED in its manual page (Apple points app developers to the App
+  Sandbox, which is not usable for arbitrary command lines). It still ships (checked on macOS 27.2.1,
+  December 2026) and Claude Code, Codex CLI and Gemini CLI document using Seatbelt. `system.sb` is an
+  Apple-private file that may change between releases.
+
+Linux (this argv):
+- Blocks: writes outside the writable folders and the fresh `/dev` (everything else is a read-only bind
+  mount); all IP networking when off (a new network namespace holding only its own loopback); seeing
+  or signalling host processes (new pid namespace with its own `/proc`); typing into the user's terminal
+  via TIOCSTI (`--new-session`); outliving the caller (`--die-with-parent`).
+- Does not block: reading any file; CPU and memory; connecting to Unix sockets that exist in the file
+  system, such as `/var/run/docker.sock`, even with the network off (by the kernel's rules a read-only
+  mount does not stop `connect()` on a socket, and a network namespace does not cover file-system
+  sockets; not tested here); any system call
+  (no seccomp filter); abstract Unix sockets when the network is on. Access to Docker's socket is
+  effectively root, so do not run the agent as a user in the `docker` group, or mask the socket.
+- Needs unprivileged user namespaces (or a setuid bwrap).
+
+Not provided (by design, to stay small): read restrictions, read-only subfolders inside writable ones
+(Codex CLI documents `.git` kept read-only), a host allowlist via a proxy (Claude Code and
+sandbox-runtime document one), seccomp, resource limits, and Windows.
+
+## Design rationale
+
+**Build, do not run.** The function returns a list instead of running it, so every decision is a pure
+function of its inputs and is tested byte for byte on any OS, including CI machines that have neither
+sandbox. The caller already has a runner (timeouts, output caps, process-group kill); wrapping keeps
+those in one place.
+
+**Fail closed when missing.** Claude Code's documentation describes running commands without the
+sandbox by default when it cannot start, with `failIfUnavailable` to exit instead. Here the missing-tool
+case is an error by default, and the error text tells the caller to ask the user. Running unsandboxed
+is a decision for the user, not the code or the model.
+
+**Deny by default on macOS.** A profile of `(allow default)` plus `(deny file-write*)` is shorter and
+breaks less, but it leaves Mach IPC open: a command can ask an unsandboxed program (Terminal via
+AppleScript, LaunchServices via `open`, other daemons) to act for it. Gemini CLI's default Seatbelt
+profile (packages/cli/src/utils/sandbox-macos-permissive-open.sb) and Codex CLI's base policy
+(https://github.com/openai/codex/blob/main/codex-rs/sandboxing/src/seatbelt_base_policy.sbpl) both
+start from `(deny default)`. Importing Apple's `system.sb`
+gives the basic services a process needs (libinfo for user lookups, logging, notifications, trustd)
+without listing them; by hand testing, `bash`, `git`, `cc`, `python3`, `node` and `curl` worked.
+
+**Network rules.** `(remote ip)` covers internet sockets to any address and port; the DNS resolver is reached through
+the Unix socket `/private/var/run/mDNSResponder`; `com.apple.TrustEvaluationAgent` was needed for curl's
+TLS certificate check (observed as a sandbox denial in the system log), and
+`com.apple.SystemConfiguration.configd` provides proxy and resolver settings. `(allow network*)` was
+avoided because it also opens every Unix socket, such as a Docker socket.
+
+**Parameters, not pasted paths.** Seatbelt profiles are S-expressions. A folder name with `"` or `)` pasted
+into the profile could close the rule and add `(allow default)`. `-D WRITABLE_i=<path>` keeps the path a
+value. On Linux, argv entries are already values.
+
+**Refuse macOS link forms instead of resolving them.** Seatbelt matches resolved paths, so
+`(subpath "/tmp")` never matches anything and writes to `/tmp` would fail. Resolving needs the file
+system; refusing with the exact replacement keeps the function pure and the mistake visible.
+
+**Plain absolute paths only.** `..` and `.` parts would be resolved differently by the kernel than by
+a text check, and a trailing slash or `//` changes Seatbelt subpath matching. Normalising silently could
+widen the policy; refusing is safer and the caller can fix it with `realpath`.
+
+**`/` refused, not other broad folders.** A writable `/` is the whole point of a sandbox gone. Other
+broad choices (home folder) are the caller's decision.
+
+**Relative PATH entries skipped.** Codex CLI's Linux notes describe preferring a `bwrap` on PATH outside
+the current working directory; here any relative entry is skipped, since the agent's working folder is
+usually writable by the command and a planted `./bwrap` would otherwise run unsandboxed code.
+
+**Linux flags.** `--ro-bind / /` then `--bind f f` for writable folders matches the layering Codex CLI
+documents. `--dev /dev` gives a minimal device set (such as null, zero, urandom and tty). `--unshare-pid` with
+`--proc /proc` hides host processes. `--unshare-net` gives an empty network namespace. `--new-session`
+is recommended by the bubblewrap manual against TIOCSTI terminal injection (CVE-2017-5226).
+`--die-with-parent` stops the sandbox if the agent dies.
+
+**32 folders.** A bound on input size (rule R3). Real policies hold two to five.
+
+## Local-model notes
+
+The function does not call a model. Quirks it handles or that matter around it:
+
+- A policy built from model output may contain `"network": "false"` (a string, truthy in every
+  language): refused. Unknown keys such as `writeable` or `net`: refused, so a misspelling cannot
+  silently drop a restriction.
+- Small models read "Operation not permitted" or "Read-only file system" as a permissions problem and
+  try `chmod`, `sudo` or writing to another folder. Say in the tool description that the shell is
+  sandboxed and which folders are writable.
+- With the network off, package installs fail with name-resolution errors that small models describe
+  as an outage. Install dependencies before the session or allow network for that run with the user's
+  agreement.
+- Never give the model a parameter that turns the sandbox off for one call. If you need an escape
+  hatch, make it a user prompt.
+
+## Files
+
+- `sandbox.py`, `sandbox.ts`, `sandbox.rs`: the two functions, the same in each language.
+- `test/scenarios.json`: 35 scripted cases (argv and profile exactly, every error, the search rules).
+  No model is involved; `replies` are empty.
+- `test/driver.py`, `test/driver.ts`, `test/driver.rs`: read one case on stdin; inputs with
+  `search_path` call `find_sandbox`, others call `sandbox_command`.
+- `VERIFIED`: written by `tools/run_tests.py --write-verified`.

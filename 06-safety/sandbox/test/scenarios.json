@@ -1,0 +1,780 @@
+{
+  "function": "sandbox",
+  "scenarios": [
+    {
+      "name": "on Linux, mounts the disk read-only, the project and /tmp writable, and cuts the network",
+      "input": {
+        "command": "npm test",
+        "policy": {
+          "writable": [
+            "/home/me/project",
+            "/tmp"
+          ],
+          "network": false
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--bind",
+            "/home/me/project",
+            "/home/me/project",
+            "--bind",
+            "/tmp",
+            "/tmp",
+            "--unshare-net",
+            "--die-with-parent",
+            "--new-session",
+            "--",
+            "/bin/bash",
+            "-c",
+            "npm test"
+          ],
+          "profile": ""
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on Linux, network on leaves the network namespace shared; non-ASCII folder names pass through unchanged",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home/me/naïve café 😀 日本語"
+          ],
+          "network": true
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--bind",
+            "/home/me/naïve café 😀 日本語",
+            "/home/me/naïve café 😀 日本語",
+            "--die-with-parent",
+            "--new-session",
+            "--",
+            "/bin/bash",
+            "-c",
+            "ls"
+          ],
+          "profile": ""
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on Linux, an empty policy means nothing is writable and there is no network",
+      "input": {
+        "command": "cat README.md",
+        "policy": {},
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--unshare-net",
+            "--die-with-parent",
+            "--new-session",
+            "--",
+            "/bin/bash",
+            "-c",
+            "cat README.md"
+          ],
+          "profile": ""
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on macOS, the profile denies by default and each writable folder is a parameter, not pasted in",
+      "input": {
+        "command": "npm test",
+        "policy": {
+          "writable": [
+            "/Users/me/project",
+            "/private/tmp"
+          ],
+          "network": false
+        },
+        "platform": "macos",
+        "tool": "/usr/bin/sandbox-exec"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/sandbox-exec",
+            "-p",
+            "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n(allow file-write* (subpath (param \"WRITABLE_0\")) (subpath (param \"WRITABLE_1\")))\n",
+            "-D",
+            "WRITABLE_0=/Users/me/project",
+            "-D",
+            "WRITABLE_1=/private/tmp",
+            "/bin/bash",
+            "-c",
+            "npm test"
+          ],
+          "profile": "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n(allow file-write* (subpath (param \"WRITABLE_0\")) (subpath (param \"WRITABLE_1\")))\n"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on macOS, network on adds internet and DNS rules; a folder with quotes and brackets stays a plain parameter",
+      "input": {
+        "command": "curl -sI https://example.com",
+        "policy": {
+          "writable": [
+            "/Users/me/we\"ird) dir"
+          ],
+          "network": true
+        },
+        "platform": "macos",
+        "tool": "/usr/bin/sandbox-exec"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/sandbox-exec",
+            "-p",
+            "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n(allow file-write* (subpath (param \"WRITABLE_0\")))\n(allow system-socket)\n(allow network-outbound (remote ip) (literal \"/private/var/run/mDNSResponder\"))\n(allow network-inbound network-bind (local ip))\n(allow mach-lookup (global-name \"com.apple.TrustEvaluationAgent\") (global-name \"com.apple.SystemConfiguration.configd\"))\n",
+            "-D",
+            "WRITABLE_0=/Users/me/we\"ird) dir",
+            "/bin/bash",
+            "-c",
+            "curl -sI https://example.com"
+          ],
+          "profile": "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n(allow file-write* (subpath (param \"WRITABLE_0\")))\n(allow system-socket)\n(allow network-outbound (remote ip) (literal \"/private/var/run/mDNSResponder\"))\n(allow network-inbound network-bind (local ip))\n(allow mach-lookup (global-name \"com.apple.TrustEvaluationAgent\") (global-name \"com.apple.SystemConfiguration.configd\"))\n"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on macOS, no writable folders means no write rule at all, because an empty one would allow every write",
+      "input": {
+        "command": "git status",
+        "policy": {
+          "writable": [],
+          "network": false
+        },
+        "platform": "macos",
+        "tool": "/usr/bin/sandbox-exec"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/sandbox-exec",
+            "-p",
+            "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n",
+            "/bin/bash",
+            "-c",
+            "git status"
+          ],
+          "profile": "(version 1)\n(deny default)\n(import \"system.sb\")\n(allow process-exec process-fork)\n(allow signal process-info* (target same-sandbox))\n(allow file-read*)\n(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (regex #\"^/dev/tty\") (subpath \"/dev/fd\"))\n"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "the shell that runs the command can be chosen",
+      "input": {
+        "command": "echo hi",
+        "policy": {
+          "writable": [
+            "/home/me/project"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap",
+        "shell": "/bin/sh"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--bind",
+            "/home/me/project",
+            "/home/me/project",
+            "--unshare-net",
+            "--die-with-parent",
+            "--new-session",
+            "--",
+            "/bin/sh",
+            "-c",
+            "echo hi"
+          ],
+          "profile": ""
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an unknown platform instead of running without a sandbox",
+      "input": {
+        "command": "ls",
+        "policy": {},
+        "platform": "windows",
+        "tool": "C:/x.exe"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the platform must be macos or linux."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an empty command",
+      "input": {
+        "command": "   ",
+        "policy": {},
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the command is empty."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a sandbox program given as a bare name, which the search path could resolve to anything",
+      "input": {
+        "command": "ls",
+        "policy": {},
+        "platform": "linux",
+        "tool": "bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the tool must be an absolute path."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a relative shell path",
+      "input": {
+        "command": "ls",
+        "policy": {},
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap",
+        "shell": "bash"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the shell must be an absolute path."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an unknown policy key, so a misspelt writable is not silently ignored",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writeable": [
+            "/home/me/project"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: unknown policy key writeable; the keys are writable and network."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a policy that is not an object",
+      "input": {
+        "command": "ls",
+        "policy": [
+          "/home/me/project"
+        ],
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the policy must be an object with writable and network."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses to make the whole file system writable",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the whole file system (/) cannot be writable."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a relative folder",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "src"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: writable folder src must be an absolute path with no . or .. parts and no trailing slash."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder with .. in it",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home/me/project/../.."
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: writable folder /home/me/project/../.. must be an absolute path with no . or .. parts and no trailing slash."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder with a trailing slash",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home/me/project/"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: writable folder /home/me/project/ must be an absolute path with no . or .. parts and no trailing slash."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder with an empty part",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home//me"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: writable folder /home//me must be an absolute path with no . or .. parts and no trailing slash."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder that is not a string",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            5
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: each writable folder must be a string."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a folder with a NUL character",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home/me/project\u0000x"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: a writable folder contains a NUL character."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses writable given as one string instead of a list",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": "/tmp"
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: policy.writable must be a list of at most 32 folders."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses more than 32 writable folders",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/w/0",
+            "/w/1",
+            "/w/2",
+            "/w/3",
+            "/w/4",
+            "/w/5",
+            "/w/6",
+            "/w/7",
+            "/w/8",
+            "/w/9",
+            "/w/10",
+            "/w/11",
+            "/w/12",
+            "/w/13",
+            "/w/14",
+            "/w/15",
+            "/w/16",
+            "/w/17",
+            "/w/18",
+            "/w/19",
+            "/w/20",
+            "/w/21",
+            "/w/22",
+            "/w/23",
+            "/w/24",
+            "/w/25",
+            "/w/26",
+            "/w/27",
+            "/w/28",
+            "/w/29",
+            "/w/30",
+            "/w/31",
+            "/w/32"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: policy.writable must be a list of at most 32 folders."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a writable of null rather than reading it as empty",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": null
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: policy.writable must be a list of at most 32 folders."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses network given as the text false (a small model's habit), which would read as true",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/home/me/project"
+          ],
+          "network": "false"
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: policy.network must be true or false."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses a network of null rather than reading it as off",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "network": null
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: policy.network must be true or false."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on macOS, refuses /tmp and names the real path, since the sandbox matches real paths",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/tmp"
+          ]
+        },
+        "platform": "macos",
+        "tool": "/usr/bin/sandbox-exec"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: on macOS /tmp is a link to /private/tmp, so write /private/tmp instead."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on macOS, refuses a temp folder under /var and names the /private path",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/Users/me/project",
+            "/var/folders/ab/T"
+          ]
+        },
+        "platform": "macos",
+        "tool": "/usr/bin/sandbox-exec"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: on macOS /var is a link to /private/var, so write /private/var/folders/ab/T instead."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "on Linux, /tmp is an ordinary folder and is accepted",
+      "input": {
+        "command": "ls",
+        "policy": {
+          "writable": [
+            "/tmp",
+            "/var/tmp"
+          ]
+        },
+        "platform": "linux",
+        "tool": "/usr/bin/bwrap"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "argv": [
+            "/usr/bin/bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--bind",
+            "/tmp",
+            "/tmp",
+            "--bind",
+            "/var/tmp",
+            "/var/tmp",
+            "--unshare-net",
+            "--die-with-parent",
+            "--new-session",
+            "--",
+            "/bin/bash",
+            "-c",
+            "ls"
+          ],
+          "profile": ""
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "finds the sandbox program in an absolute folder of the search path",
+      "input": {
+        "platform": "linux",
+        "search_path": "/nonexistent:$WORKDIR"
+      },
+      "replies": [],
+      "links": {
+        "bwrap": "/bin/sh"
+      },
+      "expect": {
+        "result": {
+          "tool": "$WORKDIR/bwrap"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "a trailing slash on a search folder still finds the program",
+      "input": {
+        "platform": "linux",
+        "search_path": "$WORKDIR/"
+      },
+      "replies": [],
+      "links": {
+        "bwrap": "/bin/sh"
+      },
+      "expect": {
+        "result": {
+          "tool": "$WORKDIR/bwrap"
+        }
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "skips a relative search folder such as ., so a program in the project cannot pose as the sandbox",
+      "input": {
+        "platform": "linux",
+        "search_path": "."
+      },
+      "replies": [],
+      "links": {
+        "bwrap": "/bin/sh"
+      },
+      "expect": {
+        "error": "sandbox: bwrap was not found in the search path, so the command cannot run in a sandbox. Install the bubblewrap package. Ask the user before running it without one."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "skips a file that is not executable",
+      "input": {
+        "platform": "linux",
+        "search_path": "$WORKDIR/bin"
+      },
+      "replies": [],
+      "files": {
+        "bin/bwrap": "not a program\n"
+      },
+      "expect": {
+        "error": "sandbox: bwrap was not found in the search path, so the command cannot run in a sandbox. Install the bubblewrap package. Ask the user before running it without one."
+      },
+      "expect_files": {
+        "bin/bwrap": "not a program\n"
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a missing sandbox-exec clearly, so the caller can ask the user",
+      "input": {
+        "platform": "macos",
+        "search_path": "$WORKDIR"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: sandbox-exec was not found in the search path, so the command cannot run in a sandbox. macOS keeps it in /usr/bin. Ask the user before running it without one."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "reports a missing bwrap clearly, with how to install it",
+      "input": {
+        "platform": "linux",
+        "search_path": "::"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: bwrap was not found in the search path, so the command cannot run in a sandbox. Install the bubblewrap package. Ask the user before running it without one."
+      },
+      "expect_requests": []
+    },
+    {
+      "name": "refuses an unknown platform when looking for the program",
+      "input": {
+        "platform": "windows",
+        "search_path": "/usr/bin"
+      },
+      "replies": [],
+      "expect": {
+        "error": "sandbox: the platform must be macos or linux."
+      },
+      "expect_requests": []
+    }
+  ],
+  "live": []
+}
