@@ -164,7 +164,8 @@ nav.toc b { font-variant: small-caps; letter-spacing: .3px; margin-right: 4px; }
 .readme h3 { font-size: 17px; margin: 22px 0 4px; font-style: italic; }
 .readme p { margin: 8px 0; } .readme ul, .readme ol { margin: 6px 0; padding-left: 24px; } .readme li { margin: 5px 0; }
 .fa { display: grid; grid-template-columns: fit-content(540px) minmax(0, 1fr); column-gap: 34px; align-items: start; }
-.fa .col { position: sticky; top: 10px; } .fa .col ol { font-size: 17px; } .fa .col li { margin: 0 0 9px; }
+.fa .col { position: sticky; top: 10px; min-width: 0; } .fa .col code { overflow-wrap: anywhere; }
+.fa .col ol { font-size: 17px; } .fa .col li { margin: 0 0 9px; }
 .ln { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #555; white-space: nowrap; }
 dl.qa dt { font-weight: bold; margin-top: 10px; } dl.qa dd { margin: 2px 0 0 24px; }
 nav.pn { margin-top: 30px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 6px 0; font-size: 16px; }
@@ -189,7 +190,7 @@ details.code > pre { margin: 0; border: 0; border-top: 1px solid #000; max-heigh
 button.copy { font: inherit; font-size: 13px; cursor: pointer; }
 table.res { border-collapse: collapse; font-size: 16px; margin: 10px 0 6px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
 table.res th, table.res td { text-align: left; padding: 3px 18px 3px 0; font-weight: normal; border: 0; }
-table.res thead th { border-bottom: 1px solid #000; font-weight: bold; } table.res tbody th { white-space: normal; }
+table.res thead th { border-bottom: 1px solid #000; font-weight: bold; } table.res tbody th { white-space: nowrap; }
 table.res td { white-space: nowrap; }
 table.res tbody.grp tr:last-child > * { border-bottom: 1px solid #999; }
 td.pass { color: #060; } td.part { color: #965800; } td.fail { color: #a00; }
@@ -225,6 +226,14 @@ pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
   .fa { grid-template-columns: minmax(0, 1fr); } .fa .col { position: static; margin-top: 12px; }
   .hdr .cols { grid-template-columns: minmax(0, 1fr); }
   .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; } }
+@media (max-width: 900px) {
+  table.res, table.res thead, table.res tbody { display: block; }
+  table.res tr { display: grid; grid-template-columns: repeat(var(--n), max-content) minmax(0, 1fr); column-gap: 16px; }
+  table.res thead th:first-child, table.res th.whyh, table.res td:empty { display: none; }
+  table.res thead th, table.res tbody th, table.res td[colspan], table.res td.why { grid-column: 1 / -1; }
+  table.res td[data-c]::before { content: attr(data-c) " "; color: #444; }
+  table.res td.why { min-width: 0; font-size: 14px; color: #333; padding: 0 0 6px; }
+  table.res tbody th { white-space: normal; } }
 @media (max-width: 600px) {
   .page { padding: 0 14px 40px; } .index { font-size: 19px; }
   .phead h1 { font-size: 28px; } .phead .lead { font-size: 18.5px; }
@@ -241,12 +250,6 @@ pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
   details.code, pre.file { border-left: 0; border-right: 0; } pre.file { font-size: 12.5px; } pre.file .l::before { width: 2em; margin-right: .8em; }
   pre.algo { font-size: 12.5px; padding: 8px 14px; } pre.algo i::before { content: "\\A    "; }
   table.res { font-size: 14.5px; width: 100%; } table.res th, table.res td { padding-right: 8px; }
-  table.res, table.res thead, table.res tbody { display: block; }
-  table.res tr { display: grid; grid-template-columns: repeat(var(--n), max-content) minmax(0, 1fr); column-gap: 16px; }
-  table.res thead th:first-child, table.res th.whyh, table.res td:empty { display: none; }
-  table.res thead th, table.res tbody th, table.res td[colspan], table.res td.why { grid-column: 1 / -1; }
-  table.res td[data-c]::before { content: attr(data-c) " "; color: #444; }
-  table.res td.why { min-width: 0; font-size: 14px; color: #333; padding: 0 0 6px; }
   nav.pn { font-size: 15px; line-height: 1.7; } }
 @media print {
   body { font-size: 11.5pt; }
@@ -588,6 +591,9 @@ def page(title, body, depth, back=None, about="", cls="", head=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="%s">
 <title>%s</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/tools/assets/icon-192.png">
+<link rel="apple-touch-icon" href="/tools/assets/apple-touch-icon.png">
 %s
 <style>%s</style>
 </head><body>
@@ -959,12 +965,19 @@ def flow_text(x, y, lines, bold=False):
                    % (x, top + i * LINE_H, weight, html.escape(t)) for i, t in enumerate(lines))
 
 
+# One colour per shape on every chart, light tints of the banner stripe so black text stays readable:
+# green for the rounded start and end boxes, blue for steps, yellow for decisions.
+FLOW_FILL = {"start": "#c9f0c2", "end": "#c9f0c2", "step": "#d4e2ff", "if": "#fff0a6"}
+
+
 def flow_box(kind, cx, cy, w, h):
+    fill = FLOW_FILL.get(kind, FLOW_FILL["step"])
     if kind == "if":
-        return '<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f"/>' % (
-            cx, cy - h / 2, cx + w / 2, cy, cx, cy + h / 2, cx - w / 2, cy)
+        return '<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>' % (
+            cx, cy - h / 2, cx + w / 2, cy, cx, cy + h / 2, cx - w / 2, cy, fill)
     rx = h / 2 if kind in ("start", "end") else 0
-    return '<rect x="%.1f" y="%.1f" width="%d" height="%.1f" rx="%.1f"/>' % (cx - w / 2, cy - h / 2, w, h, rx)
+    return '<rect x="%.1f" y="%.1f" width="%d" height="%.1f" rx="%.1f" fill="%s"/>' % (
+        cx - w / 2, cy - h / 2, w, h, rx, fill)
 
 
 def flow_path(points, arrow=True):
@@ -1067,7 +1080,7 @@ def flowchart_block(match):
            '<path d="M0 1 L10 5 L0 9 z" fill="#000"/></marker></defs>'
            '<g stroke="#000" stroke-width="1.4">%s</g><g fill="#fff" stroke="#000" stroke-width="1.4">%s</g>'
            % (width, height, width, ids, FLOW_FONT, words, len(FLOWS), "".join(lines), ""))
-    # shapes hold both outlines and text: outlines white-filled with black stroke, text black without stroke
+    # shapes hold both outlines and text: outlines filled by shape (FLOW_FILL) with black stroke, text black
     body = ""
     for shape in shapes:
         outline, _, texts = shape.partition("<text")
@@ -1460,7 +1473,7 @@ def render_text(text, d):
     body = re.sub(r"<table>(.*?)</table>", r'<div class="lswrap"><table>\1</table></div>', body, flags=re.S)
     body = re.sub(r'<pre><code class="language-(?:algorithm|pseudocode)">(.*?)</code></pre>', algorithm_block, body, flags=re.S)
     body = re.sub(r'<pre><code class="language-([\w+-]+)">(.*?)</code></pre>', fenced_block, body, flags=re.S)
-    body = re.sub(r'<pre><code class="language-flowchart">(.*?)</code></pre>', flowchart_block, body, flags=re.S)
+    body = re.sub(r'<pre[^>]*><code class="language-flowchart">(.*?)</code></pre>', flowchart_block, body, flags=re.S)
     body = body.replace("<pre><code>", '<pre tabindex="0"><code>')  # untagged blocks scroll too: reachable by keyboard
     # ==highlight==, which may contain `code`, but never an == inside code: code spans are set aside first.
     spans = re.findall(r"<code>.*?</code>", body, re.S)
@@ -1802,6 +1815,7 @@ HEADERS = "".join("/*%s\n  Content-Type: %s; charset=utf-8\n" % (s, "text/markdo
 def write_site_files():
     # robots.txt, sitemap.xml, 404.html and _headers.
     (OUT / "robots.txt").write_text(ROBOTS % BASE_URL)
+    shutil.copy2(ROOT / "tools" / "assets" / "favicon.ico", OUT / "favicon.ico")  # browsers ask for /favicon.ico first
     urls = "".join("  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n" % (html.escape(u), d) for u, d in sorted(set(INDEXED)))
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n' % urls)

@@ -13,6 +13,11 @@ Licences
   Credit line to use: "From LLM Functions by Shreyan Basu Ray,
   https://llm-functions.shreyanbasuray.com, CC BY 4.0".
 
+Site icon
+The cartoon portrait of the author used as the site icon (tools/assets/favicon.ico,
+tools/assets/icon-192.png and tools/assets/apple-touch-icon.png, also served as
+/favicon.ico) is not under either licence above. All rights reserved.
+
 Models used in testing
 The real-model run logs in */test/runs/*.json record requests sent to, and replies
 produced by, the models below. The model weights are not part of this repository; only
