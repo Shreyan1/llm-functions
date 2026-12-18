@@ -142,7 +142,15 @@ table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace;
   table.tree tr.h + tr.g { border-top: 0; margin-top: 0; } }
 .in.soon { color: #555; }
 .in { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; margin: 1px 0 3px; color: #444; }
-.tagok { color: #060; } .tagpart { color: #965800; } .tagdraft { color: #a00; }
+.tagdraft { color: #a00; }
+/* Results, one scale everywhere: green all passed, orange some failed, red none passed, grey not tried. */
+.tagok, .tagpart, .tagfail, .tagnot, span.tagdraft { display: inline-block; padding: 0 5px; border: 1px solid;
+  line-height: 1.35; margin: 1px 0; }
+.tagok { background: #c9f0c2; border-color: #2e9a2e; color: #064d06; }
+.tagpart { background: #ffe2bf; border-color: #e07800; color: #6b3a00; }
+.tagfail, span.tagdraft { background: #ffd6d6; border-color: #d33; color: #800; }
+.tagnot { background: #e6e6e6; border-color: #7a7a7a; color: #333; }
+.tagok a, .tagpart a, .tagfail a, .tagok a:visited, .tagpart a:visited, .tagfail a:visited { color: inherit; }
 hr { border: 0; border-top: 1px solid #000; margin: 10px 0; }
 .page.wide { max-width: 1080px; }
 .phead h1 { font-size: 32px; margin: 16px 0 0; line-height: 1.15; }
@@ -219,6 +227,66 @@ pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
 #find input, #find select, #find button { font: inherit; font-size: 15px; }
 #find input[type=search] { max-width: 100%; }
 #fs { margin: 4px 0 0; font-size: 15px; min-height: 1.2em; } .in.kn { color: #555; }
+/* The colour profile. Each colour means one thing and each kind of thing keeps its colour on every page:
+   light tints of the banner stripe with black text, like the flowchart shapes. */
+#find { background: #eef3ff; border: 1px solid #9fb4e6; padding: 8px 12px; } #find #fs:empty { display: none; }
+#find label, #find .fmw { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; }  /* fields shrink */
+#find input[type=search] { min-width: 0; flex: 0 1 auto; } #find .fmw { margin-right: 10px; }
+/* The Model menu is the site's own: a raised button like the model chips, a plain list, the highlighted row navy
+   like the banner and the chosen model in bold. Reset is raised the same way. */
+#find .pick { position: relative; min-width: 0; }
+#fpb, #fr { font: inherit; font-size: 15px; color: #000; background: #ece9d8; cursor: pointer; padding: 1px 10px;
+  border: 2px outset #f4f2ea; border-right-color: #8f8b7d; border-bottom-color: #8f8b7d; }
+#fpb:active, #fr:active { border-style: inset; }
+#fpb { display: inline-flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 11em; text-align: left; }
+#fpv { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fpb::after { content: "\\25BE"; }
+#fpl { position: absolute; left: 0; top: 100%; z-index: 5; margin: 3px 0 0; padding: 2px 0; list-style: none;
+  background: #fff; border: 1px solid #000; box-shadow: 3px 3px 0 rgba(0, 0, 0, .25); width: max-content;
+  max-width: calc(100vw - 16px); max-height: 60vh; overflow-y: auto; font-size: 15px; }
+#fpl li { padding: 3px 14px 3px 8px; cursor: pointer; white-space: nowrap; }
+#fpl li[aria-selected="true"] { font-weight: bold; } #fpl li.act { background: #000080; color: #fff; }
+#fpl .n { color: #555; font-size: 13.5px; font-weight: normal; } #fpl li.act .n { color: #d8d8ff; }
+.pick .sw { display: inline-block; width: .75em; height: .75em; margin-right: 7px; vertical-align: -1px;
+  border: 1px solid #000; background: var(--ms); }
+#fpl li:first-child .sw { border-color: transparent; }  /* "Any" lines up with the models */
+/* Groups, in the order of the banner stripe: a band and bars in the listing, the chip and rules on their pages. */
+.g0 { --g: #e6e6e6; --gs: #7a7a7a; } .g1 { --g: #ffd6d6; --gs: #d33; } .g2 { --g: #ffe2bf; --gs: #e07800; }
+.g3 { --g: #fff0a6; --gs: #c9a400; } .g4 { --g: #c9f0c2; --gs: #2e9a2e; } .g5 { --g: #d4e2ff; --gs: #2f5fd0; }
+.g6 { --g: #ead9ff; --gs: #7a3fd0; } .g7 { --g: #cdeff0; --gs: #1a9a9a; } .g8 { --g: #ffd6ee; --gs: #d0408a; }
+table.tree tr.g[class*=" g"] td { background: var(--g); }
+table.tree tr.g[class*=" g"] td:first-child,
+table.tree tr.f[class*=" g"] td:first-child { box-shadow: inset 6px 0 0 var(--gs); }
+table.tree tr.g[class*=" g"] td:first-child { padding-left: 12px; }
+table.tree tr.grp[class*=" g"] td.n a, table.tree tr.grp[class*=" g"] td.n a:visited { color: #000; font-weight: bold; }
+.index a.gchip { background: var(--g); border: 1px solid var(--gs); padding: 0 6px; margin: 0 2px; }
+main:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8) .phead h1 { border-left: 8px solid var(--gs); padding-left: 10px; }
+main:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8) .readme h2 { border-top: 3px solid var(--gs); }
+@media (max-width: 600px) {
+  table.tree tr.g[class*=" g"] { border-left: 6px solid var(--gs); background: var(--g); padding-left: 8px; }
+  table.tree tr.f[class*=" g"] { border-left: 6px solid var(--gs); }
+  table.tree tr.g[class*=" g"] td { background: none; box-shadow: none; } }
+/* Results tables use the same scale as the Tested column. */
+table.res td.pass, table.res td.part, table.res td.fail { padding: 3px 10px; border: 2px solid #fff; }
+table.res td.pass { background: #c9f0c2; color: #064d06; } table.res td.part { background: #ffe2bf; color: #6b3a00; }
+table.res td.fail { background: #ffd6d6; color: #800; }
+/* Model families: the chip, and a square beside the model in every results table. */
+.m-qwen { --m: #e3d3ff; --ms: #7a3fd0; } .m-llama { --m: #cfe0ff; --ms: #2f5fd0; }
+.m-gemma { --m: #c6ecec; --ms: #1a9a9a; } .m-deepseek { --m: #ffd6ee; --ms: #d0408a; }
+.chip[class*="m-"] { background: var(--m); }
+table.res tbody th[class*="m-"]::before { content: ""; display: inline-block; width: .75em; height: .75em;
+  margin-right: 6px; background: var(--ms); border: 1px solid #000; vertical-align: -1px; }
+/* Languages: Python yellow, TypeScript blue, Rust orange, on code bars, file lists and the switcher. */
+.lang-py { --l: #fff0a6; --ls: #c9a400; } .lang-ts { --l: #d4e2ff; --ls: #2f5fd0; }
+.lang-rs { --l: #ffe2bf; --ls: #e07800; }
+details.code[class*="lang-"] > summary { background: var(--l); }
+.langs [class*="lang-"], table.ls td.i [class*="lang-"] { background: var(--l); border: 1px solid var(--ls);
+  padding: 0 4px; }
+/* Front-page sections by kind: about, testing, limits, AI assistants, security, licence. */
+.k-info { --k: #d4e2ff; --ks: #2f5fd0; } .k-ok { --k: #c9f0c2; --ks: #2e9a2e; } .k-warn { --k: #ffe2bf; --ks: #e07800; }
+.k-ai { --k: #ead9ff; --ks: #7a3fd0; } .k-bad { --k: #ffd6d6; --ks: #d33; } .k-plain { --k: #e6e6e6; --ks: #7a7a7a; }
+section[class*="k-"] > h2 { background: var(--k); box-shadow: inset 6px 0 0 var(--ks); padding: 3px 10px 3px 14px;
+  border-top: 0; }
 @media (max-width: 1100px) {
   .after .secs { grid-template-columns: minmax(0, 1fr); }
   .after .secs > section:nth-child(even):not(.wide) { border-left: 0; padding-left: 0; } }
@@ -228,9 +296,11 @@ pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
   .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; } }
 @media (max-width: 900px) {
   table.res, table.res thead, table.res tbody { display: block; }
-  table.res tr { display: grid; grid-template-columns: repeat(var(--n), max-content) minmax(0, 1fr); column-gap: 16px; }
+  table.res tr { display: flex; flex-wrap: wrap; column-gap: 16px; }  /* counts wrap when a phone is too narrow */
   table.res thead th:first-child, table.res th.whyh, table.res td:empty { display: none; }
-  table.res thead th, table.res tbody th, table.res td[colspan], table.res td.why { grid-column: 1 / -1; }
+  table.res thead th, table.res tbody th, table.res td[colspan], table.res td.why { flex: 0 0 100%;
+    box-sizing: border-box; }
+  table.res td[colspan] { white-space: normal; }  /* "Python 29 of 29, TypeScript ..." wraps on a narrow phone */
   table.res td[data-c]::before { content: attr(data-c) " "; color: #444; }
   table.res td.why { min-width: 0; font-size: 14px; color: #333; padding: 0 0 6px; }
   table.res tbody th { white-space: normal; } }
@@ -250,7 +320,8 @@ pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
   details.code, pre.file { border-left: 0; border-right: 0; } pre.file { font-size: 12.5px; } pre.file .l::before { width: 2em; margin-right: .8em; }
   pre.algo { font-size: 12.5px; padding: 8px 14px; } pre.algo i::before { content: "\\A    "; }
   table.res { font-size: 14.5px; width: 100%; } table.res th, table.res td { padding-right: 8px; }
-  nav.pn { font-size: 15px; line-height: 1.7; } }
+  nav.pn { font-size: 15px; line-height: 1.7; }
+  table.res tr { column-gap: 8px; } table.res td.pass, table.res td.part, table.res td.fail { padding: 3px 7px; } }
 @media print {
   body { font-size: 11.5pt; }
   .top { background: none; color: #000; padding: 0 0 4px; border-bottom: 1.5pt solid #000; }
@@ -287,22 +358,74 @@ FINDER_JS = """
   var data = JSON.parse(document.getElementById('fdata').textContent);
   var table = document.querySelector('table.tree'); if (!table) return;
   var form = document.createElement('div'); form.id = 'find';
-  var opts = data.models.map(function (m) {
-    var tried = 0;
-    for (var id in data.rows) if (data.rows[id].r[m] === 'pass' || data.rows[id].r[m] === 'fail') tried++;
-    return '<option value="' + m + '">' + data.names[m] + ' (tried on ' + tried + ')</option>'; }).join('');
+  var tried = {};
+  data.models.forEach(function (m) {
+    tried[m] = 0;
+    for (var id in data.rows) if (data.rows[id].r[m] === 'pass' || data.rows[id].r[m] === 'fail') tried[m]++; });
+  var opts = data.models.map(function (m) { return '<option value="' + m + '">' + data.names[m] + '</option>'; });
+  // The Model menu is the site's own list, not the device's: a button and a listbox. The hidden select keeps the value.
+  var items = data.models.map(function (m, i) {
+    return '<li role="option" id="fpo' + (i + 1) + '" data-v="' + m + '"><span class="sw ' + data.fam[m] + '"></span>' +
+      data.names[m] + ' <span class="n">tried on ' + tried[m] + '</span></li>'; });
   form.innerHTML = '<label>Search <input type="search" id="fq" size="30" ' +
     'placeholder="compact, undo, /rewind, permission"></label> ' +
-    '<label>Model <select id="fm"><option value="">Any</option>' + opts + '</select></label> ' +
+    '<span class="fmw"><span id="fml">Model</span> <span class="pick" id="fp">' +
+    '<button type="button" id="fpb" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fml fpv">' +
+    '<span id="fpv">Any</span></button><ul id="fpl" role="listbox" aria-labelledby="fml" tabindex="-1" hidden>' +
+    '<li role="option" id="fpo0" data-v=""><span class="sw"></span>Any</li>' + items.join('') + '</ul></span></span> ' +
+    '<select id="fm" hidden><option value="">Any</option>' + opts.join('') + '</select>' +
     '<label id="fhl" hidden><input type="checkbox" id="fh"> Hide failed and not tried</label> ' +
     '<button type="button" id="fr">Reset</button><p id="fs" role="status"></p>';
   table.closest('.lswrap').before(form);
   var q = document.getElementById('fq'), m = document.getElementById('fm'), h = document.getElementById('fh');
-  var words = {pass: ['passed', 'tagok'], fail: ['failed', 'tagpart'], 'try': ['not tried', 'tw'],
-               none: ['no model needed', 'tw']};
+  var words = {pass: ['passed', 'tagok'], fail: ['failed', 'tagfail'], 'try': ['not tried', 'tagnot'],
+               none: ['no model needed', 'tagnot']};
   var rows = [].slice.call(table.querySelectorAll('tr'));
   rows.forEach(function (tr) { var t = tr.querySelector('td.t'); if (t) tr.dataset.t = t.innerHTML; });
+  var pick = document.getElementById('fp'), pb = document.getElementById('fpb'), pl = document.getElementById('fpl');
+  var choices = [].slice.call(pl.querySelectorAll('li')), act = 0;
+  function sync() {  // the button and the list show the model the filter uses
+    choices.forEach(function (o) { o.setAttribute('aria-selected', o.dataset.v === m.value ? 'true' : 'false'); });
+    document.getElementById('fpv').innerHTML = m.value ?
+      '<span class="sw ' + data.fam[m.value] + '"></span>' + data.names[m.value] : 'Any'; }
+  function mark(i, pointer) {  // the highlighted row, moved by the keys or the pointer
+    act = Math.max(0, Math.min(choices.length - 1, i));
+    choices.forEach(function (o, j) { o.classList.toggle('act', j === act); });
+    pl.setAttribute('aria-activedescendant', choices[act].id);
+    if (!pointer) choices[act].scrollIntoView({block: 'nearest'}); }
+  function open() {
+    pl.hidden = false; pb.setAttribute('aria-expanded', 'true'); pl.style.left = '';
+    var r = pl.getBoundingClientRect();  // keep the list on screen on a narrow phone
+    if (r.right > window.innerWidth - 8) pl.style.left = Math.round(window.innerWidth - 8 - r.right) + 'px';
+    mark(choices.map(function (o) { return o.dataset.v; }).indexOf(m.value)); pl.focus(); }
+  function close(back) {
+    if (pl.hidden) return; pl.hidden = true; pb.setAttribute('aria-expanded', 'false'); if (back) pb.focus(); }
+  function choose(i) { m.value = choices[i].dataset.v; update(); close(true); }
+  pb.addEventListener('click', function () { if (pl.hidden) open(); else close(true); });
+  pb.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
+  pl.addEventListener('keydown', function (e) {
+    var k = e.key, n = choices.length;
+    if (k === 'ArrowDown') mark(act + 1); else if (k === 'ArrowUp') mark(act - 1);
+    else if (k === 'Home') mark(0); else if (k === 'End') mark(n - 1);
+    else if (k === 'Enter' || k === ' ') choose(act);
+    else if (k === 'Escape') close(true);
+    else if (k === 'Tab') { close(false); return; }
+    else if (k.length === 1) {  // a letter jumps to the next row that starts with it
+      for (var j = 1; j <= n; j++) {
+        var at = (act + j) % n;
+        if (choices[at].textContent.trim().toLowerCase()[0] === k.toLowerCase()) { mark(at); break; } }
+    } else return;
+    e.preventDefault(); });
+  pl.addEventListener('mousedown', function (e) { e.preventDefault(); });  // a click keeps the focus in the list
+  pl.addEventListener('click', function (e) { var o = e.target.closest('li'); if (o) choose(choices.indexOf(o)); });
+  pl.addEventListener('mousemove', function (e) {
+    var o = e.target.closest('li'); if (o) mark(choices.indexOf(o), true); });
+  pl.addEventListener('blur', function () {
+    setTimeout(function () { if (!pick.contains(document.activeElement)) close(false); }, 0); });
+  document.addEventListener('mousedown', function (e) { if (!pick.contains(e.target)) close(false); });
   function update(push) {
+    sync();
     var text = q.value.trim().toLowerCase(), terms = text ? text.split(/\\s+/) : [];
     var model = m.value, shown = 0, all = 0;
     var count = {pass: 0, fail: 0, 'try': 0, none: 0};
@@ -350,7 +473,7 @@ FINDER_JS = """
   q.addEventListener('input', update); m.addEventListener('change', update); h.addEventListener('change', update);
   document.getElementById('fr').addEventListener('click', function () {
     q.value = ''; m.value = ''; h.checked = false; update(); });
-  if (q.value || m.value) update(false);
+  if (q.value || m.value) update(false); else sync();
 })();
 """
 
@@ -446,7 +569,8 @@ def tested(d, href=""):
         title += " Real models: %s." % models_text(d)
         count = "%d/%d models" % (clean, tried)
         count = '<a href="%s#how-it-was-tested">%s</a>' % (href, count) if href else count
-        models = '<br><span class="%s">%s</span>' % ("tagpart" if clean < tried else "tagok", count)
+        tag = "tagok" if clean == tried else "tagfail" if clean == 0 else "tagpart"
+        models = '<br><span class="%s">%s</span>' % (tag, count)
     return '<span title="%s"><span class="tagok">pass</span>%s</span>' % (html.escape(title), models)
 
 
@@ -507,7 +631,8 @@ def crumbs(rel_parts, depth, file_name=None):
     up = "../" * depth
     out = ['<a href="%s">/</a>' % (up or "./")]
     for i, part in enumerate(rel_parts):
-        out.append('<a href="%s">%s/</a>' % (up + "/".join(rel_parts[: i + 1]) + "/", html.escape(part)))
+        chip = ' class="gchip %s"' % group_class(part) if i == 0 and group_class(part) else ""
+        out.append('<a%s href="%s">%s/</a>' % (chip, up + "/".join(rel_parts[: i + 1]) + "/", html.escape(part)))
     if file_name:
         out.append(html.escape(file_name))
     return "".join(out)
@@ -719,9 +844,10 @@ def code_block(path):
     text = path.read_text()
     lines = text.count("\n") + (0 if text.endswith("\n") else 1)
     name = html.escape(path.name)
-    return ('<details class="code"><summary><b>%s</b> <span class="meta">%s, %d lines</span><span class="acts">'
+    return ('<details class="code %s"><summary><b>%s</b> <span class="meta">%s, %d lines</span><span class="acts">'
             '<button class="copy">Copy</button> <a href="%s" download>download</a> <a href="%s.html">view</a></span></summary>'
-            '<pre tabindex="0"><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name,
+            '<pre tabindex="0"><code>%s</code></pre></details>' % (LANG_CLASS.get(path.suffix, ""), name,
+                                                      LANGUAGES[path.suffix], lines, name, name,
                                                       "\n".join(colour_lines(text, path.suffix))))
 
 
@@ -752,10 +878,9 @@ def verified_block(d):
             % ("pass" if scripted and all(a == b for a, b in scripted.values()) else "fail", max(len(cases), 1),
                scripted_words(scripted), "<td></td>" if cases else ""))
     body += "<tbody>%s</tbody>" % "".join(model_row(d, block, cases) for block in blocks)
-    out.append('<div class="lswrap"><table class="res" style="--n: %d"><thead><tr><th scope="col">%s</th>%s%s</tr>'
-               '</thead>'
+    out.append('<div class="lswrap"><table class="res"><thead><tr><th scope="col">%s</th>%s%s</tr></thead>'
                '%s</table></div>'
-               % (max(len(cases), 1), "Model" if blocks else "", head,
+               % ("Model" if blocks else "", head,
                   '<th scope="col" class="whyh">What happened</th>' if blocks else "", body))
     if not blocks:
         out.append('<p class="cap">Real models: none needed. This function never calls a model.</p>'
@@ -816,8 +941,9 @@ def model_row(d, block, cases):
     cells = ""
     for n, case in enumerate(cases):
         by_lang = counts.get(case)
+        case_tag = ' data-c="%s"' % ("Case %d" % (n + 1) if len(cases) > 1 else "Runs passed")  # phones show it
         if not by_lang:
-            cells += "<td>-</td>"
+            cells += "<td%s>not run</td>" % case_tag
             continue
         passed, runs = sum(a for a, _ in by_lang.values()), sum(b for _, b in by_lang.values())
         cls = "pass" if passed == runs else "part" if passed else "fail"
@@ -826,7 +952,6 @@ def model_row(d, block, cases):
         names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
         words = "%d of %d" % (a, b) if same else ", ".join(
             "%s %d of %d" % (names[k], x, y) for k, (x, y) in by_lang.items())
-        case_tag = ' data-c="%s"' % ("Case %d" % (n + 1) if len(cases) > 1 else "Runs passed")  # phones show it
         cells += '<td class="%s"%s>%s</td>' % (cls, case_tag, words)
         if passed < runs:
             why = failure_reason(log, case) if log else ""
@@ -837,7 +962,8 @@ def model_row(d, block, cases):
         happened = "Counts only; this run was made before logs were kept."
     else:
         happened = " ".join(reasons)
-    return '<tr><th scope="row">%s</th>%s<td class="why">%s</td></tr>' % (label, cells, happened)
+    return ('<tr><th scope="row" class="%s">%s</th>%s<td class="why">%s</td></tr>'
+            % (family_class(family_of(name)[0]), label, cells, happened))
 
 
 def failure_reason(log, case):
@@ -1234,11 +1360,36 @@ def block_passed(block):
     return all(a == b for a, b in re.findall(r"^\s+\w+\s+(\d+)/(\d+)\s", block, re.M))
 
 
+def family_of(model_file):
+    # "Llama-3.2-1B-Instruct-Q4_K_M.gguf" -> ("Llama-3.2", "1B"). A name with no family gives ("", name).
+    base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", model_file))
+    family, _, size = base.rpartition("-")
+    return family, size
+
+
 def model_name(block):
     # "Qwen3.5-4B-Q4_K_M.gguf" -> "Qwen3.5 4B", the way the front page names models.
-    base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", re.match(r"live: (\S+)", block).group(1)))
-    family, _, size = base.rpartition("-")
-    return "%s %s" % (family, size) if family else base
+    family, size = family_of(re.match(r"live: (\S+)", block).group(1))
+    return "%s %s" % (family, size) if family else size
+
+
+# The colour profile: each colour means one thing on every page (the CSS has the colours).
+LANG_CLASS = {".py": "lang-py", ".ts": "lang-ts", ".rs": "lang-rs"}
+SECTION_KIND = {"what-this-is": "k-info", "how-it-is-tested": "k-ok", "what-is-not-tested": "k-warn",
+                "test-it-with-your-own-model": "k-ok", "for-ai-assistants-and-coding-agents": "k-ai",
+                "security-fixes": "k-bad", "licence": "k-plain"}
+
+
+def group_class(name):
+    # A group folder "05-tools" -> "g5": its colour on its listing rows and on every page inside it.
+    m = re.match(r"0(\d)-", name)
+    return "g" + m.group(1) if m else ""
+
+
+def family_class(family):
+    # "DeepSeek-R1-Distill-Qwen" -> "m-deepseek": the family's colour on its chip and in every results table.
+    m = re.match(r"[A-Za-z]+", family)
+    return "m-" + m.group(0).lower() if m else ""
 
 
 def block_stale(d, block):
@@ -1288,7 +1439,7 @@ def models_line():
     for f in order:
         links = [model_link(z, sources.get(files[(f, z)])) for z in families[f]]
         joined = links[0] if len(links) == 1 else ", ".join(links[:-1]) + " and " + links[-1]
-        parts.append('<span class="chip">%s %s</span>' % (html.escape(f), joined))
+        parts.append('<span class="chip %s">%s %s</span>' % (family_class(f), html.escape(f), joined))
     quant = " All 4-bit (Q4_K_M), run on llama.cpp." if all("Q4_K_M" in n for n in names) else ""
     return ('<p class="models"><b>Real models tested:</b> %s%s</p>' % (" ".join(parts), quant) +
             '<p class="models"><b>Tested column:</b> <i>pass</i> means every scripted case passes in Python, TypeScript '
@@ -1303,8 +1454,7 @@ def model_families():
     names = [re.match(r"live: (\S+)", b).group(1) for v in sorted(ROOT.glob("0*/*/VERIFIED")) for b in live_blocks(v.parent)]
     counts, files = {}, {}
     for name in names:
-        base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", name))
-        family, _, size = base.rpartition("-")
+        family, size = family_of(name)
         counts.setdefault(family, {})[size] = counts.get(family, {}).get(size, 0) + 1
         files[(family, size)] = name
     order = sorted(counts, key=lambda f: (-len(counts[f]), -sum(counts[f].values())))
@@ -1340,7 +1490,8 @@ def finder(entries):
                                    first_sentence(g / "README.md"))).lower(),
                 "known": known, "known_lc": known.lower(), "r": results}
     names = {m: model_name("live: " + m) for m in models}
-    data = {"models": models, "names": names, "rows": rows}
+    fam = {m: family_class(family_of(m)[0]) for m in models}  # the colour square in the Model menu
+    data = {"models": models, "names": names, "fam": fam, "rows": rows}
     return '<script type="application/json" id="fdata">%s</script>' % json.dumps(data).replace("</", "<\\/")
 
 
@@ -1518,16 +1669,19 @@ def root_tree(entries):
         planned = planned_names(p)
         count = (' <span class="cnt">(%d ready%s)</span>' % (len(inside), ", %d planned" % len(planned) if planned else "")
                  if planned or inside else "")
-        rows.append(row("g grp", "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name), content_date(p), "-", "",
-                           inline(first_sentence(p / "README.md")) + count, p.name))
+        gc = group_class(p.name)
+        rows.append(row(("g grp " + gc).strip(), "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name),
+                        content_date(p), "-", "", inline(first_sentence(p / "README.md")) + count, p.name))
         for n, c in enumerate(inside):
             last = n == len(inside) - 1 and not planned
             name = '<span class="tw">%s</span> <a href="%s/%s/">%s/</a>' % ("&boxur;&boxh;" if last else "&boxvr;&boxh;",
                                                                            p.name, c.name, c.name)
-            rows.append(row("f", "", name, content_date(c), "-", tested(c, "%s/%s/" % (p.name, c.name)), row_text(c),
+            rows.append(row(("f " + gc).strip(), "", name,
+                            content_date(c), "-", tested(c, "%s/%s/" % (p.name, c.name)), row_text(c),
                             "%s/%s" % (p.name, c.name)))
         if planned:
-            rows.append(row("f soon", "", '<span class="tw">&boxur;&boxh;</span> <i>planned</i>', "", "", "",
+            rows.append(row(("f soon " + gc).strip(), "",
+                             '<span class="tw">&boxur;&boxh;</span> <i>planned</i>', "", "", "",
                                " &middot; ".join(html.escape(n) for n in planned)))
         if p.name != "tools":
             written, planned_total = written + sum(is_function_dir(c) for c in inside), planned_total + len(planned)
@@ -1551,6 +1705,8 @@ def build_dir(d):
         else:
             viewable = p.suffix in TEXT_SUFFIXES
             link, label, kind = (p.name + ".html" if viewable else p.name), p.name, "[TXT]" if viewable else "[   ]"
+            if p.suffix in LANG_CLASS:
+                kind = '<span class="%s">%s</span>' % (LANG_CLASS[p.suffix], kind)
         rows.append(row("", kind, '<a href="%s">%s</a>' % (html.escape(link), html.escape(label)), content_date(p),
                            size_text(p), tested(p, html.escape(link)), describe(p)))
 
@@ -1626,6 +1782,7 @@ def build_dir(d):
     # A directory with no page of its own (test files, assets) is browsable but not worth a search result.
     hidden = depth > 0 and (not has_page or "test" in parts)
     head = head_tags(url, title, about, date, graph, hidden, alternates, "article" if depth else "website")
+    cls = " ".join(c for c in (cls, group_class(parts[0]) if parts else "") if c)  # the group's colour, page-wide
     (out / "index.html").write_text(page(title, body, depth, "../" if depth else None, about, cls, head))
 
     for p in entries:
@@ -1657,7 +1814,8 @@ def below_sections(body):
     for n, s in enumerate(parts):
         slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", s[4:s.find("</h2>")]).lower()).strip("-")
         last_alone = n == len(parts) - 1 and len(parts) % 2  # an odd last section spans both columns
-        out.append('<section class="%s">%s</section>' % ("wide" if last_alone else "",
+        kind = " ".join(c for c in ("wide" if last_alone else "", SECTION_KIND.get(slug, "")) if c)
+        out.append('<section class="%s">%s</section>' % (kind,
                                                          s.replace("<h2>", '<h2 id="%s">' % slug, 1)))
     return '<div class="secs">%s</div>' % "".join(out)
 
@@ -1677,7 +1835,9 @@ def file_view(d, p, parts, depth, about):
         same = [d / (p.stem + s) for s in LANGUAGES if (d / (p.stem + s)).exists()]
         if len(same) > 1:
             langs = '<p class="langs">Also in: %s</p>' % " &middot; ".join(
-                "<b>%s</b>" % name if f == p else '<a href="%s.html">%s</a>' % (html.escape(f.name), html.escape(f.name)) for f in same)
+                '<b class="%s">%s</b>' % (LANG_CLASS[f.suffix], name) if f == p else
+                '<a class="%s" href="%s.html">%s</a>' % (LANG_CLASS[f.suffix], html.escape(f.name), html.escape(f.name))
+                for f in same)
     acts = '<span class="acts"><button class="copy">Copy</button><a href="%s" download>download</a></span>' % name
     coloured = colour_lines("\n".join(lines), p.suffix)
     numbered = "\n".join('<span class="l" id="L%d">%s</span>' % (i + 1, l) for i, l in enumerate(coloured))
@@ -1708,7 +1868,7 @@ def file_view_page(d, p, parts, depth, path_text, view, about):
         same = BASE_URL + path_text if p.name == "README.md" else url
         hidden = "test" in parts or p.name in ("VERIFIED", "llms.txt")
         head = head_tags(same, title, desc, date, [breadcrumb(parts, p.name)], hidden)
-    return page(title, view, depth, "./", desc, "wide", head)
+    return page(title, view, depth, "./", desc, ("wide " + group_class(parts[0] if parts else "")).strip(), head)
 
 
 def write_root_llms():
