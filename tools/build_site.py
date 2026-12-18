@@ -44,7 +44,8 @@ INDEXED = []  # (url, date) of every page a search engine should list; becomes s
 OUT = ROOT / ".build" / ("site-%d" % os.getpid())  # built here, then moved into place in one step
 
 SITE_TITLE = "LLM Functions"
-HOME_TITLE = SITE_TITLE + ": tested building blocks for agents and chatbots"  # short enough not to be cut in tabs and cards
+# Short enough not to be cut in browser tabs and link cards.
+HOME_TITLE = SITE_TITLE + ": tested building blocks for agents and chatbots"
 TAGLINE = ("Tested building blocks for AI coding agents and chatbots that run on your own model. Copy one function, "
            "or build a full tool from many. Each has a flowchart, pseudocode and code in Python, TypeScript and Rust, "
            "tested on real local models.")
@@ -61,6 +62,9 @@ DISCLAIMER = (
 SKIP = {"mockups", "models", ".git", ".build", "_site", "__pycache__", "node_modules", "target", ".claude",
         ".gitignore", ".DS_Store", "Cargo.lock"}
 LANGUAGES = {".py": "Python", ".ts": "TypeScript", ".rs": "Rust"}
+# Files GitHub Pages serves with a wrong type (.ts as video/mp2t, .rs as XML, .py and files without an
+# extension as binary; it ignores _headers). Each also goes out as <name>.txt, served as UTF-8 plain text.
+PLAIN_TWINS = {".py", ".ts", ".rs", ".sh", ".toml", ""}
 TEXT_SUFFIXES = {".py", ".ts", ".rs", ".md", ".json", ".sh", ".txt", ".toml", ""}
 KEYWORDS = r"\b(if|then|else|while|do|for each|for|return|error|repeat|until|and|or|not)\b"
 
@@ -599,7 +603,7 @@ def code_block(path):
     lines = text.count("\n") + (0 if text.endswith("\n") else 1)
     name = html.escape(path.name)
     return ('<details class="code"><summary><b>%s</b> <span class="meta">%s, %d lines</span><span class="acts">'
-            '<button class="copy">Copy</button> <a href="%s">download</a> <a href="%s.html">view</a></span></summary>'
+            '<button class="copy">Copy</button> <a href="%s" download>download</a> <a href="%s.html">view</a></span></summary>'
             '<pre><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name,
                                                       "\n".join(colour_lines(text, path.suffix))))
 
@@ -1316,6 +1320,8 @@ def build_dir(d):
             build_dir(p)
         else:
             shutil.copy2(p, out / p.name)
+            if p.suffix in PLAIN_TWINS:  # GitHub Pages serves .ts as video, .py and VERIFIED as binary
+                shutil.copy2(p, out / (p.name + ".txt"))
             if p.suffix in TEXT_SUFFIXES:
                 view = file_view(d, p, parts, depth, about)
                 (out / (p.name + ".html")).write_text(file_view_page(d, p, parts, depth, path_text, view, about))
@@ -1356,13 +1362,13 @@ def file_view(d, p, parts, depth, about):
         if len(same) > 1:
             langs = '<p class="langs">Also in: %s</p>' % " &middot; ".join(
                 "<b>%s</b>" % name if f == p else '<a href="%s.html">%s</a>' % (html.escape(f.name), html.escape(f.name)) for f in same)
-    acts = '<span class="acts"><button class="copy">Copy</button><a href="%s">download</a></span>' % name
+    acts = '<span class="acts"><button class="copy">Copy</button><a href="%s" download>download</a></span>' % name
     coloured = colour_lines("\n".join(lines), p.suffix)
     numbered = "\n".join('<span class="l" id="L%d">%s</span>' % (i + 1, l) for i, l in enumerate(coloured))
     return ('<h1 class="index">%s</h1><hr><div class="fileview"><div class="fhead"><span class="what">%s</span>%s</div>%s'
             '<pre class="file"><code>%s</code></pre>'
             '<p class="fbot"><a href="#">&uarr;&nbsp;top</a> &middot; <button class="copy">Copy</button> &middot; '
-            '<a href="%s">download</a> &middot; <a href="./">&larr;&nbsp;%s/</a></p></div>'
+            '<a href="%s" download>download</a> &middot; <a href="./">&larr;&nbsp;%s/</a></p></div>'
             % (crumbs(parts, depth, p.name), what, acts, langs, numbered, name, html.escape(d.name) if parts else ""))
 
 
@@ -1377,7 +1383,7 @@ def file_view_page(d, p, parts, depth, path_text, view, about):
                 "programmingLanguage": LANGUAGES[p.suffix], "codeSampleType": "full solution", "author": {"@id": PERSON_ID},
                 "dateModified": date,
                 "isPartOf": {"@id": BASE_URL + path_text + "#article" if is_function_dir(d) else BASE_URL + "/#website"},
-                "encoding": {"@type": "MediaObject", "contentUrl": BASE_URL + path_text + p.name}}
+                "encoding": {"@type": "MediaObject", "contentUrl": BASE_URL + path_text + p.name + ".txt"}}
         head = head_tags(url, title, desc, date, [code, PERSON, breadcrumb(parts, p.name)])
     else:
         title = "%s%s - %s" % (path_text, p.name, SITE_TITLE)
@@ -1399,13 +1405,15 @@ def write_root_llms():
              "the user's model, call it." % BASE_URL,
              "- <name>/llms.txt is the full specification: exact behaviour, errors, edge cases, integration notes. "
              "Read it before using or explaining a function.",
-             "- <name>/index.md is the human page as Markdown. Source files are plain text at their own paths: "
-             "<name with - as _>.py, .ts and .rs, for example %s/02-context/compact/compact.py." % BASE_URL,
-             "- <name>/VERIFIED lists the scripted results in all three languages and every real-model run, "
+             "- <name>/index.md is the human page as Markdown. Source files are served as UTF-8 plain text at "
+             "<name with - as _>.py.txt, .ts.txt and .rs.txt, for example %s/02-context/compact/compact.py.txt "
+             "(the same bytes as compact.py; fetch the .txt, as the host serves .py as binary, .rs as XML and .ts "
+             "as video)." % BASE_URL,
+             "- <name>/VERIFIED.txt lists the scripted results in all three languages and every real-model run, "
              "failures included, each with a source hash of the code it ran on. Quote it as measured results, "
              "not guarantees.",
              "- %s/llms-full.txt is every llms.txt in one file: specifications only, no source code. "
-             "Fetch the .py, .ts or .rs file for the code itself." % BASE_URL,
+             "Fetch the .py.txt, .ts.txt or .rs.txt file for the code itself." % BASE_URL,
              "- To answer a question about one of these tools, read its llms.txt and link its page, "
              "for example %s/02-context/compact/." % BASE_URL,
              "- To build a full chatbot or coding tool from several functions, start from 01-loop/agent-loop and read "
@@ -1434,7 +1442,7 @@ def write_root_llms():
              "--log-dir keeps every request and reply."]
     full = ["# %s: every function's full specification" % SITE_TITLE, "", "> " + DISCLAIMER, "",
             "This file holds the specifications (each function's llms.txt), not the code. Each function's code is "
-            "at %s/<group>/<name>/<name with - as _>.py, .ts and .rs." % BASE_URL]
+            "at %s/<group>/<name>/<name with - as _>.py.txt, .ts.txt and .rs.txt, as plain text." % BASE_URL]
     for g in sorted(ROOT.iterdir()):
         if not (g.is_dir() and visible(g) and g.name != "tools" and pages_in(g)):
             continue

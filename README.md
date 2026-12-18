@@ -72,8 +72,8 @@ It ends with a summary of which functions passed every run on your model. Add `-
 This site is written to be read by AI assistants as well as people. [`llms.txt`](llms.txt) is the map. It lists every function on one line, with a link to its full specification. [`llms-full.txt`](llms-full.txt) holds every specification in one file, without the code.
 
 - **One function in detail:** Each function directory has an `llms.txt` with its exact behaviour, errors, edge cases and integration notes, and an `index.md` with its page as plain Markdown.
-- **The code itself:** Each source file is served as plain text at its own path, for example [`02-context/compact/compact.py`](02-context/compact/compact.py).
-- **Test results:** Each function's `VERIFIED` file lists its scripted results and every real-model run, each with a hash of the code it ran on. The tests fail if the scripted results are for older code, and a page marks any real-model run made on an earlier version.
+- **The code itself:** Each source file is also served as plain text with `.txt` added, for example [`02-context/compact/compact.py.txt`](02-context/compact/compact.py.txt). Fetch that one, because the site's host serves `.py` as binary, `.rs` as XML and `.ts` as video.
+- **Test results:** Each function's `VERIFIED` file, also at `VERIFIED.txt`, lists its scripted results and every real-model run, each with a hash of the code it ran on. The tests fail if the scripted results are for older code, and a page marks any real-model run made on an earlier version.
 
 To use a function in your own project, paste this into your coding assistant:
 
