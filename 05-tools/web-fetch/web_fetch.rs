@@ -132,22 +132,42 @@ fn check_address(host: &str) -> Result<(), String> {
     Ok(())
 }
 
+// Ranges that are not public, as (first 32 bits, prefix length), from IANA's special-purpose registries
+// (iana-ipv4-special-registry, iana-ipv6-special-registry). The same numbers in all three languages.
+const BLOCKED_V4: [(u32, u32); 14] = [
+    (0x0000_0000, 8), (0x0A00_0000, 8),   // 0.0.0.0/8 this network, 10.0.0.0/8 private
+    (0x6440_0000, 10), (0x7F00_0000, 8),  // 100.64.0.0/10 shared (carrier NAT), 127.0.0.0/8 this machine
+    (0xA9FE_0000, 16), (0xAC10_0000, 12), // 169.254.0.0/16 link-local (cloud metadata), 172.16.0.0/12 private
+    (0xC000_0000, 24), (0xC000_0200, 24), // 192.0.0.0/24 protocol assignments, 192.0.2.0/24 documentation
+    (0xC058_6300, 24), (0xC0A8_0000, 16), // 192.88.99.0/24 old 6to4 relays, 192.168.0.0/16 private
+    (0xC612_0000, 15), (0xC633_6400, 24), // 198.18.0.0/15 benchmarking, 198.51.100.0/24 documentation
+    (0xCB00_7100, 24), (0xE000_0000, 3),  // 203.0.113.0/24 documentation, 224.0.0.0/3 multicast and reserved
+];
+const BLOCKED_V6: [(u32, u32); 4] = [ // inside 2000::/3, the only part that can pass
+    (0x2001_0000, 23), (0x2001_0DB8, 32), // 2001::/23 protocol assignments and tunnels, 2001:db8::/32 documentation
+    (0x2002_0000, 16), (0x3FFF_0000, 20), // 2002::/16 6to4 tunnels, 3fff::/20 documentation
+];
+
 pub fn is_public_address(ip: &str) -> bool {
     // True only for a public internet address. A getter checks every address a name resolves to before connecting.
     match ip.split('%').next().unwrap_or("").parse::<IpAddr>() { // a zone such as %en0 does not change the address
-        Ok(IpAddr::V4(v4)) => { // not this machine, a private network, link-local (cloud metadata), shared, multicast
-            let [a, b, _, _] = v4.octets();
-            !([0, 10, 127].contains(&a) || a >= 224 || (a, b) == (169, 254) || (a, b) == (192, 168)
-                || (a == 172 && (16..=31).contains(&b)) || (a == 100 && (64..=127).contains(&b)))
+        Ok(IpAddr::V4(v4)) => {
+            let top = u32::from(v4); // the whole address
+            !BLOCKED_V4.iter().any(|&(net, bits)| in_range(top, net, bits))
         }
-        // IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
+        // IPv6: global unicast 2000::/3 only, so never ::1, ::ffff:a.b.c.d, fc00::/7, fe80::/10 or multicast.
         Ok(IpAddr::V6(v6)) => {
             let [first, second, ..] = v6.segments();
-            let special = first == 0x2002 || (first == 0x2001 && (second < 0x200 || second == 0xdb8));
-            (0x2000..=0x3fff).contains(&first) && !special
+            let top = u32::from(first) << 16 | u32::from(second); // the first 32 bits
+            in_range(top, 0x2000_0000, 3) && !BLOCKED_V6.iter().any(|&(net, bits)| in_range(top, net, bits))
         }
         Err(_) => false,
     }
+}
+
+fn in_range(value: u32, net: u32, bits: u32) -> bool {
+    // True if the first `bits` bits of two 32-bit numbers are the same.
+    (value ^ net) >> (32 - bits) == 0
 }
 
 fn read_page(first: &str, url: &str, reply: &HttpReply, start: usize, options: &Options) -> Result<String, String> {

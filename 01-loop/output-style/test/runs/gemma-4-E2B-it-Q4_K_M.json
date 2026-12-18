@@ -1,0 +1,670 @@
+{
+ "function": "01-loop/output-style",
+ "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+ "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "300274b3e000",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582571,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 1
+       }
+      },
+      "id": "chatcmpl-CaNvy5iv4jyMFwAvRHsPFmRW7spoTqqu",
+      "timings": {
+       "cache_n": 1,
+       "prompt_n": 121,
+       "prompt_ms": 119.28,
+       "prompt_per_token_ms": 0.9857851239669422,
+       "prompt_per_second": 1014.4198524480215,
+       "predicted_n": 190,
+       "predicted_ms": 4843.06,
+       "predicted_per_token_ms": 25.62465608465609,
+       "predicted_per_second": 39.02491400065248
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582576,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-Rh1JZxwZImhQjQIXhMDZDOTMXhGY1EJW",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 44.525,
+       "prompt_per_token_ms": 8.905,
+       "prompt_per_second": 112.29646266142616,
+       "predicted_n": 190,
+       "predicted_ms": 4403.978,
+       "predicted_per_token_ms": 23.3014708994709,
+       "predicted_per_second": 42.91574571898406
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582580,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-1mG68ted7QlHeKkzHzIRg7BYYMwvF2Vp",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 44.108,
+       "prompt_per_token_ms": 8.8216,
+       "prompt_per_second": 113.3581209757867,
+       "predicted_n": 190,
+       "predicted_ms": 4548.427,
+       "predicted_per_token_ms": 24.06575132275132,
+       "predicted_per_second": 41.55282694434801
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582585,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-8uTdnt7VJc8lUT9Sfowo5IbZd4Y0e14d",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 47.46,
+       "prompt_per_token_ms": 9.492,
+       "prompt_per_second": 105.3518752633797,
+       "predicted_n": 190,
+       "predicted_ms": 4495.04,
+       "predicted_per_token_ms": 23.783280423280424,
+       "predicted_per_second": 42.04634441517762
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582590,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-nzbyZWaxwSFDDEquoco6RFxIeSVqSnfk",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 48.132,
+       "prompt_per_token_ms": 9.6264,
+       "prompt_per_second": 103.88099393334996,
+       "predicted_n": 190,
+       "predicted_ms": 4501.405,
+       "predicted_per_token_ms": 23.81695767195767,
+       "predicted_per_second": 41.98689075966282
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582595,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-yv7f1ilUXuIF5SXyjer1WmQBujaIhpvw",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 46.254,
+       "prompt_per_token_ms": 9.2508,
+       "prompt_per_second": 108.09875902624638,
+       "predicted_n": 190,
+       "predicted_ms": 4469.846,
+       "predicted_per_token_ms": 23.649978835978832,
+       "predicted_per_second": 42.283335935958426
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582601,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-UksfqcIEbtbgvvUJ0qjO0QR20d3MCPLx",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 53.958,
+       "prompt_per_token_ms": 10.791599999999999,
+       "prompt_per_second": 92.6646651099003,
+       "predicted_n": 190,
+       "predicted_ms": 4453.948,
+       "predicted_per_token_ms": 23.565862433862435,
+       "predicted_per_second": 42.43426281582092
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582605,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-qwJzfZKQAGIryzTRvATq0to64bAdNM6d",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 53.019,
+       "prompt_per_token_ms": 10.6038,
+       "prompt_per_second": 94.30581489654654,
+       "predicted_n": 190,
+       "predicted_ms": 4471.955,
+       "predicted_per_token_ms": 23.661137566137565,
+       "predicted_per_second": 42.263394868687186
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    \"\"\"\n    Returns the largest of three given numbers.\n\n    Args:\n        a (int or float): The first number.\n        b (int or float): The second number.\n        c (int or float): The third number.\n\n    Returns:\n        int or float: The largest of the three numbers.\n    \"\"\"\n    if a >= b and a >= c:\n        return a\n    elif b >= a and b >= c:\n        return b\n    else:\n        return c\n```\nWhy: I used a series of `if-elif-else` statements to compare the three numbers systematically. This approach clearly handles all possible ordering scenarios between the three inputs. The logic ensures that the function correctly identifies and returns the maximum value among `a`, `b`, and `c`."
+        }
+       }
+      ],
+      "created": 1797582610,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 190,
+       "prompt_tokens": 122,
+       "total_tokens": 312,
+       "prompt_tokens_details": {
+        "cached_tokens": 117
+       }
+      },
+      "id": "chatcmpl-f8r83LInpn8DPMrDoKfugvVRjHZBV0Vr",
+      "timings": {
+       "cache_n": 117,
+       "prompt_n": 5,
+       "prompt_ms": 46.78,
+       "prompt_per_token_ms": 9.356,
+       "prompt_per_second": 106.88328345446772,
+       "predicted_n": 190,
+       "predicted_ms": 4420.904,
+       "predicted_per_token_ms": 23.391026455026456,
+       "predicted_per_second": 42.75143726260511
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

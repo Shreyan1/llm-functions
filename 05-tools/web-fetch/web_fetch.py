@@ -22,6 +22,21 @@ LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 MAX_URL_CHARS = 2000
 MAX_QUOTE_CHARS = 200  # a URL or a network error quoted back is cut to this
 REDIRECTS = (301, 302, 303, 307, 308)
+# Ranges that are not public, as (first 32 bits, prefix length), from IANA's special-purpose registries
+# (iana-ipv4-special-registry, iana-ipv6-special-registry). The same numbers in all three languages.
+BLOCKED_V4 = (  # rule: allow R6 because this table is only read
+    (0x00000000, 8), (0x0A000000, 8),    # 0.0.0.0/8 this network, 10.0.0.0/8 private
+    (0x64400000, 10), (0x7F000000, 8),   # 100.64.0.0/10 shared (carrier NAT), 127.0.0.0/8 this machine
+    (0xA9FE0000, 16), (0xAC100000, 12),  # 169.254.0.0/16 link-local (cloud metadata), 172.16.0.0/12 private
+    (0xC0000000, 24), (0xC0000200, 24),  # 192.0.0.0/24 protocol assignments, 192.0.2.0/24 documentation
+    (0xC0586300, 24), (0xC0A80000, 16),  # 192.88.99.0/24 old 6to4 relays, 192.168.0.0/16 private
+    (0xC6120000, 15), (0xC6336400, 24),  # 198.18.0.0/15 benchmarking, 198.51.100.0/24 documentation
+    (0xCB007100, 24), (0xE0000000, 3),   # 203.0.113.0/24 documentation, 224.0.0.0/3 multicast and reserved
+)
+BLOCKED_V6 = (  # rule: allow R6 because this table is only read. Inside 2000::/3, the only part that can pass
+    (0x20010000, 23), (0x20010DB8, 32),  # 2001::/23 protocol assignments and tunnels, 2001:db8::/32 documentation
+    (0x20020000, 16), (0x3FFF0000, 20),  # 2002::/16 6to4 tunnels, 3fff::/20 documentation
+)
 HTML_TYPES = ("text/html", "application/xhtml+xml")
 TEXT_TYPES = ("application/json", "application/xml", "application/javascript", "application/yaml")
 SKIP = ("script", "style", "noscript", "template", "svg", "iframe", "nav", "footer", "aside", "button")
@@ -146,14 +161,16 @@ def is_public_address(ip):
         raw = ipaddress.ip_address(ip.split("%")[0]).packed  # a zone such as %en0 does not change the address
     except ValueError:
         return False
-    a, b = raw[0], raw[1]
-    if len(raw) == 4:  # not this machine, a private network, link-local (cloud metadata), shared, multicast
-        return not (a in (0, 10, 127) or a >= 224 or (a, b) in ((169, 254), (192, 168))
-                    or (a == 172 and 16 <= b <= 31) or (a == 100 and 64 <= b <= 127))
-    # IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
-    first, second = a << 8 | b, raw[2] << 8 | raw[3]
-    special = first == 0x2002 or (first == 0x2001 and (second < 0x200 or second == 0xDB8))
-    return 0x2000 <= first <= 0x3FFF and not special
+    top = int.from_bytes(raw[:4], "big")  # the whole IPv4 address, or the first 32 bits of an IPv6 one
+    if len(raw) == 4:
+        return not any(in_range(top, net, bits) for net, bits in BLOCKED_V4)
+    # IPv6: global unicast 2000::/3 only, so never ::1, ::ffff:a.b.c.d, fc00::/7, fe80::/10 or multicast.
+    return in_range(top, 0x20000000, 3) and not any(in_range(top, net, bits) for net, bits in BLOCKED_V6)
+
+
+def in_range(value, net, bits):
+    # True if the first `bits` bits of two 32-bit numbers are the same.
+    return (value ^ net) >> (32 - bits) == 0
 
 
 def read_page(first, url, reply, start, max_bytes, max_chars):

@@ -1,0 +1,670 @@
+{
+ "function": "01-loop/output-style",
+ "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+ "sha256": "1d0e9419ec4e12aef73ccf4ffd122703e94c48344a96bc7c5f0f2772c2152ce3",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "300274b3e000",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583294,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 2
+       }
+      },
+      "id": "chatcmpl-bPPydUSnuNMtK9V5965XQPCPSwqLPzIN",
+      "timings": {
+       "cache_n": 2,
+       "prompt_n": 118,
+       "prompt_ms": 155.639,
+       "prompt_per_token_ms": 1.3189745762711864,
+       "prompt_per_second": 758.1647273498287,
+       "predicted_n": 148,
+       "predicted_ms": 1662.049,
+       "predicted_per_token_ms": 11.306455782312925,
+       "predicted_per_second": 88.44504584401544
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583296,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-4H2CuRQD4Bxq90R2Wimn0t3mckExdOfD",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 15.326,
+       "prompt_per_token_ms": 15.326,
+       "prompt_per_second": 65.24859715516116,
+       "predicted_n": 148,
+       "predicted_ms": 1977.776,
+       "predicted_per_token_ms": 13.45425850340136,
+       "predicted_per_second": 74.32590950643551
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583298,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-IO5q0VMKxdNCsE5c76M0DEbzhDKls8d1",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 13.059,
+       "prompt_per_token_ms": 13.059,
+       "prompt_per_second": 76.57554177195804,
+       "predicted_n": 148,
+       "predicted_ms": 1709.13,
+       "predicted_per_token_ms": 11.626734693877552,
+       "predicted_per_second": 86.0086710782679
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583300,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-2an401cLGyZrEefhPo0957c5lkLpfOvB",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 14.159,
+       "prompt_per_token_ms": 14.159,
+       "prompt_per_second": 70.62645667066883,
+       "predicted_n": 148,
+       "predicted_ms": 1710.793,
+       "predicted_per_token_ms": 11.638047619047619,
+       "predicted_per_second": 85.92506515984108
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583302,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-RYo3FXiXicKQdry9Tl0qRxWvDtiRorSS",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 13.617,
+       "prompt_per_token_ms": 13.617,
+       "prompt_per_second": 73.43761474627304,
+       "predicted_n": 148,
+       "predicted_ms": 1718.349,
+       "predicted_per_token_ms": 11.689448979591836,
+       "predicted_per_second": 85.5472316741244
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583304,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-MqLJWllVvBDjtiwKVSGGjEt3r9AyIC6b",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 12.092,
+       "prompt_per_token_ms": 12.092,
+       "prompt_per_second": 82.69930532583525,
+       "predicted_n": 148,
+       "predicted_ms": 1685.953,
+       "predicted_per_token_ms": 11.469068027210884,
+       "predicted_per_second": 87.19104269217469
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583306,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-GfN3AROaVnYsdSBOuU74AEBCMloaIOTE",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 17.292,
+       "prompt_per_token_ms": 17.292,
+       "prompt_per_second": 57.83021050196622,
+       "predicted_n": 148,
+       "predicted_ms": 1565.215,
+       "predicted_per_token_ms": 10.647721088435373,
+       "predicted_per_second": 93.91681015068218
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583309,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-8VSyLGKMPrOaHom62M3lf0sKXpjpbVaR",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 13.331,
+       "prompt_per_token_ms": 13.331,
+       "prompt_per_second": 75.01312729727702,
+       "predicted_n": 148,
+       "predicted_ms": 2185.582,
+       "predicted_per_token_ms": 14.86790476190476,
+       "predicted_per_second": 67.25897266723464
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```\ndef largest_number(a, b, c):\n    return max(a, b, c)\n```\n\nWhy:\nI chose to use the built-in `max` function, which is a simple and efficient way to find the largest of three numbers. This function is also very readable and concise.\n\nWhy:\nI chose to use the `max` function because it is a built-in function in Python that is widely used and understood. It is also a good example of a simple and efficient way to solve a common problem.\n\nWhy:\nI chose to use the `max` function because it is a good example of a common pattern in Python programming, where we often use built-in functions to solve problems in a concise and readable way."
+        }
+       }
+      ],
+      "created": 1797583310,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 148,
+       "prompt_tokens": 120,
+       "total_tokens": 268,
+       "prompt_tokens_details": {
+        "cached_tokens": 119
+       }
+      },
+      "id": "chatcmpl-ZC5LIBorbZI8g3LOwmdherUtGKkfsqdp",
+      "timings": {
+       "cache_n": 119,
+       "prompt_n": 1,
+       "prompt_ms": 48.701,
+       "prompt_per_token_ms": 48.701,
+       "prompt_per_second": 20.533459271883533,
+       "predicted_n": 148,
+       "predicted_ms": 1787.616,
+       "predicted_per_token_ms": 12.16065306122449,
+       "predicted_per_second": 82.23242575586703
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

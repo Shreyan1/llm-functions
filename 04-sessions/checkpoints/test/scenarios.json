@@ -1084,6 +1084,59 @@
       "expect_requests": []
     },
     {
+      "name": "links planted in the store at the copy and index file names are never written through",
+      "input": {
+        "root": "$WORKDIR/proj",
+        "store": "$WORKDIR/proj/.checkpoints",
+        "ops": [
+          {
+            "op": "begin",
+            "id": "p1",
+            "message_index": 1
+          },
+          {
+            "op": "write",
+            "path": "a.txt",
+            "content": "v2\n"
+          },
+          {
+            "op": "rewind",
+            "id": "p1"
+          }
+        ]
+      },
+      "files": {
+        "proj/a.txt": "v1\n",
+        "proj/.checkpoints/copies/.keep": "",
+        "outside/one.txt": "one\n",
+        "outside/two.txt": "two\n"
+      },
+      "links": {
+        "proj/.checkpoints/copies/1": "../../../outside/one.txt",
+        "proj/.checkpoints/index.json.tmp": "../../outside/two.txt"
+      },
+      "expect": {
+        "result": [
+          [],
+          true,
+          {
+            "restored": [
+              "a.txt"
+            ],
+            "deleted": []
+          }
+        ]
+      },
+      "expect_files": {
+        "outside/one.txt": "one\n",
+        "outside/two.txt": "two\n",
+        "proj/.checkpoints/copies/.keep": "",
+        "proj/.checkpoints/index.json": "{\n  \"checkpoints\": [],\n  \"next_copy\": 2\n}\n",
+        "proj/a.txt": "v1\n"
+      },
+      "expect_requests": []
+    },
+    {
       "name": "a limit of zero is refused instead of dropping the new checkpoint",
       "input": {
         "root": "$WORKDIR",

@@ -542,6 +542,31 @@
       }
     },
     {
+      "name": "a link planted at a temporary-file name does not send the write outside the project",
+      "input": {
+        "path": "app.py",
+        "old": "PORT = 8080",
+        "new": "PORT = 9000"
+      },
+      "files": {
+        "app.py": "PORT = 8080\n"
+      },
+      "links": {
+        "app.py.edit-tmp": "../outside.txt"
+      },
+      "replies": [],
+      "expect": {
+        "result": {
+          "message": "Replaced 1 occurrence in app.py.",
+          "file": "PORT = 9000\n"
+        }
+      },
+      "expect_files": {
+        "app.py": "PORT = 9000\n"
+      },
+      "expect_requests": []
+    },
+    {
       "name": "new text containing $& and backslashes is written literally",
       "input": {
         "path": "re.py",

@@ -10,6 +10,7 @@
 import json
 import os
 import re
+import secrets
 
 
 def edit_file_tool():
@@ -190,12 +191,22 @@ def save(target, text, result, eol):
     if text.endswith("\n") and result and not result.endswith("\n"):
         result += eol
     # Write a new file beside the target and rename it over, so a crash leaves the old file or the new one.
-    temp = target + ".edit-tmp"
-    with open(temp, "wb") as f:
-        f.write(result.encode("utf-8"))
-    if os.path.exists(target):
-        os.chmod(temp, os.stat(target).st_mode & 0o7777)  # keep the file's permissions
-    os.replace(temp, target)
+    # The temporary name is random, and O_EXCL creates it only if nothing has that name, not even a link,
+    # so a planted link cannot send the write outside the project.
+    temp = "%s.%s.edit-tmp" % (target, secrets.token_hex(8))
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            if os.path.exists(target):
+                os.chmod(f.fileno(), os.stat(target).st_mode & 0o7777)  # keep the file's permissions
+            f.write(result.encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp, target)
+    except OSError:
+        if os.path.lexists(temp):
+            os.remove(temp)
+        raise
 
 
 def fail(key, *values):

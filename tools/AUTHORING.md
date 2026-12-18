@@ -32,6 +32,7 @@ into their own project and call.
         driver.py          tiny adapters: scenario input -> function call -> JSON
         driver.ts
         driver.rs
+        runs/<model>.json  real-model run logs, written by tools/run_tests.py --live --write-verified
       VERIFIED             written by tools/run_tests.py, never by hand
 
 ## The contract

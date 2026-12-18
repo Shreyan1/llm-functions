@@ -8,7 +8,11 @@
 // refused. Paths are POSIX, contents bytes. rewind returns {restored, deleted} (+ messages).
 // Independent reference code. Not the source of any product.
 
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  closeSync, constants, existsSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 
 type Message = { role: string; content: string; [key: string]: unknown };
@@ -58,8 +62,10 @@ export function beforeWrite(store: string, root: string, path: string): boolean 
     }
     saved = String(index.next_copy);
     index.next_copy += 1;
-    mkdirSync(join(store, "copies"), { recursive: true });
-    writeFileSync(join(store, "copies", saved), readFileSync(full));
+    const copy = join(store, "copies", saved);
+    mkdirSync(dirname(copy), { recursive: true });
+    if (lstatSync(copy, { throwIfNoEntry: false })) rmSync(copy); // a leftover or a planted link, never written through
+    writeNew(copy, readFileSync(full));
   }
   // 4. Write the index after the copy, so it never names a copy that is missing.
   current.files.push({ path: rel, saved });
@@ -86,7 +92,8 @@ export function rewind(store: string, root: string, checkpointId: string, messag
   }
 
   // 3. In sorted order: write the copy back, or delete a file that did not exist then.
-  //    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+  //    Every path is checked first, so a linked folder refuses the rewind before anything changes,
+  //    and again just before it is changed, in case a folder was swapped for a link meanwhile.
   for (const rel of wanted.keys()) {
     checkLinks(root, rel, false);
   }
@@ -95,6 +102,7 @@ export function rewind(store: string, root: string, checkpointId: string, messag
   for (const rel of [...wanted.keys()].sort(byCodePoint)) {
     const full = join(root, rel);
     const saved = wanted.get(rel) ?? null;
+    checkLinks(root, rel, false);
     if (saved === null) {
       if (lstatSync(full, { throwIfNoEntry: false })) {
         rmSync(full);
@@ -108,7 +116,8 @@ export function rewind(store: string, root: string, checkpointId: string, messag
       rmSync(full); // a new file: never write through a link or into a hard-linked file
     }
     mkdirSync(dirname(full), { recursive: true });
-    writeFileSync(full, data);
+    checkLinks(root, rel, false);
+    writeNew(full, data);
     restored.push(rel);
   }
 
@@ -186,11 +195,22 @@ function loadIndex(store: string): Index {
 
 function saveIndex(store: string, index: Index): void {
   // Keys are alphabetical everywhere, so the file is byte-identical whichever language wrote it.
-  // Written to a temporary file and renamed, so a crash mid-write cannot corrupt the index.
+  // Written to a temporary file with a random name and renamed, so a crash mid-write cannot corrupt the index.
   mkdirSync(store, { recursive: true });
   const path = join(store, "index.json");
-  writeFileSync(path + ".tmp", JSON.stringify(index, null, 2) + "\n");
-  renameSync(path + ".tmp", path);
+  const temp = `${path}.${randomBytes(8).toString("hex")}.tmp`;
+  writeNew(temp, Buffer.from(JSON.stringify(index, null, 2) + "\n", "utf8"));
+  renameSync(temp, path);
+}
+
+function writeNew(path: string, data: Buffer): void {
+  // Create the file only if nothing has that name, not even a link (O_EXCL), so a write never follows a link.
+  const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o666);
+  try {
+    writeFileSync(fd, data);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function deleteCopies(store: string, checkpoints: Checkpoint[]): void {

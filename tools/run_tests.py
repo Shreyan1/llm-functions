@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -381,18 +382,101 @@ def run_check(check, scope):
     return None if ok else "%s %s %s failed (got %s)" % (check["path"], op, short(want), short(got))
 
 
-def check_live(case, argv, timeout):
-    output, files, error = run_driver(argv, case, dict(os.environ), timeout)
+def check_live(case, argv, timeout, base_url=None):
+    # Returns (failure message or None, the driver's output or None).
+    env = dict(os.environ, LLM_BASE_URL=base_url) if base_url else dict(os.environ)
+    output, files, error = run_driver(argv, case, env, timeout)
     if error:
-        return error
+        return error, None
     scope = dict(output, files=files)
     if "error" in output and not any(c["path"].startswith("error") for c in case.get("checks", [])):
-        return "driver returned an error: " + str(output["error"])[:300]
+        return "driver returned an error: " + str(output["error"])[:300], output
     for check in case.get("checks", []):
         message = run_check(check, scope)
         if message:
-            return message
-    return None
+            return message, output
+    return None, output
+
+
+class Recorder:
+    # A pass-through proxy in front of the real model server. Each live run gets its own
+    # base URL, http://127.0.0.1:PORT/run/N/v1, and every request and reply under it is
+    # kept, so the run log shows exactly what the model was sent and what it said.
+    def __init__(self, upstream):
+        import http.server
+        import threading
+        self.upstream = upstream[:-3] if upstream.endswith("/v1") else upstream
+        self.calls, self.next_id = {}, 0
+        recorder = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                self.forward(None)
+
+            def do_POST(self):
+                self.forward(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+
+            def forward(self, body):
+                m = re.match(r"/run/(\d+)(/.*)", self.path)
+                if not m:
+                    self.send_error(404)
+                    return
+                headers = {k: v for k, v in self.headers.items() if k.lower() in ("content-type", "authorization", "accept")}
+                request = urllib.request.Request(recorder.upstream + m.group(2), body, headers,
+                                                 method="POST" if body is not None else "GET")
+                try:
+                    response = urllib.request.urlopen(request, timeout=900)
+                except urllib.error.HTTPError as e:
+                    response = e
+                self.send_response(response.status if hasattr(response, "status") else response.code)
+                for k, v in response.headers.items():
+                    if k.lower() not in ("transfer-encoding", "connection", "content-length"):
+                        self.send_header(k, v)
+                self.end_headers()  # HTTP/1.0: the reply ends when the connection closes, so streams pass through
+                chunks = []
+                for chunk in iter(lambda: response.read1(65536), b""):
+                    chunks.append(chunk)
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                recorder.calls.setdefault(int(m.group(1)), []).append(
+                    {"path": m.group(2), "request": loads_or_text(body), "status": response.status
+                     if hasattr(response, "status") else response.code, "reply": loads_or_text(b"".join(chunks))})
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def new_run(self):
+        # (run id, base URL for that run)
+        self.next_id += 1
+        return self.next_id, "http://127.0.0.1:%d/run/%d/v1" % (self.server.server_port, self.next_id)
+
+    def take(self, run_id):
+        return self.calls.pop(run_id, [])
+
+
+def loads_or_text(data):
+    if data is None:
+        return None
+    text = data.decode("utf-8", "replace")
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text  # a stream of server-sent events, kept as it came
+
+
+def write_run_log(func, live_info, runs, log):
+    # test/runs/<model>.json: every live run with its result and each request and reply, for anyone checking a result.
+    name = Path(live_info.get("model_path") or live_info["model"]).name
+    out = {"function": func.relative_to(ROOT).as_posix(), "model": name}
+    out.update({k: live_info[k] for k in ("sha256", "server", "n_ctx", "settings") if live_info.get(k)})
+    out.update({"date": datetime.date.today().isoformat(), "source": source_hash(func), "runs_per_case": runs,
+                "runs": log})
+    path = func / "test" / "runs" / (re.sub(r"\.gguf$", "", name) + ".json")
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
 
 
 def describe_live_server():
@@ -488,6 +572,7 @@ def main():
     if not args.live:
         _, _, base_url = fake_server.start()
     live_info = describe_live_server() if args.live else None
+    recorder = Recorder(os.environ.get("LLM_BASE_URL", "http://localhost:8080/v1")) if args.live else None
     failures = 0
 
     for func in functions:
@@ -506,7 +591,7 @@ def main():
             if recorded:
                 (func / "test" / "scenarios.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")
                 print("recorded %d expectation(s) in %s/test/scenarios.json - review them" % (recorded, rel))
-        scripted, live = {}, {}
+        scripted, live, run_log = {}, {}, []
         for lang in langs:
             argv, error = driver_command(func, lang)
             if error:
@@ -519,9 +604,13 @@ def main():
             for case in mine:
                 if args.live:
                     ok = 0
-                    for _ in range(args.runs):
-                        message = check_live(case, argv, timeout)
+                    for n in range(args.runs):
+                        run_id, run_url = recorder.new_run()
+                        message, output = check_live(case, argv, timeout, run_url)
                         ok += message is None
+                        run_log.append({"language": LANGS[lang], "case": case["name"], "run": n + 1,
+                                        "passed": message is None, "failure": message, "output": output,
+                                        "calls": recorder.take(run_id)})
                         if message and args.verbose:
                             print("      %s [%s] %s: %s" % (rel, lang, case["name"], message))
                     live[(lang, case["name"])] = ok
@@ -541,6 +630,8 @@ def main():
                 print("%-5s %-34s %-10s %d/%d" % ("ok" if passed == len(mine) else "FAIL", rel, LANGS[lang], passed, len(mine)))
         if args.write_verified:
             write_verified(func, None if args.live else scripted, live if args.live else None, live_info, args.runs)
+            if args.live and run_log:
+                write_run_log(func, live_info, args.runs, run_log)
         elif not args.live and sorted(langs) == sorted(LANGS):
             why = stale_record(func, scripted)
             if why:

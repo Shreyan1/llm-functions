@@ -146,8 +146,8 @@ Local servers and small windows bring problems hosted models rarely have. These 
 
 Tools and servers that measure the same thing, and how each does it. Nothing here is copied from them.
 
-- **Claude Code:** `/context` shows what is using the context window. [Commands](https://code.claude.com/docs/en/commands)
-- **Codex CLI:** `/status` shows token usage. [Slash commands](https://developers.openai.com/codex/cli/slash-commands)
+- **Claude Code:** `/context` is documented as showing what is using the context window. [Commands](https://code.claude.com/docs/en/commands)
+- **Codex CLI:** `/status` is documented as showing token usage. [Slash commands](https://developers.openai.com/codex/cli/slash-commands)
 - **llama.cpp server:** Its README documents a `/tokenize` endpoint. [Server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 - **Codex CLI source:** `ceil(bytes / 4)`, 4 bytes per token. [truncate.rs](https://github.com/openai/codex/blob/main/codex-rs/utils/string/src/truncate.rs)
 - **pi source:** Last reported usage plus an estimate of later messages; 3.5 characters per token. [estimate.ts](https://github.com/badlogic/pi-mono/blob/main/packages/ai/src/utils/estimate.ts)

@@ -1,0 +1,2119 @@
+{
+ "function": "05-tools/edit-file",
+ "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+ "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "5ebd6efe2de4",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "changes one value in a small Python file",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "IdYAIXUayOC35esTFwv3BJe0yKJ4iU47"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584923,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 0
+       }
+      },
+      "id": "chatcmpl-h1Mw8slDBKiZu0H7ivS1UsRFhoCO9ukO",
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 338,
+       "prompt_ms": 220.904,
+       "prompt_per_token_ms": 0.6535621301775147,
+       "prompt_per_second": 1530.0764132835984,
+       "predicted_n": 59,
+       "predicted_ms": 1083.953,
+       "predicted_per_token_ms": 18.688844827586205,
+       "predicted_per_second": 53.507855045375585
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "changes one value in a small Python file",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "GZrsPhq8ExryeCaZzQseDhbLV4vA8SZQ"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584925,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-iGqH7tCmFw10G3NouLKsNCVyFHx6hJBx",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 45.801,
+       "prompt_per_token_ms": 9.1602,
+       "prompt_per_second": 109.16792209777078,
+       "predicted_n": 59,
+       "predicted_ms": 1355.908,
+       "predicted_per_token_ms": 23.377724137931033,
+       "predicted_per_second": 42.77576354737933
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "changes one value in a small Python file",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "c5OafKn4As568rt2e3ReVvDUIVXqZQze"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584927,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-Po3NcInz6wxB9LYt8QNUbUfL5GYteB4M",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 59.816,
+       "prompt_per_token_ms": 11.9632,
+       "prompt_per_second": 83.58967500334359,
+       "predicted_n": 59,
+       "predicted_ms": 1589.917,
+       "predicted_per_token_ms": 27.412362068965514,
+       "predicted_per_second": 36.47989171761797
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "changes an indented line inside a function",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "8gO2aAZLEHXUn1HVlMSOiaqusSlu4L0U"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584929,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 279
+       }
+      },
+      "id": "chatcmpl-KbyZuHJ3WiiXoby9jrwqRjs4cRyc9Fyy",
+      "timings": {
+       "cache_n": 279,
+       "prompt_n": 72,
+       "prompt_ms": 124.592,
+       "prompt_per_token_ms": 1.7304444444444445,
+       "prompt_per_second": 577.8862206241171,
+       "predicted_n": 83,
+       "predicted_ms": 2035.44,
+       "predicted_per_token_ms": 24.822439024390246,
+       "predicted_per_second": 40.2861297802932
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "changes an indented line inside a function",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "PhXZzrvdEr4GuakybHRIuTRYkMEv3AI8"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584931,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-fWvhZXnaypPznEfCzbwcaxBROUabAkhn",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 49.249,
+       "prompt_per_token_ms": 9.8498,
+       "prompt_per_second": 101.52490405896566,
+       "predicted_n": 83,
+       "predicted_ms": 1786.27,
+       "predicted_per_token_ms": 21.78378048780488,
+       "predicted_per_second": 45.905714141759084
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "changes an indented line inside a function",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "QnQQM6Lx4fOdnWzOQ8f5pjOhQh0evWo5"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584933,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-UQSVtUrqTPYcbmizdKK9AGefbMQLjDaX",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 45.267,
+       "prompt_per_token_ms": 9.0534,
+       "prompt_per_second": 110.4557403848278,
+       "predicted_n": 83,
+       "predicted_ms": 1837.997,
+       "predicted_per_token_ms": 22.41459756097561,
+       "predicted_per_second": 44.613783373966335
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes one value in a small Python file",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "DvquoBZFXySAE4Z90rmWw8xLwA3cdl9J"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584934,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 279
+       }
+      },
+      "id": "chatcmpl-AT6b7GvdeXFHMRYPkIKxpYioGUiNV5x0",
+      "timings": {
+       "cache_n": 279,
+       "prompt_n": 59,
+       "prompt_ms": 102.868,
+       "prompt_per_token_ms": 1.7435254237288136,
+       "prompt_per_second": 573.5505696620913,
+       "predicted_n": 59,
+       "predicted_ms": 1300.374,
+       "predicted_per_token_ms": 22.420241379310344,
+       "predicted_per_second": 44.602552804039455
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes one value in a small Python file",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "FKpRnghYAEpu7qnZRwMXV3olz1FrFega"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584936,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-w6SaOWbFnVNeFLQVaMa2joZLVfdkRBVx",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 45.472,
+       "prompt_per_token_ms": 9.0944,
+       "prompt_per_second": 109.95777621393385,
+       "predicted_n": 59,
+       "predicted_ms": 1212.171,
+       "predicted_per_token_ms": 20.8995,
+       "predicted_per_second": 47.84803464197708
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes one value in a small Python file",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "LGa0iPr6mUxyoQFEYYgpW2XVCHijXJrf"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584937,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-9RKEWXQac0cKPxCwduogjAZqOsMyrOCa",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 43.278,
+       "prompt_per_token_ms": 8.6556,
+       "prompt_per_second": 115.53214104163779,
+       "predicted_n": 59,
+       "predicted_ms": 1212.779,
+       "predicted_per_token_ms": 20.90998275862069,
+       "predicted_per_second": 47.82404708524801
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes an indented line inside a function",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "poEiZiSe42UNjuc0JsoMxtmI6LLNnpbY"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584939,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 279
+       }
+      },
+      "id": "chatcmpl-MfNDrQAEPgPJkSoa3TYCITtcroP2uj6z",
+      "timings": {
+       "cache_n": 279,
+       "prompt_n": 72,
+       "prompt_ms": 116.149,
+       "prompt_per_token_ms": 1.6131805555555556,
+       "prompt_per_second": 619.8934127715262,
+       "predicted_n": 83,
+       "predicted_ms": 1820.319,
+       "predicted_per_token_ms": 22.199012195121952,
+       "predicted_per_second": 45.047049445729016
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes an indented line inside a function",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "W6Swgi72ixFfVnxcvOWWaNwbzNSkicQr"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584942,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-JnA4uZfeFISbKn9whk1gnZRAPUEw68hr",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 44.312,
+       "prompt_per_token_ms": 8.8624,
+       "prompt_per_second": 112.83625203105254,
+       "predicted_n": 83,
+       "predicted_ms": 1779.289,
+       "predicted_per_token_ms": 21.698646341463416,
+       "predicted_per_second": 46.08582416909226
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "changes an indented line inside a function",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "a0GifiCuwx9ziaVFHp2Wpg0OGXcSrQSj"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584943,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-ttfB9pgXuXNIOCdCRZiRyznTEw6DzQHk",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 50.405,
+       "prompt_per_token_ms": 10.081,
+       "prompt_per_second": 99.19650828290844,
+       "predicted_n": 83,
+       "predicted_ms": 1752.38,
+       "predicted_per_token_ms": 21.37048780487805,
+       "predicted_per_second": 46.79350369212157
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes one value in a small Python file",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "cdwfbyHdviDuV6f6h8hvw29m45q7aqzM"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584946,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 279
+       }
+      },
+      "id": "chatcmpl-T87aJzk7S8hKuxbLXuWQClIUFzLoamK0",
+      "timings": {
+       "cache_n": 279,
+       "prompt_n": 59,
+       "prompt_ms": 112.868,
+       "prompt_per_token_ms": 1.9130169491525424,
+       "prompt_per_second": 522.7345217422122,
+       "predicted_n": 59,
+       "predicted_ms": 1088.019,
+       "predicted_per_token_ms": 18.758948275862068,
+       "predicted_per_second": 53.30789260114023
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes one value in a small Python file",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "FtSqtVUTUi9s46Ht6yCLVMfSHxHGV4m2"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584947,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-W3dS8t0c17qwBYkZNRdp8dkgwBZlEQT4",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 37.583,
+       "prompt_per_token_ms": 7.5165999999999995,
+       "prompt_per_second": 133.0388739589708,
+       "predicted_n": 59,
+       "predicted_ms": 1214.764,
+       "predicted_per_token_ms": 20.944206896551723,
+       "predicted_per_second": 47.74589961506927
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes one value in a small Python file",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in config.py.",
+     "file": "# settings\nPORT = 9090\nDEBUG = False\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file config.py:\n\n```\n# settings\nPORT = 8080\nDEBUG = False\n```\n\nChange the port from 8080 to 9090. Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"# settings\\nPORT = 9090\\nDEBUG = False\",\"old_text\":\"# settings\\nPORT = 8080\\nDEBUG = False\",\"path\":\"config.py\"}"
+           },
+           "id": "8XLkjhzIz8zylzMU0aAdhDNX8Lrc9q26"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584949,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 59,
+       "prompt_tokens": 338,
+       "total_tokens": 397,
+       "prompt_tokens_details": {
+        "cached_tokens": 333
+       }
+      },
+      "id": "chatcmpl-v5bUM80ZgjcJDBIyauTNiITS7faxzc1W",
+      "timings": {
+       "cache_n": 333,
+       "prompt_n": 5,
+       "prompt_ms": 45.31,
+       "prompt_per_token_ms": 9.062000000000001,
+       "prompt_per_second": 110.35091591260206,
+       "predicted_n": 59,
+       "predicted_ms": 1353.018,
+       "predicted_per_token_ms": 23.327896551724137,
+       "predicted_per_second": 42.86713110985959
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes an indented line inside a function",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "FZOkwTsUj8Va880TYKoY4dVqJLjobbu8"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584951,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 279
+       }
+      },
+      "id": "chatcmpl-OZL3rctUmeQd1LnATU0u7tQpHxylEopi",
+      "timings": {
+       "cache_n": 279,
+       "prompt_n": 72,
+       "prompt_ms": 126.273,
+       "prompt_per_token_ms": 1.7537916666666666,
+       "prompt_per_second": 570.1931529305552,
+       "predicted_n": 83,
+       "predicted_ms": 1816.78,
+       "predicted_per_token_ms": 22.155853658536586,
+       "predicted_per_second": 45.134798929975005
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes an indented line inside a function",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "YSY9kFkR9vWq5ljQVH7R9hlXV5196vaQ"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584953,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-wq09V2rgH45zL71qBqNW8JVSG5ElczAX",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 43.976,
+       "prompt_per_token_ms": 8.7952,
+       "prompt_per_second": 113.69838093505548,
+       "predicted_n": 83,
+       "predicted_ms": 1810.95,
+       "predicted_per_token_ms": 22.084756097560977,
+       "predicted_per_second": 45.28010160413042
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "changes an indented line inside a function",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "rounds": 1,
+     "message": "Replaced 1 occurrence in greet.py.",
+     "file": "def greet(name):\n    message = \"Hi, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant. You change files only by calling the edit_file tool."
+       },
+       {
+        "role": "user",
+        "content": "Here is the file greet.py:\n\n```\ndef greet(name):\n    message = \"Hello, \" + name\n    return message\n\n\nprint(greet(\"Ada\"))\n```\n\nIn the greet function, change the greeting word from \"Hello\" to \"Hi\". Do not change anything else."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "edit_file",
+         "description": "Change a file by replacing one exact piece of its text with new text. Copy old_text from the file exactly, with the same spaces, tabs and line breaks, and without line numbers. old_text must appear exactly once in the file: if it appears more than once, add more of the surrounding lines, or set replace_all to true to change every copy. Keep old_text short: the lines you change plus a line or two around them. To create a new file, leave old_text empty and put the whole file in new_text.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string",
+            "description": "Path of the file, relative to the project directory."
+           },
+           "old_text": {
+            "type": "string",
+            "description": "The exact text to replace, copied from the file."
+           },
+           "new_text": {
+            "type": "string",
+            "description": "The text to put in its place."
+           },
+           "replace_all": {
+            "type": "boolean",
+            "description": "Replace every copy of old_text. Default false."
+           }
+          },
+          "required": [
+           "path",
+           "old_text",
+           "new_text"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "edit_file",
+            "arguments": "{\"new_text\":\"def greet(name):\\n    message = \\\"Hi, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"old_text\":\"def greet(name):\\n    message = \\\"Hello, \\\" + name\\n    return message\\n\\n\\nprint(greet(\\\"Ada\\\"))\",\"path\":\"greet.py\"}"
+           },
+           "id": "rPiSmkClmGvHGWpr3eKCqW07iGMQDLmz"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797584954,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 351,
+       "total_tokens": 434,
+       "prompt_tokens_details": {
+        "cached_tokens": 346
+       }
+      },
+      "id": "chatcmpl-jZPce7TfaNTbtp8TngjJ2F3iq0f2xo8a",
+      "timings": {
+       "cache_n": 346,
+       "prompt_n": 5,
+       "prompt_ms": 43.81,
+       "prompt_per_token_ms": 8.762,
+       "prompt_per_second": 114.1291942478886,
+       "predicted_n": 83,
+       "predicted_ms": 1803.262,
+       "predicted_per_token_ms": 21.991,
+       "predicted_per_second": 45.47314810604338
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

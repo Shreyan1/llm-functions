@@ -163,7 +163,7 @@ Local servers are killed or run out of memory more often than hosted ones. These
 
 Tools that solve the same problem, and what each does differently. Nothing here is copied from them.
 
-- **Claude Code:** JSONL transcripts under `~/.claude/projects/`. Resume continues from the last compaction summary plus later messages. Two terminals on one session can lose messages. [Sessions](https://code.claude.com/docs/en/sessions)
+- **Claude Code:** Documented as keeping JSONL transcripts under `~/.claude/projects/`, resuming from the last compaction summary plus later messages. Its docs warn that two terminals on one session can lose messages. [Sessions](https://code.claude.com/docs/en/sessions)
 - **Codex CLI:** Its source inserts an `aborted` output after a call with none, and removes outputs without a call. [normalize.rs](https://github.com/openai/codex/blob/main/codex-rs/core/src/context_manager/normalize.rs)
 - **pi:** Its source inserts a "No result provided" result for each orphaned call. [transform-messages.ts](https://github.com/badlogic/pi-mono/blob/main/packages/ai/src/api/transform-messages.ts)
 - The record format and repairs above are our own design.

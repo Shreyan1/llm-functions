@@ -114,7 +114,7 @@ CHECK(url, allow_private)
 Notes on the helpers:
 
 - `HTML_TO_TEXT` makes one pass over the tags. It skips `script`, `style`, `nav`, `footer` and a few more, writes `#` before headings and `- ` before list items, and keeps spacing only inside `pre`.
-- `IS_PUBLIC` (line 10) refuses 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16 and everything from 224 up. For IPv6 it accepts only global addresses (2000::/3, less tunnel and example ranges). It is public as `is_public_address`, and the default getter runs it on every address a name resolves to.
+- `IS_PUBLIC` (line 10) refuses every IPv4 range that IANA's special-purpose registry marks as not globally reachable (private, this machine, link-local, shared, benchmarking, documentation and protocol ranges), and everything from 224 up. For IPv6 it accepts only global addresses (2000::/3, less the protocol, tunnel and documentation ranges). The ranges are one table, the same numbers in all three languages. It is public as `is_public_address`, and the default getter runs it on every address a name resolves to.
 
 ## Key decisions
 

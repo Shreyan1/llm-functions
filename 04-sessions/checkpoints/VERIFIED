@@ -1,5 +1,5 @@
 function: 04-sessions/checkpoints
-scripted: python 19/19, typescript 19/19, rust 18/18  (2026-12-08, source 6e1b6ef69ee7)
+scripted: python 20/20, typescript 20/20, rust 19/19  (2026-12-18, source fe91e87c38a2)
 
 live: gemma-4-E2B-it-Q4_K_M.gguf
   sha256: 740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8

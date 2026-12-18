@@ -7,8 +7,11 @@
 // Returns a short text for the model. Throws an Error whose text is for the model too. No model calls.
 // Independent reference code. Not the source of any product.
 
-import { chmodSync, existsSync, readFileSync, readlinkSync, realpathSync, renameSync, statSync, writeFileSync }
-  from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  closeSync, constants, existsSync, fchmodSync, fsyncSync, openSync, readFileSync, readlinkSync, realpathSync,
+  renameSync, statSync, unlinkSync, writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
 type Tool = { type: "function"; function: { name: string; description?: string; parameters?: unknown } };
@@ -187,11 +190,24 @@ function save(target: string, text: string, result: string, eol: string): void {
   // Keep the final newline if the file had one: models often drop it when they edit the last line.
   if (text.endsWith("\n") && result !== "" && !result.endsWith("\n")) result += eol;
   // Write a new file beside the target and rename it over, so a crash leaves the old file or the new one.
-  const temp = target + ".edit-tmp";
-  writeFileSync(temp, result, "utf8");
-  const old = statSync(target, { throwIfNoEntry: false });
-  if (old) chmodSync(temp, old.mode & 0o7777); // keep the file's permissions
-  renameSync(temp, target);
+  // The temporary name is random, and O_EXCL creates it only if nothing has that name, not even a link,
+  // so a planted link cannot send the write outside the project.
+  const temp = `${target}.${randomBytes(8).toString("hex")}.edit-tmp`;
+  const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o666);
+  try {
+    try {
+      const old = statSync(target, { throwIfNoEntry: false });
+      if (old) fchmodSync(fd, old.mode & 0o7777); // keep the file's permissions
+      writeFileSync(fd, result, "utf8");
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(temp, target);
+  } catch (e) {
+    if (existsSync(temp)) unlinkSync(temp);
+    throw e;
+  }
 }
 
 function fail(key: keyof typeof ERRORS, ...values: (string | number)[]): Error {

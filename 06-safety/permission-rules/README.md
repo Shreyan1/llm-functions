@@ -150,6 +150,6 @@ Small models send malformed tool calls more often than large hosted ones. These 
 
 Three tools that solve the same problem, and what each does differently. Nothing here is copied from them.
 
-- **Claude Code:** Checks deny, ask, allow; splits compound commands; deny matches past a leading assignment; file rules use gitignore syntax; with symlinks, deny applies if either path matches. [Configure permissions](https://code.claude.com/docs/en/permissions)
+- **Claude Code:** Documented as checking deny, then ask, then allow; it splits compound commands; deny matches past a leading assignment; file rules use gitignore syntax; with symlinks, deny applies if either path matches. [Configure permissions](https://code.claude.com/docs/en/permissions)
 - **Gemini CLI:** Asks on redirection and command substitution even when a rule matches, unless the rule opts in. [Policy engine](https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/policy-engine.md)
 - **Codex CLI:** Token-prefix rules (allow, prompt, forbidden); the strictest match wins. [execpolicy README](https://github.com/openai/codex/blob/main/codex-rs/execpolicy/README.md)

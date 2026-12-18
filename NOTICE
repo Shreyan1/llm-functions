@@ -1,0 +1,42 @@
+LLM Functions
+Copyright 2026 Shreyan Basu Ray
+
+Licences
+- Code is under MIT No Attribution (MIT-0), see LICENSE. This covers every .py, .ts
+  and .rs file, the tools/ folder, tests, scenarios, VERIFIED files and run logs, and
+  every code block and pseudocode block wherever it appears, including inside README.md
+  pages, llms.txt files and the website. You may copy it with no credit and no notice.
+  A link back is welcome but never required.
+- Prose is under Creative Commons Attribution 4.0 International (CC BY 4.0), see
+  LICENSE-DOCS. This covers the explanatory text of README.md pages, llms.txt files and
+  the website, apart from the code and pseudocode blocks above.
+  Credit line to use: "From LLM Functions by Shreyan Basu Ray,
+  https://llm-functions.shreyanbasuray.com, CC BY 4.0".
+
+Models used in testing
+The real-model run logs in */test/runs/*.json record requests sent to, and replies
+produced by, the models below. The model weights are not part of this repository; only
+their file names and SHA-256 hashes are recorded. Each model is governed by its own
+licence.
+
+- Qwen3.5 (2B, 4B, 9B) by the Qwen team, Alibaba Cloud. Apache License 2.0.
+  https://huggingface.co/Qwen/Qwen3.5-2B
+- Gemma 4 E2B (instruction-tuned) by Google DeepMind. Apache License 2.0.
+  https://ai.google.dev/gemma/docs/gemma_4_license
+- Llama 3.2 (1B Instruct, 3B Instruct) by Meta.
+  Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright (c) Meta
+  Platforms, Inc. All Rights Reserved.
+  https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/LICENSE
+  Acceptable Use Policy: https://www.llama.com/llama3_2/use-policy/
+- DeepSeek-R1-Distill-Qwen-1.5B by DeepSeek. MIT License. Derived from
+  Qwen2.5-Math-1.5B, Apache License 2.0.
+  https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
+
+The models were run locally as GGUF quantisations with llama.cpp (MIT License,
+https://github.com/ggml-org/llama.cpp).
+
+Trademarks
+Claude Code, Codex CLI, Gemini CLI, opencode, Cline, Aider, Qwen, Gemma, Llama,
+DeepSeek and other product and model names are trademarks of their owners. They are
+named only to describe and compare. This project is not affiliated with, sponsored by
+or endorsed by any of them.

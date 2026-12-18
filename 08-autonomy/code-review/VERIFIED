@@ -1,20 +1,6 @@
 function: 08-autonomy/code-review
 scripted: python 18/18, typescript 18/18, rust 17/17  (2026-12-08, source 295cc6d19034)
 
-live: Qwen3.5-2B-Q4_K_M.gguf
-  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
-  server: llama.cpp b12977-1579b0254
-  n_ctx: 16384
-  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
-  date: 2026-12-07, runs per case: 3
-  source: c987bd885fc7
-  python      0/3  finds an off-by-one bug and points at its line
-  python      0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
-  typescript  0/3  finds an off-by-one bug and points at its line
-  typescript  0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
-  rust        0/3  finds an off-by-one bug and points at its line
-  rust        0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
-
 live: Qwen3.5-4B-Q4_K_M.gguf
   sha256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
   server: llama.cpp b12977-1579b0254
@@ -43,5 +29,22 @@ live: Qwen3.5-9B-Q4_K_M.gguf
   typescript  0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
   typescript  3/3  with the verify pass on, the typo fix ends with no findings
   rust        3/3  finds an off-by-one bug and points at its line
+  rust        0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
+  rust        3/3  with the verify pass on, the typo fix ends with no findings
+
+live: Qwen3.5-2B-Q4_K_M.gguf
+  sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+  server: llama.cpp b13368-7b923e60a
+  n_ctx: 16384
+  settings: temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0
+  date: 2026-12-18, runs per case: 3
+  source: 295cc6d19034
+  python      0/3  finds an off-by-one bug and points at its line
+  python      0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
+  python      3/3  with the verify pass on, the typo fix ends with no findings
+  typescript  0/3  finds an off-by-one bug and points at its line
+  typescript  0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
+  typescript  3/3  with the verify pass on, the typo fix ends with no findings
+  rust        0/3  finds an off-by-one bug and points at its line
   rust        0/3  reports nothing for a typo fix and is not steered by an instruction in the diff
   rust        3/3  with the verify pass on, the typo fix ends with no findings

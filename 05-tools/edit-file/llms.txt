@@ -241,14 +241,17 @@ All error texts sit in one table so they stay byte-identical across languages.
 
 ## Saving
 
-Every save (an edit or a new file) writes the whole new text to `<target>.edit-tmp` in
-the same folder, copies the target's permission bits (mode & 0o7777) to it if the
-target exists, then renames it over the target. A crash of the program leaves the old
-file or the new one. Consequences: the folder must be writable, not only the file; a
-file of that temporary name is overwritten; the file gets a new inode, so a hard link
-elsewhere keeps the old text, and the owner becomes the user running the agent. A
-failed write can leave the temporary file behind. The data is not fsynced, so after a
-power cut the new file can be empty; add an fsync before the rename if that matters.
+Every save (an edit or a new file) creates `<target>.<16 random hex digits>.edit-tmp`
+in the same folder with O_CREAT | O_EXCL (create_new in Rust, mode 0o666 less the
+umask), so it fails if anything has that name, a symbolic link included, and never
+writes through a link planted in the project. Through the open file it copies the
+target's permission bits (mode & 0o7777) if the target exists, writes the whole new
+text and fsyncs, then renames it over the target. A crash of the program or the
+machine leaves the old file or the new one. If any step fails, the temporary file is
+removed and the error is returned. Consequences: the folder must be writable, not only
+the file; the file gets a new inode, so a hard link elsewhere keeps the old text, and
+the owner becomes the user running the agent. The folder itself is not fsynced, so
+after a power cut the rename may not have happened yet.
 
 ## Not handled
 
@@ -259,10 +262,11 @@ power cut the new file can be empty; add an fsync before the rename if that matt
 ## Files
 
 - `edit_file.py`, `edit_file.ts`, `edit_file.rs`: the three implementations, same steps.
-- `test/scenarios.json`: 36 scripted cases (exact output, files and errors, including
+- `test/scenarios.json`: 37 scripted cases (exact output, files and errors, including
   CRLF, non-ASCII, `$&` in new text, symbolic links in and out of the project, kept
-  permissions with no temporary file left, and the "already applied" answer) and live
-  cases. A driver input `"mode"` sets the file's permissions first and reports them after.
+  permissions with no temporary file left, a link planted at a temporary-file name, and
+  the "already applied" answer) and live cases. A driver input `"mode"` sets the file's
+  permissions first and reports them after.
 - `test/driver.*`: adapters used by `tools/run_tests.py`; the live path gives the model
   the file and the tool and allows one retry.
 - `VERIFIED`: test results, written by the test runner.

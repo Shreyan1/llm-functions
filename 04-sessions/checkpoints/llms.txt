@@ -88,11 +88,19 @@ Store layout (written with two-space indentation, one value per line, trailing n
    Before any path is touched, every path's parent folders are checked as in
    rule 4 (the file itself is not, see above); one link anywhere refuses the
    whole rewind with the same error and nothing on disk or in the index changes.
-   A link made between the check and the write is not caught.
+   Each path's folders are checked again just before that path is changed, and
+   every file is created with O_CREAT | O_EXCL (create_new in Rust), so nothing is
+   written through a link, even one made after the check. A folder swapped for a
+   link in the moment between that last check and the create can still redirect
+   it: run rewind while no other tool runs. Closing that fully needs
+   directory-relative opening (openat2 with RESOLVE_BENEATH on Linux).
 8. Copies of all undone checkpoints are deleted (missing copies ignored), the
    index keeps only the checkpoints before the target, and is saved.
-   Every save writes `index.json.tmp` in the store and renames it over
-   `index.json`, so a crash mid-write leaves the old index or the new one.
+   Every save creates `index.json.<16 random hex digits>.tmp` in the store with
+   O_CREAT | O_EXCL and renames it over `index.json`, so a crash mid-write leaves
+   the old index or the new one. Copies are written the same way, after removing
+   anything already at `copies/<n>`, so a link planted in the store is removed,
+   never written through.
 9. If `messages` is given, `result.messages = messages[:undone[0].message_index]`.
 10. `list_checkpoints` only reads.
 11. Contents are bytes in all three languages: no newline translation, binary
@@ -250,7 +258,7 @@ https://code.claude.com/docs/en/checkpointing.
 ## Files
 
 - `checkpoints.py`, `checkpoints.ts`, `checkpoints.rs`: the three implementations, same steps.
-- `test/scenarios.json`: 19 scripted cases (18 in Rust, whose `usize` cannot hold a negative limit) run as sequences of operations in a temporary directory.
+- `test/scenarios.json`: 20 scripted cases (19 in Rust, whose `usize` cannot hold a negative limit) run as sequences of operations in a temporary directory.
 - `test/driver.*`: adapters; ops `begin`, `before_write`, `write`, `delete`,
   `shell_write`, `shell_remove`, `shell_link` (replace a file or folder with
   a symbolic link to `target`), `rewind`, `list`.

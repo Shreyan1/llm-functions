@@ -8,9 +8,13 @@
 // Independent reference code. Not the source of any product.
 
 use serde_json::{json, Value};
+use std::collections::hash_map::RandomState;
 use std::fmt::Display;
 use std::fs;
+use std::hash::BuildHasher;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use std::time::SystemTime;
 
 pub fn edit_file_tool() -> Value {
     json!({
@@ -197,14 +201,30 @@ fn save(target: &Path, text: &str, mut result: String, eol: &str, path: &str) ->
     // Keep the final newline if the file had one: models often drop it when they edit the last line.
     if text.ends_with('\n') && !result.is_empty() && !result.ends_with('\n') { result.push_str(eol); }
     // Write a new file beside the target and rename it over, so a crash leaves the old file or the new one.
+    // The temporary name is random, and create_new (O_EXCL) creates it only if nothing has that name, not even
+    // a link, so a planted link cannot send the write outside the project.
+    let random = RandomState::new().hash_one((std::process::id(), SystemTime::now()));
     let mut temp = target.as_os_str().to_owned();
-    temp.push(".edit-tmp");
+    temp.push(format!(".{:016x}.edit-tmp", random));
     let error = |e: std::io::Error| format!("edit_file: cannot write {}: {}", path, e);
-    fs::write(&temp, result).map_err(error)?;
-    if let Ok(old) = fs::metadata(target) {
-        fs::set_permissions(&temp, old.permissions()).map_err(error)?; // keep the file's permissions
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(error)?;
+    let saved = write_temp(&mut file, target, &result).and_then(|()| fs::rename(&temp, target));
+    if let Err(e) = saved {
+        if fs::symlink_metadata(&temp).is_ok() {
+            fs::remove_file(&temp).map_err(error)?;
+        }
+        return Err(error(e));
     }
-    fs::rename(&temp, target).map_err(error)
+    Ok(())
+}
+
+fn write_temp(file: &mut fs::File, target: &Path, result: &str) -> std::io::Result<()> {
+    // Through the open file, never by name again: keep the target's permissions, write, and flush to disk.
+    if let Ok(old) = fs::metadata(target) {
+        file.set_permissions(old.permissions())?;
+    }
+    file.write_all(result.as_bytes())?;
+    file.sync_all()
 }
 
 fn fail(key: &str, values: &[&dyn Display]) -> String {

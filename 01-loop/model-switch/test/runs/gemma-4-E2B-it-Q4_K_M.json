@@ -1,0 +1,922 @@
+{
+ "function": "01-loop/model-switch",
+ "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+ "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "ab2f37744cfb",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: [Errno 61] Connection refused"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582564,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 0
+       }
+      },
+      "id": "chatcmpl-FqXIu2ADhpNklb168HkpKuQuaNAxPh8R",
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 21,
+       "prompt_ms": 79.548,
+       "prompt_per_token_ms": 3.7880000000000003,
+       "prompt_per_second": 263.99155227032736,
+       "predicted_n": 2,
+       "predicted_ms": 28.992,
+       "predicted_per_token_ms": 28.992,
+       "predicted_per_second": 34.492273730684325
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: [Errno 61] Connection refused"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582564,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-SjOFvJPwnTIEr2zLb74SCVuszfr6ly5Q",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 43.414,
+       "prompt_per_token_ms": 8.6828,
+       "prompt_per_second": 115.17022158750633,
+       "predicted_n": 2,
+       "predicted_ms": 27.775,
+       "predicted_per_token_ms": 27.775,
+       "predicted_per_second": 36.003600360036
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: [Errno 61] Connection refused"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582565,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-2RfcrhTRntRXz20xbbRfhLnoAOG2Ywyb",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 42.733,
+       "prompt_per_token_ms": 8.5466,
+       "prompt_per_second": 117.00559286733906,
+       "predicted_n": 2,
+       "predicted_ms": 26.561,
+       "predicted_per_token_ms": 26.561,
+       "predicted_per_second": 37.64918489514702
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: connect ECONNREFUSED 127.0.0.1:47123"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582565,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-8vHWlUqw9CXQWVON7f38Z89YqmgMWX6K",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 45.335,
+       "prompt_per_token_ms": 9.067,
+       "prompt_per_second": 110.29006286533584,
+       "predicted_n": 2,
+       "predicted_ms": 25.663,
+       "predicted_per_token_ms": 25.663,
+       "predicted_per_second": 38.96660561898453
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: connect ECONNREFUSED 127.0.0.1:47123"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582565,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-LN2jC7iVITZw2hpRIAxQRyajWyRKFq62",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 36.93,
+       "prompt_per_token_ms": 7.386,
+       "prompt_per_second": 135.3912808015164,
+       "predicted_n": 2,
+       "predicted_ms": 23.791,
+       "predicted_per_token_ms": 23.791,
+       "predicted_per_second": 42.032701441721656
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: connect ECONNREFUSED 127.0.0.1:47123"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582565,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-tiM2Fh5qpmDOWXRabl7Cgb1qPnUzKeCW",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 34.15,
+       "prompt_per_token_ms": 6.83,
+       "prompt_per_second": 146.41288433382138,
+       "predicted_n": 2,
+       "predicted_ms": 22.604,
+       "predicted_per_token_ms": 22.604,
+       "predicted_per_second": 44.239957529640776
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: http://127.0.0.1:47123/v1/chat/completions: Connection Failed: Connect error: Connection refused (os error 61)"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582566,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-PiJyFScH8VCpFBHHp1CVOHqtpk86CKJ0",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 42.038,
+       "prompt_per_token_ms": 8.407599999999999,
+       "prompt_per_second": 118.94000666064038,
+       "predicted_n": 2,
+       "predicted_ms": 21.697,
+       "predicted_per_token_ms": 21.697,
+       "predicted_per_second": 46.08932110430013
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: http://127.0.0.1:47123/v1/chat/completions: Connection Failed: Connect error: Connection refused (os error 61)"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582566,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-Uyr3CGveDY48UAVRxUYvW2IUJSoNM7dh",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 33.281,
+       "prompt_per_token_ms": 6.6562,
+       "prompt_per_second": 150.23587031639676,
+       "predicted_n": 2,
+       "predicted_ms": 21.441,
+       "predicted_per_token_ms": 21.441,
+       "predicted_per_second": 46.63961568956672
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "an unreachable first model falls back to the local model, which answers",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "turns": [
+      {
+       "model": "local",
+       "content": "Paris"
+      }
+     ],
+     "messages": [
+      {
+       "role": "user",
+       "content": "What is the capital of France? Answer in one word."
+      },
+      {
+       "role": "assistant",
+       "content": "Paris"
+      }
+     ],
+     "session": {
+      "active": "offline",
+      "answered": "local",
+      "owners": [
+       [
+        1,
+        "local"
+       ]
+      ],
+      "length": 1,
+      "log": [
+       {
+        "call": 1,
+        "model": "offline",
+        "kind": "unreachable",
+        "error": "cannot reach http://127.0.0.1:47123/v1/chat/completions: http://127.0.0.1:47123/v1/chat/completions: Connection Failed: Connect error: Connection refused (os error 61)"
+       }
+      ],
+      "calls": 1
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is the capital of France? Answer in one word."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Paris"
+        }
+       }
+      ],
+      "created": 1797582566,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 2,
+       "prompt_tokens": 21,
+       "total_tokens": 23,
+       "prompt_tokens_details": {
+        "cached_tokens": 16
+       }
+      },
+      "id": "chatcmpl-onEUrU68QVmgFExa2PHwP3z9DpjrBZXC",
+      "timings": {
+       "cache_n": 16,
+       "prompt_n": 5,
+       "prompt_ms": 36.447,
+       "prompt_per_token_ms": 7.2894000000000005,
+       "prompt_per_second": 137.18550223612368,
+       "predicted_n": 2,
+       "predicted_ms": 23.016,
+       "predicted_per_token_ms": 23.016,
+       "predicted_per_second": 43.44803614876608
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

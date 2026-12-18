@@ -67,7 +67,7 @@ The same path through `rewind` in words. Steps 1 and 2 work out what each file s
 1. **Find:** Look up the checkpoint. It and every later one are undone, because the later ones were built on it. An unknown id is an error. {lines 1-4}
 2. **Choose:** Walk the undone checkpoints from newest to oldest into a map. The oldest is written last, so each path gets the state it had when the chosen prompt began. If a folder on any of these paths is now a symbolic link, stop with an error before anything changes, because a write through it could land outside the root. {lines 5-9}
 3. **Delete:** Go through the paths in sorted order. A path that did not exist then is deleted if anything is there now. {lines 11-15}
-4. **Restore:** For every other path, read the copy, remove any link or file there, and write a new file, creating missing folders. Removing first means the write never goes through a link at that path. {lines 16-21}
+4. **Restore:** For every other path, check its folders again, read the copy, remove any link or file there, and create a new file, creating missing folders. The new file is created only if nothing has that name, so the write never goes through a link at that path, even one that appears in between. {lines 16-21}
 5. **Discard:** Delete the undone checkpoints and their copies, then save the index. {lines 22-24}
 6. **Cut:** If messages were given, keep only those before the checkpoint's prompt. {lines 25-28}
 
@@ -88,7 +88,7 @@ REWIND(store, root, id, messages)
  9  if a folder of root/rel is a link, for any rel in wanted, then error  ▷ before any change
 10  restored, deleted ← [], []
 11  for each rel in sorted keys of wanted do
-12      full ← root/rel
+12      full ← root/rel; check its folders again    ▷ just before the change
 13      if wanted[rel] = null then
 14          if full exists then
 15              delete full; append rel to deleted
@@ -96,7 +96,7 @@ REWIND(store, root, id, messages)
 17          data ← the bytes of store/copies/wanted[rel]
 18          if full is a link or a file then delete full ▷ never write through it
 19          create the missing parent folders of full
-20          write data to a new file at full
+20          create a file at full only if none is there; write data
 21          append rel to restored
 22  delete the copies of every checkpoint in undone
 23  index.checkpoints ← index.checkpoints[0..p)      ▷ later timeline is gone
@@ -144,8 +144,9 @@ LIST_CHECKPOINTS(store)
 
 Behind these lines:
 
-- `RELATIVE` resolves `.` and `..` as text, inside `root` only, then refuses the path if any part of it below `root` is a symbolic link, even a link that stays inside. A link made between that check and the write is not caught.
-- `SAVE` writes a temporary file and renames it, so a crash cannot leave half an index.
+- `RELATIVE` resolves `.` and `..` as text, inside `root` only, then refuses the path if any part of it below `root` is a symbolic link, even a link that stays inside. `rewind` checks each path again just before changing it.
+- Every file written (a copy, a restored file, the index) is created only if nothing has that name, not even a link, so a link planted in the store or the project is never written through.
+- `SAVE` writes a temporary file with a random name and renames it, so a crash cannot leave half an index.
 - `BEGIN` also refuses a `max` below 1 before line 1.
 
 ## Key decisions
@@ -156,7 +157,7 @@ Each of these could have gone another way. This is the choice made here, and why
 - **Per-file copies, or git?** Per-file copies, so no git is needed and the user's repository is never touched. Gemini CLI and Cline use git snapshots instead.
 - **What can it not undo?** ==Changes made by shell commands==, other programs or the user. Only writes through `before_write` are recorded.
 - **What if a link sits where a file was?** It is never written through. `rewind` removes it and writes a new file (pseudocode line 18).
-- **What about a linked folder?** `before_write` refuses any link on the path, so a file outside the root is never copied into the store. `rewind` refuses the whole rewind if a folder on any path has become a link, so it never writes outside the root.
+- **What about a linked folder?** `before_write` refuses any link on the path, so a file outside the root is never copied into the store. `rewind` refuses the whole rewind if a folder on any path has become a link, so it never writes outside the root. ==Run rewind while no other tool or command is running==: a folder swapped for a link at the exact moment between the last check and the write can still win, and closing that fully needs directory-relative opening (`openat2` on Linux), which Node and Rust's standard library do not offer.
 - **What if something else changed the file since?** It is overwritten. `restored` and `deleted` say what changed.
 - **What happens to later checkpoints?** They are discarded (pseudocode line 23), because they belong to an undone timeline.
 - **What about a limit of 0?** It is refused with an error, because it would drop the checkpoint just created. The default limit is 100.
@@ -205,7 +206,7 @@ Small models edit files in ways large hosted ones rarely do. These are the cases
 
 Four tools that offer the same undo, and what each does differently. Nothing here is copied from them.
 
-- **Claude Code:** [Checkpointing](https://code.claude.com/docs/en/checkpointing), per prompt, edit-tool changes only, 100 kept, linked files skipped on rewind.
-- **Gemini CLI:** [checkpointing.md](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/checkpointing.md), a shadow git snapshot before each approved file-changing tool; off by default.
-- **Cline:** [checkpoints.mdx](https://github.com/cline/cline/blob/main/docs/core-workflows/checkpoints.mdx), a shadow git commit after each tool use; restore files, task or both.
-- **Command Code:** [Checkpoints](https://commandcode.ai/docs/core-concepts/checkpoints), a checkpoint per prompt, a backup of each file before `write_file` or `edit_file`.
+- **Claude Code:** [Checkpointing](https://code.claude.com/docs/en/checkpointing) is documented as a checkpoint per prompt, edit-tool changes only, 100 kept, linked files skipped on rewind.
+- **Gemini CLI:** [checkpointing.md](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/checkpointing.md) describes a shadow git snapshot before each approved file-changing tool; off by default.
+- **Cline:** [checkpoints.mdx](https://github.com/cline/cline/blob/main/docs/core-workflows/checkpoints.mdx) describes a shadow git commit after each tool use, with restore of files, task or both.
+- **Command Code:** [Checkpoints](https://commandcode.ai/docs/core-concepts/checkpoints) describes a checkpoint per prompt, a backup of each file before `write_file` or `edit_file`.

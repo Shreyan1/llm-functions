@@ -138,19 +138,39 @@ function checkAddress(host: string): void {
   }
 }
 
+// Ranges that are not public, as [first 32 bits, prefix length], from IANA's special-purpose registries
+// (iana-ipv4-special-registry, iana-ipv6-special-registry). The same numbers in all three languages.
+const BLOCKED_V4 = [
+  [0x00000000, 8], [0x0A000000, 8], // 0.0.0.0/8 this network, 10.0.0.0/8 private
+  [0x64400000, 10], [0x7F000000, 8], // 100.64.0.0/10 shared (carrier NAT), 127.0.0.0/8 this machine
+  [0xA9FE0000, 16], [0xAC100000, 12], // 169.254.0.0/16 link-local (cloud metadata), 172.16.0.0/12 private
+  [0xC0000000, 24], [0xC0000200, 24], // 192.0.0.0/24 protocol assignments, 192.0.2.0/24 documentation
+  [0xC0586300, 24], [0xC0A80000, 16], // 192.88.99.0/24 old 6to4 relays, 192.168.0.0/16 private
+  [0xC6120000, 15], [0xC6336400, 24], // 198.18.0.0/15 benchmarking, 198.51.100.0/24 documentation
+  [0xCB007100, 24], [0xE0000000, 3], // 203.0.113.0/24 documentation, 224.0.0.0/3 multicast and reserved
+] as const;
+const BLOCKED_V6 = [ // inside 2000::/3, the only part that can pass
+  [0x20010000, 23], [0x20010DB8, 32], // 2001::/23 protocol assignments and tunnels, 2001:db8::/32 documentation
+  [0x20020000, 16], [0x3FFF0000, 20], // 2002::/16 6to4 tunnels, 3fff::/20 documentation
+] as const;
+
 export function isPublicAddress(ip: string): boolean {
   // True only for a public internet address. A getter checks every address a name resolves to before connecting.
   const text = ip.split("%")[0]; // a zone such as %en0 does not change the address
-  if (isIPv4(text)) { // not this machine, a private network, link-local (cloud metadata), shared, multicast
-    const [a, b] = text.split(".").map(Number);
-    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 192 && b === 168) ||
-      (a === 172 && 16 <= b && b <= 31) || (a === 100 && 64 <= b && b <= 127));
+  if (isIPv4(text)) {
+    const top = text.split(".").reduce((n, part) => n * 256 + Number(part), 0); // the whole address
+    return !BLOCKED_V4.some(([net, bits]) => inRange(top, net, bits));
   }
-  // IPv6: global unicast only, so not ::1, ::ffff:a.b.c.d, fc00::/7 or fe80::/10, and no tunnels or examples.
+  // IPv6: global unicast 2000::/3 only, so never ::1, ::ffff:a.b.c.d, fc00::/7, fe80::/10 or multicast.
   // The first two groups are written before any "::", which stands for groups of zeros.
   const [first, second] = [0, 1].map((i) => parseInt(text.split("::")[0].split(":")[i] || "0", 16));
-  const special = first === 0x2002 || (first === 0x2001 && (second < 0x200 || second === 0xdb8));
-  return isIPv6(text) && 0x2000 <= first && first <= 0x3fff && !special;
+  const top = first * 65536 + second; // the first 32 bits
+  return isIPv6(text) && inRange(top, 0x20000000, 3) && !BLOCKED_V6.some(([net, bits]) => inRange(top, net, bits));
+}
+
+function inRange(value: number, net: number, bits: number): boolean {
+  // True if the first `bits` bits of two 32-bit numbers are the same.
+  return ((value ^ net) >>> (32 - bits)) === 0;
 }
 
 function readPage(first: string, url: string, reply: HttpReply, start: number, maxBytes: number,

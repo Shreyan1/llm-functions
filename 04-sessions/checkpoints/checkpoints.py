@@ -11,6 +11,7 @@
 import json
 import os
 import pathlib
+import secrets
 
 
 class CheckpointsError(Exception):
@@ -54,8 +55,11 @@ def before_write(store, root, path):
             raise CheckpointsError("checkpoints: not a file: " + rel)
         saved = str(index["next_copy"])
         index["next_copy"] += 1
-        os.makedirs(os.path.join(store, "copies"), exist_ok=True)
-        pathlib.Path(store, "copies", saved).write_bytes(pathlib.Path(full).read_bytes())
+        copy = os.path.join(store, "copies", saved)
+        os.makedirs(os.path.dirname(copy), exist_ok=True)
+        if os.path.lexists(copy):
+            os.remove(copy)  # a leftover, or a planted link: removed, never written through
+        write_new(copy, pathlib.Path(full).read_bytes())
     # 4. Write the index after the copy, so it never names a copy that is missing.
     current["files"].append({"path": rel, "saved": saved})
     save_index(store, index)
@@ -78,12 +82,14 @@ def rewind(store, root, checkpoint_id, messages=None):
             wanted[f["path"]] = f["saved"]
 
     # 3. In sorted order: write the copy back, or delete a file that did not exist then.
-    #    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+    #    Every path is checked first, so a linked folder refuses the rewind before anything changes,
+    #    and again just before it is changed, in case a folder was swapped for a link meanwhile.
     for rel in wanted:
         check_links(root, rel, False)
     restored, deleted = [], []
     for rel in sorted(wanted):
         full = os.path.join(root, rel)
+        check_links(root, rel, False)
         if wanted[rel] is None:
             if os.path.lexists(full):
                 os.remove(full)
@@ -93,7 +99,8 @@ def rewind(store, root, checkpoint_id, messages=None):
         if os.path.islink(full) or os.path.isfile(full):
             os.remove(full)  # a new file: never write through a link or into a hard-linked file
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        pathlib.Path(full).write_bytes(data)
+        check_links(root, rel, False)
+        write_new(full, data)
         restored.append(rel)
 
     # 4. Discard the undone checkpoints: they describe a timeline that no longer exists.
@@ -158,11 +165,18 @@ def load_index(store):
 def save_index(store, index):
     # Keys are alphabetical everywhere, so the file is byte-identical whichever language wrote it.
     os.makedirs(store, exist_ok=True)
-    # Written to a temporary file and renamed, so a crash mid-write cannot corrupt the index.
+    # Written to a temporary file with a random name and renamed, so a crash mid-write cannot corrupt the index.
     path = os.path.join(store, "index.json")
-    with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(index, indent=2, ensure_ascii=False) + "\n")
-    os.replace(path + ".tmp", path)
+    temp = "%s.%s.tmp" % (path, secrets.token_hex(8))
+    write_new(temp, (json.dumps(index, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    os.replace(temp, path)
+
+
+def write_new(path, data):
+    # Create the file only if nothing has that name, not even a link (O_EXCL), so a write never follows a link.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
 
 
 def delete_copies(store, checkpoints):

@@ -1,0 +1,1012 @@
+{
+ "function": "05-tools/mcp",
+ "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+ "sha256": "1d0e9419ec4e12aef73ccf4ffd122703e94c48344a96bc7c5f0f2772c2152ce3",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "94fe42dafe86",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583603,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 8
+       }
+      },
+      "id": "chatcmpl-nMO5RXfr6ODI02jfMLTvj4mJWx0ZKkQj",
+      "timings": {
+       "cache_n": 8,
+       "prompt_n": 39,
+       "prompt_ms": 74.266,
+       "prompt_per_token_ms": 1.9042564102564103,
+       "prompt_per_second": 525.139363908114,
+       "predicted_n": 18,
+       "predicted_ms": 189.985,
+       "predicted_per_token_ms": 11.175588235294118,
+       "predicted_per_second": 89.48074848014318
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583603,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-TqfbWWTy1n5SC0P3EHxxoh7jkn3IQ3WN",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 15.138,
+       "prompt_per_token_ms": 15.138,
+       "prompt_per_second": 66.05892456070815,
+       "predicted_n": 18,
+       "predicted_ms": 190.203,
+       "predicted_per_token_ms": 11.188411764705883,
+       "predicted_per_second": 89.3781906699684
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583603,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-ORULlx9E47YImmFXQkEfVDhjEzCsoVe0",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 16.901,
+       "prompt_per_token_ms": 16.901,
+       "prompt_per_second": 59.16809656233359,
+       "predicted_n": 18,
+       "predicted_ms": 183.791,
+       "predicted_per_token_ms": 10.811235294117647,
+       "predicted_per_second": 92.49636815730912
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583604,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-2YLe9rWkJNsJsILw4FInHzDvchRQuKCK",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 17.48,
+       "prompt_per_token_ms": 17.48,
+       "prompt_per_second": 57.20823798627002,
+       "predicted_n": 18,
+       "predicted_ms": 173.321,
+       "predicted_per_token_ms": 10.19535294117647,
+       "predicted_per_second": 98.08390212380498
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583604,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-VFdYC0R9DGzZhgUkAwPq2H7z25H5UWeJ",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 17.111,
+       "prompt_per_token_ms": 17.111,
+       "prompt_per_second": 58.44193793466191,
+       "predicted_n": 18,
+       "predicted_ms": 191.097,
+       "predicted_per_token_ms": 11.241,
+       "predicted_per_second": 88.96005693443644
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583605,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-5DIbxHsJPFFIZBfxKwj6JeOLDTdCYzvi",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 17.991,
+       "prompt_per_token_ms": 17.991,
+       "prompt_per_second": 55.583347229170144,
+       "predicted_n": 18,
+       "predicted_ms": 205.75,
+       "predicted_per_token_ms": 12.102941176470589,
+       "predicted_per_second": 82.62454434993926
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583606,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-OQQB9cARBixQOoZMptZWDzNsqVErjpTi",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 12.869,
+       "prompt_per_token_ms": 12.869,
+       "prompt_per_second": 77.70611547128759,
+       "predicted_n": 18,
+       "predicted_ms": 174.439,
+       "predicted_per_token_ms": 10.261117647058823,
+       "predicted_per_second": 97.45527089698979
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583606,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-aXMLLvCmap8ixAZYbJHD3ZQQk4mTdJ1k",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 12.131,
+       "prompt_per_token_ms": 12.131,
+       "prompt_per_second": 82.4334350012365,
+       "predicted_n": 18,
+       "predicted_ms": 170.896,
+       "predicted_per_token_ms": 10.05270588235294,
+       "predicted_per_second": 99.4757045220485
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": false,
+   "failure": "result.called contains \"mcp__shop__get_order\" failed (got [])",
+   "output": {
+    "result": {
+     "answer": "I'm sorry, but I cannot verify the shipping status of Order 4471.",
+     "called": [],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "I'm sorry, but I cannot verify the shipping status of Order 4471."
+        }
+       }
+      ],
+      "created": 1797583607,
+      "model": "models/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 18,
+       "prompt_tokens": 47,
+       "total_tokens": 65,
+       "prompt_tokens_details": {
+        "cached_tokens": 46
+       }
+      },
+      "id": "chatcmpl-57dBbQWAOnl7dPvEShTssJeItNcB13DR",
+      "timings": {
+       "cache_n": 46,
+       "prompt_n": 1,
+       "prompt_ms": 10.233,
+       "prompt_per_token_ms": 10.233,
+       "prompt_per_second": 97.72305286817159,
+       "predicted_n": 18,
+       "predicted_ms": 168.285,
+       "predicted_per_token_ms": 9.899117647058823,
+       "predicted_per_second": 101.01910449535015
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

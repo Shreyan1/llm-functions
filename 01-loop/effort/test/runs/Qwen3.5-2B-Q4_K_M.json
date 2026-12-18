@@ -1,0 +1,877 @@
+{
+ "function": "01-loop/effort",
+ "model": "Qwen3.5-2B-Q4_K_M.gguf",
+ "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "9fea301179bd",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582275,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 0
+       }
+      },
+      "id": "chatcmpl-jB8J4ozAfQdoukANbk8lN7FnoZrlWJ3l",
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 26,
+       "prompt_ms": 84.091,
+       "prompt_per_token_ms": 3.2342692307692307,
+       "prompt_per_second": 309.1888549309677,
+       "predicted_n": 91,
+       "predicted_ms": 1559.331,
+       "predicted_per_token_ms": 17.325899999999997,
+       "predicted_per_second": 57.717059431256104
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582277,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-h52sVHUI0D5NzgnpIwZHdlTgBElgaCBA",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 33.386,
+       "prompt_per_token_ms": 8.3465,
+       "prompt_per_second": 119.81069909542921,
+       "predicted_n": 91,
+       "predicted_ms": 1881.337,
+       "predicted_per_token_ms": 20.903744444444445,
+       "predicted_per_second": 47.838319237861164
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582278,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-FsP65xFQW2P35Pxh30OS70sq9ua6Xa5G",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 36.351,
+       "prompt_per_token_ms": 9.08775,
+       "prompt_per_second": 110.03823828780502,
+       "predicted_n": 91,
+       "predicted_ms": 1745.537,
+       "predicted_per_token_ms": 19.394855555555555,
+       "predicted_per_second": 51.56006432404469
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582280,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-mM7FeuyTrooJiVkLqYvdJgmgePP2SC0f",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 36.637,
+       "prompt_per_token_ms": 9.15925,
+       "prompt_per_second": 109.17924502552064,
+       "predicted_n": 91,
+       "predicted_ms": 1685.698,
+       "predicted_per_token_ms": 18.72997777777778,
+       "predicted_per_second": 53.39034631351523
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582282,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-G15SOwVk22qqkQ0SJUClfbsbFA6NCiLm",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 32.253,
+       "prompt_per_token_ms": 8.06325,
+       "prompt_per_second": 124.01947105695594,
+       "predicted_n": 91,
+       "predicted_ms": 1751.645,
+       "predicted_per_token_ms": 19.462722222222222,
+       "predicted_per_second": 51.380273971038655
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582285,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-wYySk1UyrrebAjMQlN1JMxZI9MkJl6fA",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 41.932,
+       "prompt_per_token_ms": 10.483,
+       "prompt_per_second": 95.39254030334827,
+       "predicted_n": 91,
+       "predicted_ms": 2000.475,
+       "predicted_per_token_ms": 22.2275,
+       "predicted_per_second": 44.98931503767855
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582288,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-VVv50qnVjETnCbYH3cKc49NRzxuhkD4v",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 49.07,
+       "prompt_per_token_ms": 12.2675,
+       "prompt_per_second": 81.51620134501732,
+       "predicted_n": 91,
+       "predicted_ms": 1572.376,
+       "predicted_per_token_ms": 17.470844444444445,
+       "predicted_per_second": 57.238217830849614
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582290,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-thZTVWUlxTX4agRVWmDQDuxB3ZPWyXCR",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 41.583,
+       "prompt_per_token_ms": 10.39575,
+       "prompt_per_second": 96.19315585696079,
+       "predicted_n": 91,
+       "predicted_ms": 2041.673,
+       "predicted_per_token_ms": 22.685255555555557,
+       "predicted_per_second": 44.08149591046166
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 26,
+       "completion_tokens": 91
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the sum of 17 and 25, and specifically requests the reply to be the number only.\n\n2.  **Calculate:** 17 + 25 = 42.\n\n3.  **Format:** The user wants the number only.\n\n4.  **Final Output:** 42."
+        }
+       }
+      ],
+      "created": 1797582292,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 26,
+       "total_tokens": 117,
+       "prompt_tokens_details": {
+        "cached_tokens": 22
+       }
+      },
+      "id": "chatcmpl-tpblQPUw9ek8dir4MHtBRGwQrtCaz78A",
+      "timings": {
+       "cache_n": 22,
+       "prompt_n": 4,
+       "prompt_ms": 43.372,
+       "prompt_per_token_ms": 10.843,
+       "prompt_per_second": 92.22539887485013,
+       "predicted_n": 91,
+       "predicted_ms": 2023.438,
+       "predicted_per_token_ms": 22.482644444444446,
+       "predicted_per_second": 44.478753487875586
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

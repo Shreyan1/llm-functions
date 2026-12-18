@@ -45,15 +45,16 @@ OUT = ROOT / ".build" / ("site-%d" % os.getpid())  # built here, then moved into
 
 SITE_TITLE = "LLM Functions"
 HOME_TITLE = SITE_TITLE + ": tested building blocks for AI agents"  # short enough not to be cut in tabs and cards
-TAGLINE = ("Ready-to-use, tested functions for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
+TAGLINE = ("Tested functions for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
            "and code in Python, TypeScript and Rust, tested on real local models. Works with any model you run yourself.")
 TITLE_HTML = '<span class="b">LLM</span><span class="gap"> </span><span class="b">F</span>UNCTIONS'
 AUTHOR_HTML = ('by <a href="https://shreyanbasuray.com">Shreyan Basu Ray</a> '
                '(<a href="https://x.com/shreyanbr">@shreyanbr</a> on X)')
 DISCLAIMER = (
-    "Independent reference code. This is not the source code of Claude Code, "
-    "Codex CLI or any other product, it does not claim to match how they work inside, and it is not "
-    "affiliated with their makers."
+    "Independent reference code. This is not the source code of Claude Code, Codex CLI or any other product "
+    "named here, it does not claim to match how they work inside, and it is not affiliated with or endorsed by "
+    "their makers. Product and model names are trademarks of their owners. Code MIT No Attribution, text CC BY 4.0, "
+    "provided as is with no warranty, so review code that runs commands, edits files or fetches pages before you run it."
 )
 
 SKIP = {"mockups", "models", ".git", ".build", "_site", "__pycache__", "node_modules", "target", ".claude",
@@ -262,7 +263,8 @@ def content_date(path):
     # When the content last changed: for a directory, the newest of its files. Test results do not count.
     if path.is_file():
         return modified(path)
-    dates = [modified(f) for f in path.rglob("*") if f.is_file() and visible_path(f) and f.name != "VERIFIED"]
+    dates = [modified(f) for f in path.rglob("*")
+             if f.is_file() and visible_path(f) and f.name != "VERIFIED" and f.parent.name != "runs"]
     return max(dates) if dates else modified(path)
 
 
@@ -330,6 +332,8 @@ def tested(d):
 
 
 def describe(path):
+    if path.is_dir() and path.name == "runs" and path.parent.name == "test":
+        return "real-model run logs, one file per model"
     if path.is_dir():
         text = row_text(path)
         if is_function_dir(path):
@@ -346,9 +350,14 @@ def describe(path):
     name, suffix = path.name, path.suffix
     known = {"README.md": "the page shown below", "llms.txt": "the full detail, for AI assistants",
              "VERIFIED": "test results, written by the test runner",
-             "scenarios.json": "test cases shared by all three languages"}
+             "scenarios.json": "test cases shared by all three languages",
+             "LICENSE": "the code licence, MIT No Attribution", "LICENSE-DOCS": "the text licence, CC BY 4.0",
+             "NOTICE": "licences of the tested models, trademarks, not affiliated",
+             "SECURITY.md": "how to report a security problem privately"}
     if name in known:
         return known[name]
+    if path.parent.name == "runs" and suffix == ".json":
+        return "every request and reply of the real-model runs, written by the test runner"
     if name.startswith("driver."):
         return "test adapter, " + LANGUAGES.get(suffix, "")
     return LANGUAGES.get(suffix, "")
@@ -420,11 +429,16 @@ def head_tags(url, title, about, date, graph=(), noindex=False, alternates=(), k
     return "\n".join(tags)
 
 
-def known_as(text):
+def known_as(text, generic_only=False):
     # The names on the README's "Known as:" line, without the "(where it is used)" notes.
+    # generic_only keeps the general names, which come after the last "(product)" note.
     line = re.search(r"^Known as: (.+)$", text, re.M)
+    body = line.group(1).rstrip(".") if line else ""
+    if generic_only and ")" in body:
+        body = body.rpartition(")")[2]
     names = []
-    for item in re.sub(r"\([^)]*\)", "", line.group(1)).split(",") if line else []:
+    for item in re.split(r",(?![^(]*\))", body) if body else []:  # commas outside ( )
+        item = re.sub(r"\([^)]*\)", "", item)
         ticked = re.findall(r"`([^`]+)`", item)
         names += ticked or [item.strip(" .")]
     return [n for n in names if n and len(n) <= 40]
@@ -436,7 +450,7 @@ def function_graph(d, parts, url, about, date):
     article = {"@type": "TechArticle", "@id": url + "#article", "mainEntityOfPage": url, "url": url, "headline": d.name,
                "description": about, "inLanguage": "en-GB", "author": {"@id": PERSON_ID}, "dateModified": date,
                "isPartOf": {"@id": BASE_URL + "/#website"}, "isAccessibleForFree": True}
-    names = known_as(text)
+    names = known_as(text, generic_only=True)  # product names stay out: the page is not that product's feature
     if names:
         article["alternateName"] = names
     sources = re.findall(r"\]\((https?://[^)\s]+)\)", text.partition("## In real tools")[2].partition("\n## ")[0])
@@ -521,7 +535,7 @@ def code_block(path):
 def verified_block(d):
     v = d / "VERIFIED"
     if not v.exists():
-        return '<p class="tagdraft"><b>Not verified yet.</b> This page is a draft until the tests pass in all three languages.</p>'
+        return '<p class="tagdraft"><b>Tests not passing yet.</b> This page is a draft until the tests pass in all three languages.</p>'
     text = v.read_text()
     names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
     def cells(by_lang):
@@ -575,6 +589,8 @@ def verified_block(d):
     if skips:
         out.append('<p class="cap">Not run in Rust, because Rust\'s types cannot hold such input (a negative number, '
                    'or a value of the wrong type): %s.</p>' % "; ".join("<i>%s</i>" % html.escape(n) for n in skips))
+    if rows:
+        out.append(run_logs_caption(d))
     out.append('<p class="cap">Cases: <a href="test/scenarios.json.html">test/scenarios.json</a>. '
                'Run them: <code>python3 tools/run_tests.py %s</code></p>' % d.relative_to(ROOT).as_posix())
     return "\n".join(out)
@@ -849,6 +865,25 @@ def number_sections(body):
                   % ' <span class="sep">|</span> '.join(links))
 
 
+def run_logs_caption(d):
+    # Links to test/runs/<model>.json, which hold every real-model run with each request and reply.
+    logged, unlogged = [], []
+    for block in live_blocks(d):
+        file = re.sub(r"\.gguf$", "", re.match(r"live: (\S+)", block).group(1)) + ".json"
+        if (d / "test" / "runs" / file).exists():
+            logged.append('<a href="test/runs/%s.html">%s</a>' % (html.escape(file), html.escape(model_name(block))))
+        else:
+            unlogged.append(html.escape(model_name(block)))
+    text = ""
+    if logged:
+        text += ("Run logs, with every request sent to the model, every reply, the result and why a run failed: %s."
+                 % " &middot; ".join(logged))
+    if unlogged:
+        text += (" " if text else "") + ("The runs on %s were made before logs were kept, so only their counts are recorded."
+                                        % joined(unlogged))
+    return '<p class="cap">%s</p>' % text
+
+
 def live_blocks(d):
     # One block of VERIFIED per model that ran real-model cases. A block with no case lines is skipped:
     # a function that never calls a model has nothing to pass or fail.
@@ -1004,6 +1039,10 @@ def markdown_page(d, url, date):
     files = [d / (stem + s) for s in LANGUAGES if (d / (stem + s)).exists()]
     code = "\n\n".join("### %s\n\n```%s\n%s\n```" % (f.name, LANGUAGES[f.suffix].lower(), f.read_text().rstrip()) for f in files)
     results = "```\n%s\n```" % (d / "VERIFIED").read_text().rstrip() if (d / "VERIFIED").exists() else "Not yet tested."
+    logs = sorted((d / "test" / "runs").glob("*.json")) if (d / "test" / "runs").is_dir() else []
+    if logs:
+        results += "\n\nRun logs, with every request and reply: " + ", ".join(
+            "%s%s/test/runs/%s" % (BASE_URL, "/" + d.relative_to(ROOT).as_posix(), f.name) for f in logs)
     text = text.replace("{{code}}", code).replace("{{verified}}", results)
     text = re.sub(r"==(.+?)==", r"\1", text)
     text = re.sub(r"\{(lines? [0-9][0-9, -]*)\}", r"(pseudocode \1)", text)
@@ -1011,7 +1050,7 @@ def markdown_page(d, url, date):
                   lambda m: "](" + BASE_URL + posixpath.normpath(posixpath.join("/" + d.relative_to(ROOT).as_posix(), m.group(1)))
                   + ("/" if m.group(1).endswith("/") else "") + ")", text)
     title, _, rest = text.partition("\n")
-    return "%s\n\nSource: %s · Updated %s · Shreyan Basu Ray\n%s" % (title, url, date, rest)
+    return "%s\n\n> %s\n\nSource: %s · Updated %s · Shreyan Basu Ray\n%s" % (title, DISCLAIMER, url, date, rest)
 
 
 def render_text(text, d):
@@ -1197,12 +1236,13 @@ def intro_panel(text, d):
 
 
 def below_sections(body):
-    # The text below the front page's listing: each section gets an address; the last one spans both columns.
+    # The text below the front page's listing: each section gets an address, two to a row.
     parts = [s for s in re.split(r"(?=<h2>)", body) if s.strip()]
     out = []
     for n, s in enumerate(parts):
         slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", s[4:s.find("</h2>")]).lower()).strip("-")
-        out.append('<section class="%s">%s</section>' % ("wide" if n == len(parts) - 1 else "",
+        last_alone = n == len(parts) - 1 and len(parts) % 2  # an odd last section spans both columns
+        out.append('<section class="%s">%s</section>' % ("wide" if last_alone else "",
                                                          s.replace("<h2>", '<h2 id="%s">' % slug, 1)))
     return '<div class="secs">%s</div>' % "".join(out)
 

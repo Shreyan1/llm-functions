@@ -131,6 +131,6 @@ Small models handle a mid-turn conversation worse than large hosted ones. These 
 
 Two tools that offer the same command, and what each does differently. Nothing here is copied from them.
 
-- **Claude Code:** `/btw` sees the full conversation, has no tool access, gets a single response, is not added to the history, and works while Claude is busy. [Commands](https://code.claude.com/docs/en/commands), [Side questions with /btw](https://code.claude.com/docs/en/interactive-mode)
+- **Claude Code:** `/btw` is documented as seeing the full conversation, with no tool access, a single response, nothing added to the history, and use while Claude is busy. [Commands](https://code.claude.com/docs/en/commands), [Side questions with /btw](https://code.claude.com/docs/en/interactive-mode)
 - **Codex CLI source:** A side conversation marks inherited history as reference context only and allows non-mutating tools. [side_conversation.rs](https://github.com/openai/codex/blob/ba6b1388d76499e7b6e45fd86ac5e6904bdc27a9/codex-rs/context-fragments/src/side_conversation.rs)
 - **Codex CLI:** `/side` and `/btw` open a side chat and leave the main transcript unchanged. [Slash commands](https://developers.openai.com/codex/cli/slash-commands)

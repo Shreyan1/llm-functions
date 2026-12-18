@@ -90,7 +90,7 @@ EDIT_FILE(path, old, new, replace_all, root)
 Two helpers do the line work:
 
 - `FIND` lists every place where the lines match once both sides go through the same key (trailing whitespace removed, for example). It finds nothing when every wanted line is blank, because blank lines alone match too many places.
-- `SAVE` keeps the final newline if the file had one, because models often drop it when they edit the last line. It writes `<file>.edit-tmp` beside the file, gives it the file's permissions and renames it over the file, so a crash leaves the old file or the new one, never half of each. A hard link to the file keeps the old text.
+- `SAVE` keeps the final newline if the file had one, because models often drop it when they edit the last line. It creates a temporary file with a random name beside the file, only if nothing has that name yet, not even a link, so a link planted in the project cannot redirect the write. It gives that file the file's permissions, flushes it to disk and renames it over the file, so a crash leaves the old file or the new one, never half of each. If anything fails, the temporary file is removed. A hard link to the file keeps the old text.
 
 ## Key decisions
 
@@ -149,5 +149,5 @@ Small models make copying mistakes that large hosted ones rarely do. These are t
 Three tools that solve the same problem, and what each does differently. Nothing here is copied from them.
 
 - **Claude Code:** Documented as exact matching, once or with `replace_all`. [Tools reference](https://code.claude.com/docs/en/tools-reference#edit-tool-behavior)
-- **opencode:** Removed loose matches that deleted content, and empty-`oldString` overwrites (one by Gemma 4). [PR 30932](https://github.com/anomalyco/opencode/pull/30932)
+- **opencode:** A public pull request removed loose matching after it deleted content, and empty-`oldString` overwrites (one seen with Gemma 4). [PR 30932](https://github.com/anomalyco/opencode/pull/30932)
 - **Codex:** Finds patch context exactly, then ignoring trailing whitespace, then trimmed, then with plain punctuation. [seek_sequence.rs](https://github.com/openai/codex/blob/main/codex-rs/apply-patch/src/seek_sequence.rs)

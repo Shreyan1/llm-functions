@@ -1,0 +1,2146 @@
+{
+ "function": "05-tools/mcp",
+ "model": "Qwen3.5-2B-Q4_K_M.gguf",
+ "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "94fe42dafe86",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "qOAdRdoqfttCU0IM4o5chpIHaMlQ8BRB"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582383,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 20
+       }
+      },
+      "id": "chatcmpl-ah9PYyMUlP3hYwYiaQeJAxOCTphUluyO",
+      "timings": {
+       "cache_n": 20,
+       "prompt_n": 362,
+       "prompt_ms": 678.42,
+       "prompt_per_token_ms": 1.874088397790055,
+       "prompt_per_second": 533.5927596474161,
+       "predicted_n": 34,
+       "predicted_ms": 876.96,
+       "predicted_per_token_ms": 26.574545454545454,
+       "predicted_per_second": 37.629994526546255
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "qOAdRdoqfttCU0IM4o5chpIHaMlQ8BRB",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "qOAdRdoqfttCU0IM4o5chpIHaMlQ8BRB",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582384,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-1WNMLcK5KHycy49dVlxYDSrBv0bbM5Nr",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 107.104,
+       "prompt_per_token_ms": 3.1501176470588237,
+       "prompt_per_second": 317.4484613086346,
+       "predicted_n": 14,
+       "predicted_ms": 248.202,
+       "predicted_per_token_ms": 19.09246153846154,
+       "predicted_per_second": 52.37669317733137
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "dEWQhaB9R7wD8Emjlgyrf95epBlV6RJv"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582385,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-bQo2PHK4njyipYowOlXuuVJgQtJVSAvM",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 32.226,
+       "prompt_per_token_ms": 8.0565,
+       "prompt_per_second": 124.12337863836655,
+       "predicted_n": 34,
+       "predicted_ms": 764.404,
+       "predicted_per_token_ms": 23.163757575757575,
+       "predicted_per_second": 43.170888692366866
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "dEWQhaB9R7wD8Emjlgyrf95epBlV6RJv",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "dEWQhaB9R7wD8Emjlgyrf95epBlV6RJv",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582385,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-4RJ4Gpxic1iu0jaw1jhZXrZiRWWPBewi",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 108.265,
+       "prompt_per_token_ms": 3.1842647058823528,
+       "prompt_per_second": 314.0442432919226,
+       "predicted_n": 14,
+       "predicted_ms": 345.596,
+       "predicted_per_token_ms": 26.584307692307693,
+       "predicted_per_second": 37.61617611314946
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "q9Pte9GcRcakcClhoDBArWty1ilkNNPj"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582386,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-qtMQlZFx9vHcPVtUUSJYliatycDoV45B",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 32.183,
+       "prompt_per_token_ms": 8.04575,
+       "prompt_per_second": 124.28922101730727,
+       "predicted_n": 34,
+       "predicted_ms": 697.632,
+       "predicted_per_token_ms": 21.140363636363634,
+       "predicted_per_second": 47.30287601486171
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "q9Pte9GcRcakcClhoDBArWty1ilkNNPj",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "q9Pte9GcRcakcClhoDBArWty1ilkNNPj",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582387,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-pyC4Fd0wbju95Xw03DAdt42yan0CEMpG",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 107.224,
+       "prompt_per_token_ms": 3.1536470588235295,
+       "prompt_per_second": 317.09318809221816,
+       "predicted_n": 14,
+       "predicted_ms": 356.024,
+       "predicted_per_token_ms": 27.38646153846154,
+       "predicted_per_second": 36.51439228816035
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "yiUdWnDGxqIkucW8y5qecoZORnyKwxoW"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582388,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-wyOsip7EPKzQw27WfkDnoHUuSM0x3Fpk",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 38.789,
+       "prompt_per_token_ms": 9.69725,
+       "prompt_per_second": 103.12201912913454,
+       "predicted_n": 34,
+       "predicted_ms": 595.606,
+       "predicted_per_token_ms": 18.048666666666666,
+       "predicted_per_second": 55.40575481106638
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "yiUdWnDGxqIkucW8y5qecoZORnyKwxoW",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "yiUdWnDGxqIkucW8y5qecoZORnyKwxoW",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582388,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-kebVnLD4jsvGzEN32lCz6ABigwEnF8eR",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 92.192,
+       "prompt_per_token_ms": 2.7115294117647055,
+       "prompt_per_second": 368.7955570982298,
+       "predicted_n": 14,
+       "predicted_ms": 240.353,
+       "predicted_per_token_ms": 18.488692307692308,
+       "predicted_per_second": 54.087113537172414
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "c6slViSLia02TIXZP383OQsVjVc3rfY8"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582389,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-WvFA9px4hgGP2ffmArhOiPYE7j1BNKFf",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 36.586,
+       "prompt_per_token_ms": 9.1465,
+       "prompt_per_second": 109.33143825507025,
+       "predicted_n": 34,
+       "predicted_ms": 608.095,
+       "predicted_per_token_ms": 18.427121212121214,
+       "predicted_per_second": 54.26783644002993
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "c6slViSLia02TIXZP383OQsVjVc3rfY8",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "c6slViSLia02TIXZP383OQsVjVc3rfY8",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582389,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-iCX9m843lpEhtbjAV7rtchO0YToanyLs",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 99.484,
+       "prompt_per_token_ms": 2.9259999999999997,
+       "prompt_per_second": 341.7634996582365,
+       "predicted_n": 14,
+       "predicted_ms": 248.7,
+       "predicted_per_token_ms": 19.13076923076923,
+       "predicted_per_second": 52.27181342983515
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "bBnIu89f4qQsJzG1IAyGGQr8ztHxIDkY"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582390,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-1vNURg6wgIezsZAdY2OJqPrhjt8AydZ5",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 35.008,
+       "prompt_per_token_ms": 8.752,
+       "prompt_per_second": 114.25959780621571,
+       "predicted_n": 34,
+       "predicted_ms": 611.294,
+       "predicted_per_token_ms": 18.524060606060605,
+       "predicted_per_second": 53.983844107745206
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "bBnIu89f4qQsJzG1IAyGGQr8ztHxIDkY",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "bBnIu89f4qQsJzG1IAyGGQr8ztHxIDkY",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582391,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-alOVdyeAt1jrbPHvUQ7MjHuwb1Obp7TV",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 97.826,
+       "prompt_per_token_ms": 2.877235294117647,
+       "prompt_per_second": 347.5558644941018,
+       "predicted_n": 14,
+       "predicted_ms": 337.515,
+       "predicted_per_token_ms": 25.962692307692308,
+       "predicted_per_second": 38.51680666044472
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "n21gHrpzBFPCvhrzRVpTjWHcekVbzsit"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582393,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-TP8wg0f627qV4bvsazQMC7gtmLfW3vML",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 39.767,
+       "prompt_per_token_ms": 9.94175,
+       "prompt_per_second": 100.58591294289234,
+       "predicted_n": 34,
+       "predicted_ms": 617.716,
+       "predicted_per_token_ms": 18.718666666666667,
+       "predicted_per_second": 53.42260844789514
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "n21gHrpzBFPCvhrzRVpTjWHcekVbzsit",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "n21gHrpzBFPCvhrzRVpTjWHcekVbzsit",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582393,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-Bx80DFx56DzUvtNivtnlMWO0nSIHObJX",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 88.779,
+       "prompt_per_token_ms": 2.6111470588235295,
+       "prompt_per_second": 382.97345092871063,
+       "predicted_n": 14,
+       "predicted_ms": 276.877,
+       "predicted_per_token_ms": 21.29823076923077,
+       "predicted_per_second": 46.952256778280606
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "7TRoEuLMbaspJooKYUVIslCrQYWaZOcP"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582394,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-fCvpGwKBde2GWeHpmWcxNgPMVVF7j7SG",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 39.908,
+       "prompt_per_token_ms": 9.977,
+       "prompt_per_second": 100.23053021950486,
+       "predicted_n": 34,
+       "predicted_ms": 681.503,
+       "predicted_per_token_ms": 20.651606060606063,
+       "predicted_per_second": 48.42238405406872
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "7TRoEuLMbaspJooKYUVIslCrQYWaZOcP",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "7TRoEuLMbaspJooKYUVIslCrQYWaZOcP",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582394,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-K6nASaQjxImxr5RukvMv8NqhATBIhUNX",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 101.255,
+       "prompt_per_token_ms": 2.9780882352941176,
+       "prompt_per_second": 335.7858871166856,
+       "predicted_n": 14,
+       "predicted_ms": 332.687,
+       "predicted_per_token_ms": 25.591307692307694,
+       "predicted_per_second": 39.07576791398522
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "picks the right MCP tool and answers from its result",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "answer": "Order 4471 ships on March 12.",
+     "called": [
+      "mcp__shop__get_order"
+     ],
+     "closed": "exited"
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "",
+         "tool_calls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "mcp__shop__get_order",
+            "arguments": "{\"order\":4471}"
+           },
+           "id": "vu7WwEdIfFBiCTRsKEm5AkouJSX0OAg2"
+          }
+         ]
+        }
+       }
+      ],
+      "created": 1797582395,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 382,
+       "total_tokens": 416,
+       "prompt_tokens_details": {
+        "cached_tokens": 378
+       }
+      },
+      "id": "chatcmpl-v5xJnvtX3HI45RrGI4GggarMDLDdS4El",
+      "timings": {
+       "cache_n": 378,
+       "prompt_n": 4,
+       "prompt_ms": 46.556,
+       "prompt_per_token_ms": 11.639,
+       "prompt_per_second": 85.91803419537761,
+       "predicted_n": 34,
+       "predicted_ms": 893.984,
+       "predicted_per_token_ms": 27.090424242424245,
+       "predicted_per_second": 36.913412320578445
+      }
+     }
+    },
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a helpful assistant. Use the tools to look things up. Answer in one short sentence."
+       },
+       {
+        "role": "user",
+        "content": "When does order 4471 ship? Look it up."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "id": "vu7WwEdIfFBiCTRsKEm5AkouJSX0OAg2",
+          "type": "function",
+          "function": {
+           "name": "mcp__shop__get_order",
+           "arguments": "{\"order\":4471}"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "tool_call_id": "vu7WwEdIfFBiCTRsKEm5AkouJSX0OAg2",
+        "content": "Order 4471: paid. Ships on 12 March."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048,
+      "tools": [
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_order",
+         "description": "Look up an order by its number.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "order": {
+            "type": "integer",
+            "description": "The order number"
+           }
+          },
+          "required": [
+           "order"
+          ]
+         }
+        }
+       },
+       {
+        "type": "function",
+        "function": {
+         "name": "mcp__shop__get_weather",
+         "description": "Get today's weather for a city.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "city": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "Order 4471 ships on March 12."
+        }
+       }
+      ],
+      "created": 1797582396,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 14,
+       "prompt_tokens": 449,
+       "total_tokens": 463,
+       "prompt_tokens_details": {
+        "cached_tokens": 415
+       }
+      },
+      "id": "chatcmpl-4wV2A3FdPlF5g1aoejhXl5LDQJw8ap9Y",
+      "timings": {
+       "cache_n": 415,
+       "prompt_n": 34,
+       "prompt_ms": 125.398,
+       "prompt_per_token_ms": 3.6881764705882354,
+       "prompt_per_second": 271.1367007448285,
+       "predicted_n": 14,
+       "predicted_ms": 256.067,
+       "predicted_per_token_ms": 19.69746153846154,
+       "predicted_per_second": 50.767963072164704
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

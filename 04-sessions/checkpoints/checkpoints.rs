@@ -9,9 +9,13 @@
 // Independent reference code. Not the source of any product.
 
 use serde_json::{json, Value};
+use std::collections::hash_map::RandomState;
 use std::collections::BTreeMap;
 use std::fs;
+use std::hash::BuildHasher;
+use std::io::Write;
 use std::path::Path;
+use std::time::SystemTime;
 
 pub fn begin(store: &str, id: &str, message_index: usize, max_checkpoints: usize) -> Result<Vec<String>, String> {
     if max_checkpoints == 0 {
@@ -57,7 +61,11 @@ pub fn before_write(store: &str, root: &str, path: &str) -> Result<bool, String>
         index["next_copy"] = json!(number + 1);
         let copies = Path::new(store).join("copies");
         fs::create_dir_all(&copies).map_err(io)?;
-        fs::write(copies.join(number.to_string()), fs::read(&full).map_err(io)?).map_err(io)?;
+        let copy = copies.join(number.to_string());
+        if fs::symlink_metadata(&copy).is_ok() {
+            fs::remove_file(&copy).map_err(io)?; // a leftover, or a planted link: removed, never written through
+        }
+        write_new(&copy, &fs::read(&full).map_err(io)?)?;
         saved = json!(number.to_string());
     }
     // 4. Write the index after the copy, so it never names a copy that is missing.
@@ -88,7 +96,8 @@ pub fn rewind(store: &str, root: &str, checkpoint_id: &str, messages: Option<&[V
     }
 
     // 3. In sorted order: write the copy back, or delete a file that did not exist then.
-    //    Every path is checked first, so a linked folder refuses the rewind before anything changes.
+    //    Every path is checked first, so a linked folder refuses the rewind before anything changes,
+    //    and again just before it is changed, in case a folder was swapped for a link meanwhile.
     for rel in wanted.keys() {
         check_links(root, rel, false)?;
     }
@@ -96,6 +105,7 @@ pub fn rewind(store: &str, root: &str, checkpoint_id: &str, messages: Option<&[V
     let mut deleted = Vec::new();
     for (rel, saved) in wanted {
         let full = Path::new(root).join(rel);
+        check_links(root, rel, false)?;
         let Some(saved) = saved else {
             if fs::symlink_metadata(&full).is_ok() {
                 fs::remove_file(&full).map_err(io)?;
@@ -111,7 +121,8 @@ pub fn rewind(store: &str, root: &str, checkpoint_id: &str, messages: Option<&[V
         if let Some(parent) = full.parent() {
             fs::create_dir_all(parent).map_err(io)?;
         }
-        fs::write(&full, data).map_err(io)?;
+        check_links(root, rel, false)?;
+        write_new(&full, &data)?;
         restored.push(rel);
     }
 
@@ -196,12 +207,20 @@ fn load_index(store: &str) -> Result<Value, String> {
 
 fn save_index(store: &str, index: &Value) -> Result<(), String> {
     // Keys are alphabetical everywhere, so the file is byte-identical whichever language wrote it.
-    // Written to a temporary file and renamed, so a crash mid-write cannot corrupt the index.
+    // Written to a temporary file with a random name and renamed, so a crash mid-write cannot corrupt the index.
     fs::create_dir_all(store).map_err(io)?;
     let text = serde_json::to_string_pretty(index).map_err(|e| format!("checkpoints: {}", e))?;
-    let (temp, path) = (Path::new(store).join("index.json.tmp"), Path::new(store).join("index.json"));
-    fs::write(&temp, text + "\n").map_err(io)?;
+    let random = RandomState::new().hash_one((std::process::id(), SystemTime::now()));
+    let temp = Path::new(store).join(format!("index.json.{:016x}.tmp", random));
+    let path = Path::new(store).join("index.json");
+    write_new(&temp, (text + "\n").as_bytes())?;
     fs::rename(&temp, &path).map_err(io)
+}
+
+fn write_new(path: &Path, data: &[u8]) -> Result<(), String> {
+    // Create the file only if nothing has that name, not even a link (O_EXCL), so a write never follows a link.
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(io)?;
+    file.write_all(data).map_err(io)
 }
 
 fn delete_copies(store: &str, checkpoints: &[Value]) -> Result<(), String> {

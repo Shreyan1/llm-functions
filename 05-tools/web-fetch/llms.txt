@@ -109,9 +109,12 @@ timeout is passed to the getter, which enforces it.
      `localhost`, `local` or `internal` (`app.localhost`, `printer.local`, `metadata.google.internal`).
 5a. `is_public_address(ip)`: a zone (`%en0`) is dropped, then anything that is not a plain IPv4 address
    (four decimal numbers, no leading zeros) or an IPv6 address is false. IPv4 is false in 0/8, 10/8,
-   100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16 and 224/3 (multicast, reserved, broadcast). IPv6 is
-   true only in 2000::/3 (global unicast) outside 2001::/23 (Teredo and other protocol ranges),
-   2001:db8::/32 (examples) and 2002::/16 (6to4). So `::1`, `::`, `fc00::/7`, `fe80::/10`, `ff00::/8`,
+   100.64/10, 127/8, 169.254/16, 172.16/12, 192.0.0/24, 192.0.2/24, 192.88.99/24, 192.168/16, 198.18/15,
+   198.51.100/24, 203.0.113/24 and 224/3 (multicast, reserved, broadcast): every range IANA's IPv4
+   special-purpose registry marks as not globally reachable, all of 192.0.0/24 to keep the table short.
+   IPv6 is true only in 2000::/3 (global unicast) outside 2001::/23 (Teredo and other protocol ranges),
+   2001:db8::/32 and 3fff::/20 (documentation) and 2002::/16 (6to4). Each range is a (first 32 bits,
+   prefix length) pair, IPv6 ranges compared on the address's first 32 bits. So `::1`, `::`, `fc00::/7`, `fe80::/10`, `ff00::/8`,
    `64:ff9b::/96` and IPv4-mapped `::ffff:a.b.c.d` are false, the last even when the IPv4 address inside is
    public (resolvers return IPv4 answers as IPv4).
 5b. Default getters (Python, TypeScript), unless `allow_private`: one lookup of the host with ADDRCONFIG

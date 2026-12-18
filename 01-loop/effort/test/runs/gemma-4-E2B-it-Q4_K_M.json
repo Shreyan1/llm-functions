@@ -1,0 +1,877 @@
+{
+ "function": "01-loop/effort",
+ "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+ "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "9fea301179bd",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582535,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 0
+       }
+      },
+      "id": "chatcmpl-p3jgWS1DpXMnzDZnQFlZNWO2etTiLDs2",
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 32,
+       "prompt_ms": 96.096,
+       "prompt_per_token_ms": 3.003,
+       "prompt_per_second": 333.000333000333,
+       "predicted_n": 131,
+       "predicted_ms": 3378.941,
+       "predicted_per_token_ms": 25.991853846153845,
+       "predicted_per_second": 38.47359276175583
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582538,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-lrdIrUNGyxJQO0PKmkrwZ4qjYCn0sNrv",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 77.762,
+       "prompt_per_token_ms": 15.5524,
+       "prompt_per_second": 64.29875774800031,
+       "predicted_n": 131,
+       "predicted_ms": 3186.074,
+       "predicted_per_token_ms": 24.50826153846154,
+       "predicted_per_second": 40.80256767419714
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582542,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-pvxKZqPpfsHgFPz7gaCJvxNZcbfZrrQZ",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 52.518,
+       "prompt_per_token_ms": 10.5036,
+       "prompt_per_second": 95.20545336836895,
+       "predicted_n": 131,
+       "predicted_ms": 3567.375,
+       "predicted_per_token_ms": 27.441346153846155,
+       "predicted_per_second": 36.441360944672205
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582546,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-p8Xor2L7TXkFi0xYJOTuNOsju3LWnE3T",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 46.231,
+       "prompt_per_token_ms": 9.2462,
+       "prompt_per_second": 108.15253834007484,
+       "predicted_n": 131,
+       "predicted_ms": 3437.179,
+       "predicted_per_token_ms": 26.43983846153846,
+       "predicted_per_second": 37.821713678571875
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582550,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-h7mOpGFrpUMFeQoyAVv8T7enjOEnf9mO",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 46.12,
+       "prompt_per_token_ms": 9.224,
+       "prompt_per_second": 108.41283607979186,
+       "predicted_n": 131,
+       "predicted_ms": 3373.794,
+       "predicted_per_token_ms": 25.95226153846154,
+       "predicted_per_second": 38.532287389212264
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582553,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-Be5XrybM7DhMqPAeWTGv2ePKgSudAmmY",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 51.534,
+       "prompt_per_token_ms": 10.306799999999999,
+       "prompt_per_second": 97.02332440718749,
+       "predicted_n": 131,
+       "predicted_ms": 3157.18,
+       "predicted_per_token_ms": 24.285999999999998,
+       "predicted_per_second": 41.175986164868654
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582558,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-mbBQuxt74H0xI5gulfZi3quSOWsoF50C",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 49.123,
+       "prompt_per_token_ms": 9.8246,
+       "prompt_per_second": 101.78531441483622,
+       "predicted_n": 131,
+       "predicted_ms": 3123.338,
+       "predicted_per_token_ms": 24.025676923076926,
+       "predicted_per_second": 41.62213631697882
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582561,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-vzJqyEd4mSGl6DNoo5Y32Ys1NUsRiFWu",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 48.145,
+       "prompt_per_token_ms": 9.629000000000001,
+       "prompt_per_second": 103.85294423096894,
+       "predicted_n": 131,
+       "predicted_ms": 3174.083,
+       "predicted_per_token_ms": 24.41602307692308,
+       "predicted_per_second": 40.95671096187466
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "low thinking, switched on per request, answers within its budget",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "settings": {
+      "fields": {
+       "chat_template_kwargs": {
+        "enable_thinking": true
+       },
+       "reasoning_effort": "low",
+       "reasoning_budget_tokens": 1024,
+       "max_tokens": 2048
+      },
+      "thinking": true,
+      "thinking_budget": 1024,
+      "clamped": false
+     },
+     "reply": {
+      "message": {
+       "role": "assistant",
+       "content": "42"
+      },
+      "usage": {
+       "prompt_tokens": 32,
+       "completion_tokens": 131
+      },
+      "finish_reason": "stop",
+      "reasoning": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+     }
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with the number only."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "chat_template_kwargs": {
+       "enable_thinking": true
+      },
+      "reasoning_effort": "low",
+      "reasoning_budget_tokens": 1024,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "42",
+         "reasoning_content": "Thinking Process:\n1.  **Analyze the request:** The user wants to know the sum of 17 and 25.\n2.  **Perform the calculation:**\n    *   17 + 25\n    *   (10 + 25) + 7 = 35 + 7 = 42\n    *   Alternatively: 17 + 25 = 42.\n3.  **Check the output constraint:** The user requested \"Reply with the number only.\"\n4.  **Final Answer Formulation:** 42."
+        }
+       }
+      ],
+      "created": 1797582564,
+      "model": "models/gemma-4-E2B-it-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 131,
+       "prompt_tokens": 32,
+       "total_tokens": 163,
+       "prompt_tokens_details": {
+        "cached_tokens": 27
+       }
+      },
+      "id": "chatcmpl-wEtvSFRXh3H4QShKnLIkkAgIc5zFLKHo",
+      "timings": {
+       "cache_n": 27,
+       "prompt_n": 5,
+       "prompt_ms": 49.495,
+       "prompt_per_token_ms": 9.899,
+       "prompt_per_second": 101.02030508132134,
+       "predicted_n": 131,
+       "predicted_ms": 3113.975,
+       "predicted_per_token_ms": 23.953653846153845,
+       "predicted_per_second": 41.74728441943176
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

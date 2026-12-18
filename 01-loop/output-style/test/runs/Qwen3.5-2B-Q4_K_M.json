@@ -1,0 +1,670 @@
+{
+ "function": "01-loop/output-style",
+ "model": "Qwen3.5-2B-Q4_K_M.gguf",
+ "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+ "server": "llama.cpp b13368-7b923e60a",
+ "n_ctx": 16384,
+ "settings": "temperature 0, max output 2048 tokens, reasoning off, reasoning budget 0",
+ "date": "2026-12-18",
+ "source": "300274b3e000",
+ "runs_per_case": 3,
+ "runs": [
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582297,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 0
+       }
+      },
+      "id": "chatcmpl-0ShyB6tz430eEYq2rkBBJLPkRvmSnUWS",
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 124,
+       "prompt_ms": 226.548,
+       "prompt_per_token_ms": 1.827,
+       "prompt_per_second": 547.3453749315818,
+       "predicted_n": 116,
+       "predicted_ms": 2276.577,
+       "predicted_per_token_ms": 19.796321739130438,
+       "predicted_per_second": 50.51443460950365
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582300,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-mZUPscrFQt4Zd0xIlP9S3naohN6lw5Js",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 40.187,
+       "prompt_per_token_ms": 10.04675,
+       "prompt_per_second": 99.53467539253988,
+       "predicted_n": 116,
+       "predicted_ms": 2454.722,
+       "predicted_per_token_ms": 21.345408695652175,
+       "predicted_per_second": 46.848482231389134
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "python",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582303,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-SJpKM5IcCS6X35X4xAjapzpuZqK6rRAP",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 50.687,
+       "prompt_per_token_ms": 12.67175,
+       "prompt_per_second": 78.91569830528539,
+       "predicted_n": 116,
+       "predicted_ms": 2404.584,
+       "predicted_per_token_ms": 20.909426086956522,
+       "predicted_per_second": 47.825320304884336
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582305,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-dIxFwHRmRDiJhijH0zoIC4G8UrAqWAMT",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 40.267,
+       "prompt_per_token_ms": 10.06675,
+       "prompt_per_second": 99.33692601882434,
+       "predicted_n": 116,
+       "predicted_ms": 2262.562,
+       "predicted_per_token_ms": 19.674452173913043,
+       "predicted_per_second": 50.82733644426097
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582308,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-tpzFfY8bcX4cbVt5wT4ggCS6csGyfVUv",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 38.013,
+       "prompt_per_token_ms": 9.50325,
+       "prompt_per_second": 105.2271591297714,
+       "predicted_n": 116,
+       "predicted_ms": 2199.373,
+       "predicted_per_token_ms": 19.124982608695653,
+       "predicted_per_second": 52.28762924706269
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "typescript",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582310,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-MeJWV71rMnmgU1sQgjL1K5GQjAYdVyrI",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 37.335,
+       "prompt_per_token_ms": 9.33375,
+       "prompt_per_second": 107.13807419311638,
+       "predicted_n": 116,
+       "predicted_ms": 2180.505,
+       "predicted_per_token_ms": 18.96091304347826,
+       "predicted_per_second": 52.740076266736374
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 1,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582313,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-O2gC5GglLyzEvJ24JHvE8TIGNGhotOdN",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 29.883,
+       "prompt_per_token_ms": 7.47075,
+       "prompt_per_second": 133.85536927349997,
+       "predicted_n": 116,
+       "predicted_ms": 2047.024,
+       "predicted_per_token_ms": 17.800208695652174,
+       "predicted_per_second": 56.17911661025958
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 2,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582315,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-MZlTiUXOi4v2071pLqMeTP8sr2maeUjW",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 37.242,
+       "prompt_per_token_ms": 9.3105,
+       "prompt_per_second": 107.40561731378551,
+       "predicted_n": 116,
+       "predicted_ms": 2338.007,
+       "predicted_per_token_ms": 20.330495652173912,
+       "predicted_per_second": 49.18719233945835
+      }
+     }
+    }
+   ]
+  },
+  {
+   "language": "rust",
+   "case": "in the explanatory style a small model adds a Why: note after the answer",
+   "run": 3,
+   "passed": true,
+   "failure": null,
+   "output": {
+    "result": {
+     "replies": [
+      "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+     ],
+     "changed": []
+    }
+   },
+   "calls": [
+    {
+     "path": "/v1/chat/completions",
+     "request": {
+      "model": "Qwen3.5-2B-Q4_K_M.gguf",
+      "messages": [
+       {
+        "role": "system",
+        "content": "You are a coding assistant.\n\n# How to write your replies\n\nThese rules change only how you write your replies. Every rule above still applies.\n\nStart with the answer or the result, and put code, commands and file paths in backticks. Then add a short note that starts with \"Why:\" and gives one to three points on the choices you made and what in this project led to them, one sentence each. Leave the note out of one-line answers."
+       },
+       {
+        "role": "user",
+        "content": "Write a Python function that returns the largest of three numbers."
+       }
+      ],
+      "temperature": 0,
+      "stream": false,
+      "max_tokens": 2048
+     },
+     "status": 200,
+     "reply": {
+      "choices": [
+       {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+         "role": "assistant",
+         "content": "```python\ndef largest_of_three(a, b, c):\n    return max(a, b, c)\n\n# Example usage:\n# print(largest_of_three(10, 20, 30))  # Output: 30\n```\n\nWhy:\n- Uses Python's built-in `max()` function to return the largest of the three arguments in a single line.\n- Keeps the function concise and readable, which is ideal for simple utility tasks.\n- No manual comparisons are needed, reducing the chance of logic errors."
+        }
+       }
+      ],
+      "created": 1797582318,
+      "model": "models/Qwen3.5-2B-Q4_K_M.gguf",
+      "system_fingerprint": "b13368-7b923e60a",
+      "object": "chat.completion",
+      "usage": {
+       "completion_tokens": 116,
+       "prompt_tokens": 124,
+       "total_tokens": 240,
+       "prompt_tokens_details": {
+        "cached_tokens": 120
+       }
+      },
+      "id": "chatcmpl-vBqUvnL13k9YZcEvNoUkDULmkk4z4ggU",
+      "timings": {
+       "cache_n": 120,
+       "prompt_n": 4,
+       "prompt_ms": 36.044,
+       "prompt_per_token_ms": 9.011,
+       "prompt_per_second": 110.97547442015316,
+       "predicted_n": 116,
+       "predicted_ms": 2240.025,
+       "predicted_per_token_ms": 19.478478260869565,
+       "predicted_per_second": 51.338712737581055
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
