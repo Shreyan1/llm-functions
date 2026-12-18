@@ -660,11 +660,13 @@ def head_tags(url, title, about, date, graph=(), noindex=False, alternates=(), k
         INDEXED.append((url, date))
     for prop, value in (("og:type", kind), ("og:site_name", SITE_TITLE), ("og:title", short), ("og:description", about),
                         ("og:url", url), ("og:locale", "en_GB"), ("og:image", BASE_URL + "/tools/assets/card.png"),
-                        ("og:image:alt", "LLM FUNCTIONS in yellow on a navy banner")):
+                        ("og:image:width", "1200"), ("og:image:height", "630"),
+                        ("og:image:alt", "The LLM Functions front page in an old Netscape window, with the model chips "
+                                         "and the coloured list of functions")):
         tags.append('<meta property="%s" content="%s">' % (prop, html.escape(value)))
     if kind == "article":
         tags.append('<meta property="article:modified_time" content="%s">' % date)
-    tags.append('<meta name="twitter:card" content="summary">')
+    tags.append('<meta name="twitter:card" content="summary_large_image">')  # the 1200 x 630 card, uncropped
     tags.append('<meta name="twitter:creator" content="@shreyanbr">')
     for mime, href, label in alternates:
         tags.append('<link rel="alternate" type="%s" href="%s" title="%s">' % (mime, html.escape(href), label))

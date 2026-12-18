@@ -7,4 +7,5 @@ The test runner, the rule checker and the script that builds this site.
 - `typecheck_ts.sh`: Type-checks the TypeScript files.
 - `run_live.sh`: Starts a local model with llama.cpp and runs the real-model cases against it.
 - `build_site.py`: Builds this site from the directories.
+- `make_card.py`: Makes the share card, `assets/card.png`, from a screenshot of the built front page.
 - `AUTHORING.md`: How a function is written, tested and documented here.

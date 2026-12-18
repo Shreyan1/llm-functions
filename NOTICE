@@ -16,7 +16,8 @@ Licences
 Site icon
 The cartoon portrait of the author used as the site icon (tools/assets/favicon.ico,
 tools/assets/icon-192.png and tools/assets/apple-touch-icon.png, also served as
-/favicon.ico) is not under either licence above. All rights reserved.
+/favicon.ico, and shown small in the share card tools/assets/card.png) is not under
+either licence above. All rights reserved.
 
 Models used in testing
 The real-model run logs in */test/runs/*.json record requests sent to, and replies
