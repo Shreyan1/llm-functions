@@ -2,7 +2,7 @@
 
 `compact` replaces the older part of an agent conversation with one model-written summary, keeping system and recent messages, so it fits the context window.
 
-Known as: `/compact` (Claude Code, Codex CLI), context compaction, conversation summarisation.
+Known as: `/compact` (Claude Code, Codex CLI), context compaction, conversation summarisation, context overflow.
 
 ## What it does
 

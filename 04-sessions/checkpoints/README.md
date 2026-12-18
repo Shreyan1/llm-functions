@@ -2,7 +2,7 @@
 
 `checkpoints` copies each file before an agent's edit tool first changes it, so files and conversation can be rewound to an earlier prompt.
 
-Known as: `/rewind` (Claude Code), checkpointing (Claude Code, Gemini CLI), checkpoints (Cline, Command Code), file rewind.
+Known as: `/rewind` (Claude Code), checkpointing (Claude Code, Gemini CLI), checkpoints (Cline, Command Code), file rewind, undo.
 
 ## What it does
 

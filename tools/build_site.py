@@ -86,17 +86,18 @@ a { color: #0000EE; } a:visited { color: #551A8B; } a:active { color: #f00; }
 .root .list, .root .after, .root .foot { grid-column: 1 / -1; }
 .hdr { background: #e4fbdc; border: 1px solid #7fb870; padding: 10px 20px 8px; margin: 4px 0 2px; }
 .hdr .lead { font-size: 20px; margin: 0 0 8px; } .hdr .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
-.hdr .cols > div > p:first-child { margin: 4px 0 0; font-variant: small-caps; letter-spacing: .3px; font-size: 19px;
+.hdr .cols h2 { margin: 4px 0 0; font-variant: small-caps; letter-spacing: .3px; font-size: 19px;
   text-decoration: underline; text-underline-offset: 3px; }
 .hdr .cols > div + div { border-left: 1px solid #7fb870; padding-left: 30px; }
-.hdr ul { margin: 4px 0 8px; padding-left: 22px; } .hdr li { margin: 4px 0; }
+.hdr ul { margin: 4px 0 8px; padding-left: 22px; } .hdr li { margin: 4px 0; } .hdr code { white-space: nowrap; }
 .after .secs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; } .after .secs .wide { grid-column: 1 / -1; }
 .after .secs > section:nth-child(even):not(.wide) { border-left: 1px solid #999; padding-left: 32px; }
-.after .secs .wide > p, .after .secs .wide > ul { max-width: 52em; }
+.after .secs .wide > p, .after .secs .wide > ul { max-width: 36em; }
 address { font-size: 14px; margin-top: 14px; }
 .models { font-size: 15px; margin: 12px 0 4px; }
 .chip { display: inline-block; margin: 2px 2px; padding: 0 7px; white-space: nowrap; background: #ece9d8;
         border: 2px outset #f4f2ea; border-right-color: #8f8b7d; border-bottom-color: #8f8b7d; }
+.chip a { padding: 4px 0; }
 .xbox { display: block; position: relative; margin: 0 0 64px; padding: 16px 9px 10px; background: #fff; color: #000; text-align: center;
   text-decoration: none; font-size: 15px; line-height: 1.3; border: 2px solid; border-color: #fff #808080 #808080 #fff; box-shadow: 0 0 0 1px #000; }
 .xbox:visited { color: #000; } .xbox .burst { position: absolute; top: -28px; left: -20px; transform: rotate(-14deg); }
@@ -125,7 +126,8 @@ table.ls.plain .t, table.ls.nosize .s { display: none; }
 table.tree td { padding-top: 3px; padding-bottom: 3px; } table.tree .s { display: none; } table.ls td.t { white-space: nowrap; } table.tree tr.g td { padding-top: 9px; }
 table.tree tr.grp td.n a, table.tree tr.grp td.n a:visited { color: #c0c; }
 @media (min-width: 601px) { table.tree tr.f + tr.g td { border-top: 1px solid #ddd; padding-top: 12px; } }
-table.tree .cnt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #555; }
+table.tree .cnt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #555;
+                  white-space: nowrap; }
 table.tree tr.f td.d { font-size: 16.5px; } table.tree .tw { color: #888; }
 table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #555; }
 @media (max-width: 900px) { table.tree td.m, table.tree th.m { display: none; } }
@@ -133,16 +135,14 @@ table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace;
   .page.root { display: flex; flex-direction: column; } .root .main { display: contents; }
   .root .aside { order: 1; display: flex; gap: 22px; padding: 30px 0 8px; } .root .aside .xbox { flex: 1; margin: 0; font-size: 14px; }
   .root .list, .root .after { order: 2; } .root .foot { order: 3; }
-  .hdr .cols, .after .secs { grid-template-columns: minmax(0, 1fr); } .hdr { padding: 8px 14px 6px; }
-  .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; }
-  .after .secs > section:nth-child(even):not(.wide) { border-left: 0; padding-left: 0; } }
+  .hdr { padding: 8px 14px 6px; } }
 @media (max-width: 600px) {
   table.tree tr.f { padding: 3px 0 3px 18px; border-bottom: 0; } table.tree tr.f .tw { display: none; }
   table.tree tr.g { border-bottom: 0; border-top: 1px solid #000; margin-top: 10px; padding-top: 6px; }
   table.tree tr.h + tr.g { border-top: 0; margin-top: 0; } }
 .in.soon { color: #555; }
 .in { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; margin: 1px 0 3px; color: #444; }
-.tagok { color: #060; } .tagpart { color: #a60; } .tagdraft { color: #a00; }
+.tagok { color: #060; } .tagpart { color: #965800; } .tagdraft { color: #a00; }
 hr { border: 0; border-top: 1px solid #000; margin: 10px 0; }
 .page.wide { max-width: 1080px; }
 .phead h1 { font-size: 32px; margin: 16px 0 0; line-height: 1.15; }
@@ -150,6 +150,7 @@ hr { border: 0; border-top: 1px solid #000; margin: 10px 0; }
 .phead > p { max-width: 36em; margin: 6px 0; } .phead { margin-bottom: 12px; }
 dl.facts { display: grid; grid-template-columns: 6.2em 1fr; column-gap: 10px; row-gap: 1px; margin: 0 0 6px; font-size: 15.5px; max-width: 46em; }
 dl.facts dt { font-variant: small-caps; letter-spacing: .3px; color: #333; } dl.facts dd { margin: 0; }
+dl.facts dd > a { white-space: nowrap; }  /* a linked function name never breaks at its hyphen */
 table.ls td { padding-top: 2px; padding-bottom: 2px; } table.ls tr.soon td { color: #666; }
 table.ls tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
 nav.toc { font-size: 16px; line-height: 1.6; margin: 14px 0 0; padding: 6px 0 7px; border-top: 1px solid #000; border-bottom: 1px solid #000; }
@@ -172,7 +173,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; 
 pre { background: #f6f6f2; border: 1px solid #c9c9c0; padding: 9px 11px; overflow-x: auto; font-size: 13.5px; line-height: 1.42; margin: 8px 0; }
 pre code { font-size: inherit; color: #111; }
 pre .kw { color: blue; font-weight: bold; } pre .pp { color: darkblue; font-weight: bold; } pre .bi { color: darkblue; }
-pre .ty { color: darkgreen; } pre .cl { color: teal; } pre .fn { color: black; font-weight: bold; }
+pre .ty { color: darkgreen; } pre .cl { color: #007373; } pre .fn { color: black; font-weight: bold; }
 pre .st { color: #c00000; } pre .sc { color: darkmagenta; } pre .cm { color: brown; font-style: italic; }
 pre .nu { color: purple; } pre .op { color: darkred; } pre .out { color: #555; }
 pre.algo { background: #fff; border: 0; border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 14px; line-height: 1.55; padding: 8px 4px; }
@@ -188,9 +189,13 @@ details.code > pre { margin: 0; border: 0; border-top: 1px solid #000; max-heigh
 button.copy { font: inherit; font-size: 13px; cursor: pointer; }
 table.res { border-collapse: collapse; font-size: 16px; margin: 10px 0 6px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
 table.res th, table.res td { text-align: left; padding: 3px 18px 3px 0; font-weight: normal; border: 0; }
-table.res thead th { border-bottom: 1px solid #000; font-weight: bold; } table.res tbody th { white-space: nowrap; }
+table.res thead th { border-bottom: 1px solid #000; font-weight: bold; } table.res tbody th { white-space: normal; }
+table.res td { white-space: nowrap; }
 table.res tbody.grp tr:last-child > * { border-bottom: 1px solid #999; }
-td.pass { color: #060; } td.part { color: #a60; } td.fail { color: #a00; }
+td.pass { color: #060; } td.part { color: #965800; } td.fail { color: #a00; }
+table.res td.why { white-space: normal; font-size: 15px; min-width: 16em; }
+table.res .cn { font-weight: normal; font-size: 13.5px; }
+table.res th .small { font-size: 13px; }
 p.cap, .fa figcaption { font-size: 14px; color: #333; margin: 4px 0; }
 .readme table:not(.res) { border-collapse: collapse; } .readme table:not(.res) th, .readme table:not(.res) td { border: 1px solid #000; padding: 3px 9px; }
 .small { font-size: 14px; color: #333; }
@@ -199,12 +204,27 @@ p.cap, .fa figcaption { font-size: 14px; color: #333; margin: 4px 0; }
 .langs { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; margin: 0 0 4px; } .langs b { background: #fff176; padding: 0 3px; }
 pre.file { counter-reset: ln; padding-left: 6px; }
 pre.file .l::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 2.6em; margin-right: 1.2em; text-align: right;
-  color: #999; -webkit-user-select: none; user-select: none; }
+  color: #6b6b6b; -webkit-user-select: none; user-select: none; }
 pre.file .l:target { background: #fff176; }
 .fbot { font-size: 15px; }
-.foot { margin-top: 40px; border-top: 1px solid #000; padding-top: 8px; font-size: 13.5px; color: #333; }
+.foot { margin-top: 40px; border-top: 1px solid #000; padding-top: 8px; font-size: 14px; color: #333; }
+pre.wrap { white-space: pre-wrap; } [hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .top :focus-visible { outline-color: #ff0; }
+.back:focus-visible, .index a:focus-visible { text-decoration: underline; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: #fff; padding: 2px 6px; z-index: 1; }
+.jump { display: none; font-size: 16px; margin: 4px 0 0; } @media (max-width: 760px) { .jump { display: block; } }
+#find { font-size: 16px; margin: 10px 0 2px; } #find label { margin-right: 10px; white-space: nowrap; }
+#find input, #find select, #find button { font: inherit; font-size: 15px; }
+#find input[type=search] { max-width: 100%; }
+#fs { margin: 4px 0 0; font-size: 15px; min-height: 1.2em; } .in.kn { color: #555; }
+@media (max-width: 1100px) {
+  .after .secs { grid-template-columns: minmax(0, 1fr); }
+  .after .secs > section:nth-child(even):not(.wide) { border-left: 0; padding-left: 0; } }
 @media (max-width: 1000px) {
-  .fa { grid-template-columns: minmax(0, 1fr); } .fa .col { position: static; margin-top: 12px; } }
+  .fa { grid-template-columns: minmax(0, 1fr); } .fa .col { position: static; margin-top: 12px; }
+  .hdr .cols { grid-template-columns: minmax(0, 1fr); }
+  .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; } }
 @media (max-width: 600px) {
   .page { padding: 0 14px 40px; } .index { font-size: 19px; }
   .phead h1 { font-size: 28px; } .phead .lead { font-size: 18.5px; }
@@ -220,8 +240,22 @@ pre.file .l:target { background: #fff176; }
   .flowwrap, .readme pre, details.code, pre.file { margin-left: -14px; margin-right: -14px; }
   details.code, pre.file { border-left: 0; border-right: 0; } pre.file { font-size: 12.5px; } pre.file .l::before { width: 2em; margin-right: .8em; }
   pre.algo { font-size: 12.5px; padding: 8px 14px; } pre.algo i::before { content: "\\A    "; }
-  table.res { font-size: 14.5px; width: 100%; } table.res th, table.res td { padding-right: 8px; } table.res tbody th { white-space: normal; }
+  table.res { font-size: 14.5px; width: 100%; } table.res th, table.res td { padding-right: 8px; }
+  table.res, table.res thead, table.res tbody { display: block; }
+  table.res tr { display: grid; grid-template-columns: repeat(var(--n), max-content) minmax(0, 1fr); column-gap: 16px; }
+  table.res thead th:first-child, table.res th.whyh, table.res td:empty { display: none; }
+  table.res thead th, table.res tbody th, table.res td[colspan], table.res td.why { grid-column: 1 / -1; }
+  table.res td[data-c]::before { content: attr(data-c) " "; color: #444; }
+  table.res td.why { min-width: 0; font-size: 14px; color: #333; padding: 0 0 6px; }
   nav.pn { font-size: 15px; line-height: 1.7; } }
+@media print {
+  body { font-size: 11.5pt; }
+  .top { background: none; color: #000; padding: 0 0 4px; border-bottom: 1.5pt solid #000; }
+  .top a, .top a:visited, .top .name a, .top .name a:visited { color: #000; }
+  .stripe, .back, a.up, .acts, button.copy, .fbot, .root .aside, nav.pn, .jump, #find { display: none; }
+  pre, details.code > pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: none; overflow: visible; }
+  h2, h3, .sec, summary { break-after: avoid; } svg.flow, table.res tr { break-inside: avoid; }
+  a { color: #000; } }
 """
 
 # Two boxes beside the introduction on the first page: the author's other free sites.
@@ -244,6 +278,78 @@ SIDE_BOXES = (
     '<span>Core ML exam and interview questions, each with the best way to answer it and the best free reading.</span>'
     '<span>About 800 questions in 12 topics.</span>' + GO + '</a>'
 )
+
+FINDER_JS = """
+(function () {
+  var data = JSON.parse(document.getElementById('fdata').textContent);
+  var table = document.querySelector('table.tree'); if (!table) return;
+  var form = document.createElement('div'); form.id = 'find';
+  var opts = data.models.map(function (m) {
+    var tried = 0;
+    for (var id in data.rows) if (data.rows[id].r[m] === 'pass' || data.rows[id].r[m] === 'fail') tried++;
+    return '<option value="' + m + '">' + data.names[m] + ' (tried on ' + tried + ')</option>'; }).join('');
+  form.innerHTML = '<label>Search <input type="search" id="fq" size="30" ' +
+    'placeholder="compact, undo, /rewind, permission"></label> ' +
+    '<label>Model <select id="fm"><option value="">Any</option>' + opts + '</select></label> ' +
+    '<label id="fhl" hidden><input type="checkbox" id="fh"> Hide failed and not tried</label> ' +
+    '<button type="button" id="fr">Reset</button><p id="fs" role="status"></p>';
+  table.closest('.lswrap').before(form);
+  var q = document.getElementById('fq'), m = document.getElementById('fm'), h = document.getElementById('fh');
+  var words = {pass: ['passed', 'tagok'], fail: ['failed', 'tagpart'], 'try': ['not tried', 'tw'],
+               none: ['no model needed', 'tw']};
+  var rows = [].slice.call(table.querySelectorAll('tr'));
+  rows.forEach(function (tr) { var t = tr.querySelector('td.t'); if (t) tr.dataset.t = t.innerHTML; });
+  function update(push) {
+    var text = q.value.trim().toLowerCase(), terms = text ? text.split(/\\s+/) : [];
+    var model = m.value, shown = 0, all = 0;
+    var count = {pass: 0, fail: 0, 'try': 0, none: 0};
+    document.getElementById('fhl').hidden = !model;
+    rows.forEach(function (tr) {
+      var id = tr.dataset.id, row = id && data.rows[id], t = tr.querySelector('td.t'), d = tr.querySelector('td.d');
+      if (!row) {
+        if (tr.classList.contains('g') && !tr.classList.contains('grp')) tr.hidden = !!(terms.length || model);
+        return;
+      }
+      all++;
+      var inWords = terms.every(function (w) { return row.words.indexOf(w) >= 0; });
+      var inKnown = !inWords && terms.length &&
+        terms.every(function (w) { return (row.words + ' ' + row.known_lc).indexOf(w) >= 0; });
+      var r = model ? row.r[model] : '';
+      var ok = (inWords || inKnown) && !(model && h.checked && (r === 'fail' || r === 'try'));
+      tr.hidden = !ok; if (ok) { shown++; if (model) count[r]++; }
+      var k = d.querySelector('.kn'); if (k) k.remove();
+      if (ok && inKnown) {
+        var known = row.known.replace(/[<&]/g, '');
+        d.insertAdjacentHTML('beforeend', '<span class="in kn">known as: ' + known + '</span>');
+      }
+      t.innerHTML = model ? '<span class="' + words[r][1] + '">' + words[r][0] + '</span>' : tr.dataset.t;
+    });
+    rows.forEach(function (tr) {  // a group heading shows while any of its rows does
+      if (!tr.classList.contains('grp')) return;
+      var g = tr.dataset.id, any = rows.some(function (x) {
+        return x.dataset.id && x.dataset.id.indexOf(g + '/') === 0 && !x.hidden; });
+      tr.hidden = !!(terms.length || model) && !any; });
+    table.querySelectorAll('tr.soon').forEach(function (tr) { tr.hidden = !!(terms.length || model); });
+    var s = '';
+    if (model) s = 'On ' + data.names[model] + ', ' + count.pass + ' passed every real-model case, ' +
+      count.fail + ' failed at least one, ' +
+      count['try'] + ' were not tried and ' + count.none + ' call no model.';
+    if (terms.length) {
+      s += (s ? ' ' : '') + 'Showing ' + shown + ' of ' + all + ' pages for \\u201c' + q.value.trim() + '\\u201d.';
+    }
+    document.getElementById('fs').textContent = s;
+    if (push !== false) {
+      var u = new URLSearchParams(); if (text) u.set('q', q.value.trim()); if (model) u.set('model', model);
+      history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); }
+  }
+  var u = new URLSearchParams(location.search);
+  if (u.get('q')) q.value = u.get('q'); if (u.get('model') && data.names[u.get('model')]) m.value = u.get('model');
+  q.addEventListener('input', update); m.addEventListener('change', update); h.addEventListener('change', update);
+  document.getElementById('fr').addEventListener('click', function () {
+    q.value = ''; m.value = ''; h.checked = false; update(); });
+  if (q.value || m.value) update(false);
+})();
+"""
 
 COPY_JS = """
 document.addEventListener('click', function (e) {
@@ -322,20 +428,23 @@ def verified_status(d):
     return "draft", "draft, tests not passing in all three languages"
 
 
-def tested(d):
-    # The "Tested" cell of a listing row: scripted result, then how many real models passed every case.
+def tested(d, href=""):
+    # The "Tested" cell of a listing row: scripted result, then how many real models passed every case,
+    # linked to the page's results so phones and keyboards reach what the tooltip says.
     if not d.is_dir() or not is_function_dir(d):
         return ""
     kind, _ = verified_status(d)
     if kind != "ok":
         return '<span class="tagdraft" title="The scripted cases do not yet pass in all three languages.">draft</span>'
     clean, tried = real_models(d)
-    models = " &middot; %d/%d models" % (clean, tried) if tried else ""
     title = "Every scripted case passes in Python, TypeScript and Rust."
+    models = ""
     if tried:
         title += " Real models: %s." % models_text(d)
-    return '<span class="%s" title="%s">pass%s</span>' % ("tagpart" if clean < tried else "tagok", title,
-                                                           models.replace(" &middot; ", "<br>"))
+        count = "%d/%d models" % (clean, tried)
+        count = '<a href="%s#how-it-was-tested">%s</a>' % (href, count) if href else count
+        models = '<br><span class="%s">%s</span>' % ("tagpart" if clean < tried else "tagok", count)
+    return '<span title="%s"><span class="tagok">pass</span>%s</span>' % (html.escape(title), models)
 
 
 def describe(path):
@@ -482,11 +591,12 @@ def page(title, body, depth, back=None, about="", cls="", head=""):
 %s
 <style>%s</style>
 </head><body>
+<a class="skip" href="#content">Skip to content</a>
 <header class="top">
 <%s class="name"><a href="%s">%s</a></%s>
 <p class="by">%s</p>
 </header><div class="stripe"></div>
-<main class="page%s">
+<main class="page%s" id="content">
 %s
 %s
 <footer class="foot">%s Site built %s.</footer>
@@ -537,7 +647,8 @@ def fenced_block(match):
         lines = call_example_lines(code)
     else:
         lines = colour_lines(code, language)
-    return '<pre><code class="language-%s">%s</code></pre>' % (language, "\n".join(lines))
+    wrap = ' class="wrap"' if language == "text" else ""  # a prompt is prose: wrap it, copy it unchanged
+    return '<pre tabindex="0"%s><code class="language-%s">%s</code></pre>' % (wrap, language, "\n".join(lines))
 
 
 SHELL_WORDS = {"if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "case", "esac", "export", "exit"}
@@ -604,72 +715,189 @@ def code_block(path):
     name = html.escape(path.name)
     return ('<details class="code"><summary><b>%s</b> <span class="meta">%s, %d lines</span><span class="acts">'
             '<button class="copy">Copy</button> <a href="%s" download>download</a> <a href="%s.html">view</a></span></summary>'
-            '<pre><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name,
+            '<pre tabindex="0"><code>%s</code></pre></details>' % (name, LANGUAGES[path.suffix], lines, name, name,
                                                       "\n".join(colour_lines(text, path.suffix))))
 
 
 def verified_block(d):
+    # The results: the scripted cases, then one row per real model with each case's runs passed and, from the run
+    # log, what happened when a run failed. The three languages are one count unless they disagree.
     v = d / "VERIFIED"
     if not v.exists():
         return '<p class="tagdraft"><b>Tests not passing yet.</b> This page is a draft until the tests pass in all three languages.</p>'
     text = v.read_text()
-    names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
-    def cells(by_lang):
-        out = ""
-        for lang in names:
-            a, b = by_lang.get(lang, (0, 0))
-            out += '<td class="%s">%s</td>' % ("pass" if a == b and b else "part" if a else "fail", "%d of %d" % (a, b) if b else "-")
-        return out
     line = next((l for l in text.splitlines() if l.startswith("scripted: ")), "")
     scripted = dict((lang, (int(a), int(b))) for lang, a, b in re.findall(r"(python|typescript|rust) (\d+)/(\d+)", line))
-    rows, notes, cases_seen = [], {}, []
-    stale = 0
-    for block in [b for b in re.split(r"\n(?=live: )", text) if b.startswith("live: ")]:
-        lines = block.splitlines()
-        model = lines[0][6:].replace("-Q4_K_M.gguf", "").replace(".gguf", "")
-        if block_stale(d, block) and re.search(r"^\s+\w+\s+\d+/\d+\s", block, re.M):
-            model, stale = model + " *", stale + 1
-        notes = dict(m.groups() for m in (re.match(r"\s+(settings|date|server|n_ctx): (.*)", l) for l in lines[1:]) if m)
-        cases = {}
-        for l in lines[1:]:
-            m = re.match(r"\s+(python|typescript|rust)\s+(\d+)/(\d+)\s+(.*)", l)
-            if m:
-                cases.setdefault(m.group(4), {})[m.group(1)] = (int(m.group(2)), int(m.group(3)))
-        for case, by_lang in cases.items():
-            cases_seen += [case] if case not in cases_seen else []
-            rows.append((model, case, cells(by_lang)))
-    one = len(cases_seen) == 1  # the usual shape: one real-model case, so name it once above the table
+    blocks = sorted(live_blocks(d), key=model_rank)
+    cases = []
+    for block in blocks:
+        cases += [c for c in block_cases(block) if c not in cases]
     out = ['<p><b>Scripted model:</b> A fake model plays back fixed replies. Each language must return exactly the expected '
            'result and send exactly the expected requests. <b>Real models:</b> The same function runs several times on small '
            'local models; the check is on what the function did, not on the wording.</p>']
-    if rows:
-        out.append('<p class="cap">%s Real-model rows count runs passed.</p>'
-                   % ("Real-model case: <i>%s</i>." % html.escape(cases_seen[0]) if one else "Each real-model row is one case."))
-    body = '<tbody class="grp"><tr><th scope="row">Scripted cases</th>%s</tr></tbody>' % cells(scripted) if scripted else ""
-    body += "<tbody>%s</tbody>" % "".join('<tr><th scope="row">%s</th>%s</tr>' % (
-        html.escape(model if one else "%s: %s" % (model, case)), c) for model, case, c in rows)
-    out.append('<table class="res"><thead><tr><th></th>%s</tr></thead>%s</table>'
-               % ("".join('<th scope="col">%s</th>' % n for n in names.values()), body))
-    if not rows:
+    if len(cases) == 1:
+        out.append('<p class="cap">Real-model case: <i>%s</i>. Each cell counts the runs that passed.</p>'
+                   % html.escape(cases[0]))
+    head = "".join('<th scope="col">%s</th>' % ("Runs passed" if len(cases) == 1 else
+                                                 'Case %d<br><i class="cn">%s</i>' % (n + 1, html.escape(c)))
+                   for n, c in enumerate(cases)) or '<th scope="col">Result</th>'
+    body = ('<tbody class="grp"><tr><th scope="row">Scripted cases</th><td class="%s" colspan="%d">%s</td>%s</tr>'
+            '</tbody>'
+            % ("pass" if scripted and all(a == b for a, b in scripted.values()) else "fail", max(len(cases), 1),
+               scripted_words(scripted), "<td></td>" if cases else ""))
+    body += "<tbody>%s</tbody>" % "".join(model_row(d, block, cases) for block in blocks)
+    out.append('<div class="lswrap"><table class="res" style="--n: %d"><thead><tr><th scope="col">%s</th>%s%s</tr>'
+               '</thead>'
+               '%s</table></div>'
+               % (max(len(cases), 1), "Model" if blocks else "", head,
+                  '<th scope="col" class="whyh">What happened</th>' if blocks else "", body))
+    if not blocks:
         out.append('<p class="cap">Real models: none needed. This function never calls a model.</p>'
                    if not json.loads((d / "test" / "scenarios.json").read_text()).get("live") else
                    '<p class="cap">Real models: not run yet.</p>')
     else:
-        out.append('<p class="cap">%s</p>' % html.escape("; ".join(
-            x for x in (notes.get("server", ""), "context %s tokens" % notes["n_ctx"] if notes.get("n_ctx") else "",
-                        notes.get("settings", ""), notes.get("date", "")) if x)))
-    if stale:
+        out.append('<p class="cap">%s</p>' % html.escape(run_setup(blocks)))
+        rel = d.relative_to(ROOT).as_posix()
+        out.append('<p class="cap"><b>On your model:</b> <code>python3 tools/run_tests.py --live --runs 3 --lang py '
+                   '%s</code> '
+                   'runs these cases on your own server and keeps every request and reply with '
+                   '<code>--log-dir runs</code> '
+                   '(<a href="../../#test-it-with-your-own-model">how to point it at your server</a>).</p>' % rel)
+    if any(block_stale(d, b) for b in blocks):
         out.append('<p class="cap">* Run on an earlier version of the code. The scripted cases are always for the '
                    'code on this page; real-model runs are repeated only when a model is at hand.</p>')
     skips = rust_skips(d)
     if skips:
         out.append('<p class="cap">Not run in Rust, because Rust\'s types cannot hold such input (a negative number, '
                    'or a value of the wrong type): %s.</p>' % "; ".join("<i>%s</i>" % html.escape(n) for n in skips))
-    if rows:
-        out.append(run_logs_caption(d))
     out.append('<p class="cap">Cases: <a href="test/scenarios.json.html">test/scenarios.json</a>. '
                'Run them: <code>python3 tools/run_tests.py %s</code></p>' % d.relative_to(ROOT).as_posix())
     return "\n".join(out)
+
+
+def block_cases(block):
+    # {case: {language: (passed, runs)}} from one live block of VERIFIED, cases in the order recorded.
+    cases = {}
+    for m in re.finditer(r"^\s+(python|typescript|rust)\s+(\d+)/(\d+)\s+(.*)$", block, re.M):
+        cases.setdefault(m.group(4), {})[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+    return cases
+
+
+def scripted_words(scripted):
+    # "37 of 37 in each language", or each language's count when they differ.
+    if not scripted:
+        return "-"
+    if len(set(scripted.values())) == 1 and len(scripted) == 3:
+        a, b = next(iter(scripted.values()))
+        return "%d of %d in each language" % (a, b)
+    names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
+    return ", ".join("%s %d of %d" % (names[k], a, b) for k, (a, b) in scripted.items())
+
+
+def model_row(d, block, cases):
+    # One results row: the model (linked to the file tested), its log, each case's count, and what happened.
+    name = re.match(r"live: (\S+)", block).group(1)
+    stem = re.sub(r"\.gguf$", "", name)
+    log_path = d / "test" / "runs" / (stem + ".json")
+    log = json.loads(log_path.read_text()) if log_path.exists() else None
+    source = model_sources().get(name)
+    label = html.escape(model_name(block)) + (" *" if block_stale(d, block) else "")
+    if source:
+        label = '<a href="https://huggingface.co/%s/blob/%s/%s">%s</a>' % (source[1], source[2], source[3], label)
+    if log:
+        label += ' <a class="small" href="test/runs/%s.json.html">log</a>' % html.escape(stem)
+    counts, reasons = block_cases(block), []
+    cells = ""
+    for n, case in enumerate(cases):
+        by_lang = counts.get(case)
+        if not by_lang:
+            cells += "<td>-</td>"
+            continue
+        passed, runs = sum(a for a, _ in by_lang.values()), sum(b for _, b in by_lang.values())
+        cls = "pass" if passed == runs else "part" if passed else "fail"
+        same = len(set(by_lang.values())) == 1
+        a, b = next(iter(by_lang.values()))
+        names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
+        words = "%d of %d" % (a, b) if same else ", ".join(
+            "%s %d of %d" % (names[k], x, y) for k, (x, y) in by_lang.items())
+        case_tag = ' data-c="%s"' % ("Case %d" % (n + 1) if len(cases) > 1 else "Runs passed")  # phones show it
+        cells += '<td class="%s"%s>%s</td>' % (cls, case_tag, words)
+        if passed < runs:
+            why = failure_reason(log, case) if log else ""
+            reasons.append(("<i>Case %d.</i> " % (n + 1) if len(cases) > 1 else "") + (why or "Failed."))
+    if not reasons:
+        happened = "Passed every run."
+    elif not log:
+        happened = "Counts only; this run was made before logs were kept."
+    else:
+        happened = " ".join(reasons)
+    return '<tr><th scope="row">%s</th>%s<td class="why">%s</td></tr>' % (label, cells, happened)
+
+
+def failure_reason(log, case):
+    # The most common reason a run of this case failed, in words, from the run log.
+    reasons = {}
+    for run in log.get("runs", []):
+        if run.get("case") == case and not run.get("passed"):
+            why = run_reason(run)
+            reasons[why] = reasons.get(why, 0) + 1
+    if not reasons:
+        return ""
+    text = max(reasons, key=reasons.get)
+    others = len(reasons) - 1
+    more = " Other runs failed in %d other way%s; see the log." % (others, "" if others == 1 else "s") if others else ""
+    return text + more
+
+
+def run_reason(run):
+    # One failed run in words: a model that never called the tool it was given, or the check that failed.
+    calls = run.get("calls") or []
+    offered = any(isinstance(c.get("request"), dict) and c["request"].get("tools") for c in calls)
+    called = any('"tool_calls"' in json.dumps(c.get("reply")) and not re.search(r'"tool_calls": (null|\[\])',
+                 json.dumps(c.get("reply"))) for c in calls)
+    if offered and not called:
+        return "The model never called a tool; it answered in text."
+    return check_words(run.get("failure") or "")
+
+
+def check_words(message):
+    # A failed check from tools/run_tests.py ("result.answer contains \"8443\" failed (got ...)") as a sentence.
+    def clip(value):
+        return "<code>%s</code>" % html.escape(value if len(value) <= 80 else value[:77] + "...")
+    m = re.match(r"^(\S+) (\w+) (.*) failed \(got (.*)\)$", message, re.S)
+    if m:
+        path, op, want, got = m.groups()
+        field = clip(path[7:] if path.startswith("result.") else path)
+        phrase = {"equals": "was not what the case expects", "not_equals": "should differ from " + clip(want),
+                  "contains": "should contain " + clip(want), "contains_i": "should contain " + clip(want),
+                  "not_contains": "should not contain " + clip(want), "matches": "should match " + clip(want),
+                  "lte": "should be at most " + clip(want), "gte": "should be at least " + clip(want),
+                  "len_lte": "should have at most %s items" % clip(want),
+                  "len_gte": "should have at least %s items" % clip(want),
+                  "len_equals": "should have exactly %s items" % clip(want), "absent": "should be absent"}.get(op, op)
+        return "The result's %s %s; it was %s." % (field, phrase, clip(got))
+    m = re.match(r"^(\S+): not present$", message)
+    if m:
+        return "The result has no %s." % clip(m.group(1)[7:] if m.group(1).startswith("result.") else m.group(1))
+    m = re.match(r"^driver returned an error: (.*)$", message, re.S)
+    if m:
+        return "The function returned the error %s." % clip(m.group(1))
+    m = re.match(r"^timed out after (\d+)s$", message)
+    if m:
+        return "The run timed out after %s seconds." % m.group(1)
+    return html.escape(message[:160]) or "Failed."
+
+
+def run_setup(blocks):
+    # "llama.cpp b13368-...; context 16384 tokens; temperature 0, ...; 2026-12-07 to 2026-12-18" over all the rows.
+    notes = [dict(m.groups() for m in re.finditer(r"^\s+(settings|date|server|n_ctx): (.*)$", b, re.M)) for b in blocks]
+    servers = sorted({n.get("server", "") for n in notes} - {""})
+    dates = sorted({n.get("date", "")[:10] for n in notes} - {""})
+    ctx = sorted({n.get("n_ctx", "") for n in notes} - {""})
+    settings = sorted({n.get("settings", "") for n in notes} - {""})
+    when = dates[0] if len(dates) == 1 else "%s to %s" % (dates[0], dates[-1]) if dates else ""
+    return "; ".join(x for x in (" and ".join(servers), "context %s tokens" % " or ".join(ctx) if ctx else "",
+                                 " / ".join(settings), when) if x)
 
 
 # ---- flowcharts -----------------------------------------------------------
@@ -741,10 +969,11 @@ def flow_box(kind, cx, cy, w, h):
 
 def flow_path(points, arrow=True):
     d = "M" + " L".join("%.1f %.1f" % p for p in points)
-    return '<path d="%s" fill="none"%s/>' % (d, ' marker-end="url(#arr)"' if arrow else "")
+    return '<path d="%s" fill="none"%s/>' % (d, ' marker-end="url(#arr%d)"' % len(FLOWS) if arrow else "")
 
 
 def flowchart_block(match):
+    FLOWS.append(1)  # first, so this chart's arrows and its marker share one id
     items = flow_parse(match.group(1))
     has_loop = any(i["kind"] == "loop" for i in items)
     has_side = any(i["side"] and i["side"]["kind"] != "exit" for i in items)
@@ -818,7 +1047,6 @@ def flowchart_block(match):
         prev = None if kind == "end" else (bottom, down_label)
         y += row_h + ROW_GAP
     height = y - ROW_GAP + 8
-    FLOWS.append(1)
     ids = "flow%d-title flow%d-desc" % (len(FLOWS), len(FLOWS))
     said = []
     for item in items:
@@ -834,10 +1062,11 @@ def flowchart_block(match):
     words = ('<title id="%s">Flowchart of %s</title><desc id="%s">%s</desc>'
              % (ids.split()[0], html.escape(start), ids.split()[1], html.escape(" ".join(said))))
     svg = ('<svg class="flow" viewBox="0 0 %d %d" width="%d" role="img" aria-labelledby="%s" %s>%s'
-           '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+           '<defs><marker id="arr%d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
+           'orient="auto">'
            '<path d="M0 1 L10 5 L0 9 z" fill="#000"/></marker></defs>'
            '<g stroke="#000" stroke-width="1.4">%s</g><g fill="#fff" stroke="#000" stroke-width="1.4">%s</g>'
-           % (width, height, width, ids, FLOW_FONT, words, "".join(lines), ""))
+           % (width, height, width, ids, FLOW_FONT, words, len(FLOWS), "".join(lines), ""))
     # shapes hold both outlines and text: outlines white-filled with black stroke, text black without stroke
     body = ""
     for shape in shapes:
@@ -907,6 +1136,11 @@ def render_readme(d):
     if tested_text(d):
         details = ' (<a href="#how-it-was-tested">details</a>)' if 'id="how-it-was-tested"' in body else ""
         facts.append(("Tested", tested_text(d) + details))
+    works, named_by = relations(d)
+    if works:
+        facts.append(("Works with", function_links(works)))
+    if named_by:
+        facts.append(("Named by", function_links(named_by)))
     if facts:  # a group page has no facts of its own; its date goes in the line under the listing
         facts.append(("Updated", '<time datetime="%s">%s</time> by <a href="https://shreyanbasuray.com/" rel="author">'
                                  'Shreyan Basu Ray</a>' % (date, date)))
@@ -915,6 +1149,33 @@ def render_readme(d):
                  '<dl class="facts">%s</dl>' % "".join("<dt>%s</dt><dd>%s</dd>" % f for f in facts) if facts else ""))
     article = '<article class="readme%s">%s</article>' % (" num" if contents else "", body) if body.strip() else ""
     return header, contents, article, neighbours(d)
+
+
+INTEGRATION = {}  # function directory -> the functions its llms.txt Integration section names, filled once
+
+
+def relations(d):
+    # (functions d's Integration notes name, functions whose notes name d). A mention is a path
+    # (02-context/compact), a name in backticks (`compact`, `session_resume`) or a call in code (auto_compact(...)).
+    if not INTEGRATION:
+        dirs = [f for f in sorted(ROOT.glob("0*/*")) if is_function_dir(f) and (f / "llms.txt").exists()]
+        for f in dirs:
+            notes = (f / "llms.txt").read_text().partition("\n## Integration")[2].partition("\n## ")[0]
+            INTEGRATION[f] = [g for g in dirs if g != f and mentions(notes, g)]
+    return INTEGRATION.get(d, []), [f for f, named in INTEGRATION.items() if d in named]
+
+
+def mentions(notes, g):
+    stem = re.escape(g.name.replace("-", "_"))
+    path = re.escape(g.relative_to(ROOT).as_posix())
+    return re.search(r"%s\b|`(%s|%s)(`|\()|\b%s\(" % (path, re.escape(g.name), stem, stem), notes) is not None
+
+
+def function_links(dirs):
+    # Links to other function pages, each with its description as the tooltip, from a page two levels down.
+    return " &middot; ".join('<a href="../../%s/" title="%s">%s</a>' % (
+        g.relative_to(ROOT).as_posix(), html.escape(re.sub(r"<[^>]+>", "", row_text(g))), html.escape(g.name))
+        for g in dirs)
 
 
 def decisions(body):
@@ -937,27 +1198,9 @@ def number_sections(body):
     if body.count("<h2>") < 3:
         return body, ""
     body = re.sub(r"<h2>(.*?)</h2>", mark, body)
-    return body, ('<nav class="toc" id="contents" aria-label="On this page"><b>On this page:</b> [&nbsp;%s&nbsp;]</nav>'
-                  % ' <span class="sep">|</span> '.join(links))
-
-
-def run_logs_caption(d):
-    # Links to test/runs/<model>.json, which hold every real-model run with each request and reply.
-    logged, unlogged = [], []
-    for block in live_blocks(d):
-        file = re.sub(r"\.gguf$", "", re.match(r"live: (\S+)", block).group(1)) + ".json"
-        if (d / "test" / "runs" / file).exists():
-            logged.append('<a href="test/runs/%s.html">%s</a>' % (html.escape(file), html.escape(model_name(block))))
-        else:
-            unlogged.append(html.escape(model_name(block)))
-    text = ""
-    if logged:
-        text += ("Run logs, with every request sent to the model, every reply, the result and why a run failed: %s."
-                 % " &middot; ".join(logged))
-    if unlogged:
-        text += (" " if text else "") + ("The runs on %s were made before logs were kept, so only their counts are recorded."
-                                        % joined(unlogged))
-    return '<p class="cap">%s</p>' % text
+    return body, ('<nav class="toc" id="contents" aria-label="On this page"><b>On this page:</b> '
+                  '<span aria-hidden="true">[&nbsp;</span>%s<span aria-hidden="true">&nbsp;]</span></nav>'
+                  % ' <span class="sep" aria-hidden="true">|</span> '.join(links))
 
 
 def live_blocks(d):
@@ -1001,18 +1244,18 @@ def joined(names):
 
 def models_text(d):
     # "every case passed on Qwen3.5 4B and Qwen3.5 9B, at least one failed on Qwen3.5 2B", naming every model.
-    blocks = live_blocks(d)
+    blocks = sorted(live_blocks(d), key=model_rank)
     good = [model_name(b) for b in blocks if block_passed(b)]
     bad = [model_name(b) for b in blocks if not block_passed(b)]
     parts = (["every case passed on " + joined(good)] if good else []) + \
-            (["at least one case failed on " + joined(bad)] if bad else [])
+            (["at least one failed on " + joined(bad)] if bad else [])
     stale = sum(block_stale(d, b) for b in blocks)
     if stale:
         parts.append("%s on an earlier version of the code" % ("that run was" if len(blocks) == 1 else
                                                                "all those runs were" if stale == len(blocks) else
                                                                "one of those runs was" if stale == 1 else
                                                                "%d of those runs were" % stale))
-    return ", ".join(parts)
+    return "; ".join(parts)
 
 
 def rust_skips(d):
@@ -1024,21 +1267,13 @@ def rust_skips(d):
 def models_line():
     # "Real models tested: Qwen3.5 2B, 4B and 9B · ...", from every VERIFIED file, so it updates after each run.
     # Each chip is one model family; each size links to the exact file tested, on Hugging Face (tools/models.tsv).
-    names = [re.match(r"live: (\S+)", b).group(1) for v in sorted(ROOT.glob("0*/*/VERIFIED")) for b in live_blocks(v.parent)]
+    names, order, families, files = model_families()
     sources = model_sources()
-    families, files = {}, {}
-    for name in names:
-        base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", name))
-        family, _, size = base.rpartition("-")
-        families.setdefault(family, {})[size] = families.get(family, {}).get(size, 0) + 1
-        files[(family, size)] = name
     if not families:
         return ""
-    order = sorted(families, key=lambda f: (-len(families[f]), -sum(families[f].values())))  # most sizes first
     parts = []
     for f in order:
-        sizes = sorted(families[f], key=lambda z: float(re.sub(r"[^\d.]", "", z) or 0))
-        links = [model_link(z, sources.get(files[(f, z)])) for z in sizes]
+        links = [model_link(z, sources.get(files[(f, z)])) for z in families[f]]
         joined = links[0] if len(links) == 1 else ", ".join(links[:-1]) + " and " + links[-1]
         parts.append('<span class="chip">%s %s</span>' % (html.escape(f), joined))
     quant = " All 4-bit (Q4_K_M), run on llama.cpp." if all("Q4_K_M" in n for n in names) else ""
@@ -1046,6 +1281,54 @@ def models_line():
             '<p class="models"><b>Tested column:</b> <i>pass</i> means every scripted case passes in Python, TypeScript '
             'and Rust. <i>3/5 models</i> means 3 of the 5 models tried on that function passed every real-model case. '
             'Each function was tried on its own set of models, named on its page with any failures.</p>')
+
+
+@functools.cache
+def model_families():
+    # (every live model name, families in chip order, {family: sizes, smallest first}, {(family, size): file}).
+    # Families with the most sizes come first, then the most runs; the results tables use the same order.
+    names = [re.match(r"live: (\S+)", b).group(1) for v in sorted(ROOT.glob("0*/*/VERIFIED")) for b in live_blocks(v.parent)]
+    counts, files = {}, {}
+    for name in names:
+        base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", name))
+        family, _, size = base.rpartition("-")
+        counts.setdefault(family, {})[size] = counts.get(family, {}).get(size, 0) + 1
+        files[(family, size)] = name
+    order = sorted(counts, key=lambda f: (-len(counts[f]), -sum(counts[f].values())))
+    sizes = {f: sorted(counts[f], key=lambda z: float(re.sub(r"[^\d.]", "", z) or 0)) for f in order}
+    return names, order, sizes, files
+
+
+def model_rank(block):
+    # Where a live block's model sits in the chip order, so every results table lists models the same way.
+    _, order, sizes, files = model_families()
+    ranked = [files[(f, z)] for f in order for z in sizes[f]]
+    name = re.match(r"live: (\S+)", block).group(1)
+    return ranked.index(name) if name in ranked else len(ranked)
+
+
+def finder(entries):
+    # Data for the search and model filter above the front-page listing. The script builds the controls, so without
+    # JavaScript the page is unchanged. Each row: its words to search, its "Known as" line, and per-model results.
+    _, order, sizes, files = model_families()
+    models = [files[(f, z)] for f in order for z in sizes[f]]
+    rows = {}
+    for g in [e for e in entries if e.is_dir() and visible(e)]:
+        for c in [c for c in sorted(g.iterdir()) if c.is_dir() and visible(c) and (c / "README.md").exists()]:
+            known = split_readme((c / "README.md").read_text())[2].replace("`", "")
+            blocks = {re.match(r"live: (\S+)", b).group(1): b for b in live_blocks(c)} if is_function_dir(c) else {}
+            has_live = is_function_dir(c) and bool(json.loads((c / "test" / "scenarios.json").read_text()).get("live"))
+            results = {}
+            for m in models:
+                b = blocks.get(m)
+                results[m] = ("pass" if block_passed(b) else "fail") if b else "try" if has_live else "none"
+            rows["%s/%s" % (g.name, c.name)] = {
+                "words": " ".join((c.name, re.sub(r"<[^>]+>", "", row_text(c)), g.name,
+                                   first_sentence(g / "README.md"))).lower(),
+                "known": known, "known_lc": known.lower(), "r": results}
+    names = {m: model_name("live: " + m) for m in models}
+    data = {"models": models, "names": names, "rows": rows}
+    return '<script type="application/json" id="fdata">%s</script>' % json.dumps(data).replace("</", "<\\/")
 
 
 def model_sources():
@@ -1062,21 +1345,30 @@ def model_link(size, source):
         return html.escape(size)
     sha, repo, rev, remote = source
     url = "https://huggingface.co/%s/blob/%s/%s" % (repo, rev, remote)
-    return '<a href="%s" title="Download from Hugging Face. SHA-256 %s">%s</a>' % (
-        html.escape(url), sha, html.escape(size))
+    return '<a href="%s" title="Download from Hugging Face. SHA-256 %s" aria-label="%s on Hugging Face">%s</a>' % (
+        html.escape(url), sha, html.escape(remote), html.escape(size))
 
 
 def tested_text(d):
-    # "Python 13/13, ... scripted cases; every case passed on 3 of 4 real models", or "" when there are no results.
+    # "37 of 37 scripted cases in each language. Every real-model case passed on ...; at least one failed on ...",
+    # or "" when there are no results.
     v = d / "VERIFIED"
     line = re.search(r"^scripted: (.+?)\s*\(", v.read_text(), re.M) if v.exists() else None
     if not line:
         return ""
-    text = line.group(1).replace("python", "Python").replace("typescript", "TypeScript").replace("rust", "Rust")
+    found = re.findall(r"(python|typescript|rust) (\d+)/(\d+)", line.group(1))
+    scripted = dict((k, (int(a), int(b))) for k, a, b in found)
+    if len(set(scripted.values())) == 1 and len(scripted) == 3:
+        text = "%d of %d scripted cases in each language" % next(iter(scripted.values()))
+    else:
+        names = {"python": "Python", "typescript": "TypeScript", "rust": "Rust"}
+        parts = ["%s %d of %d" % (names[k], a, b) for k, (a, b) in scripted.items()]
+        text = ", ".join(parts[:-1]) + " and " + parts[-1] + " scripted cases"
     skips = len(rust_skips(d))
-    rust = "; Rust leaves out %d case%s its types rule out" % (skips, "" if skips == 1 else "s") if skips else ""
-    models = "; real models: %s" % models_text(d) if live_blocks(d) else ""
-    return "%s scripted cases%s%s" % (html.escape(text), rust, html.escape(models))
+    if skips:
+        text += " (Rust leaves out %d case%s its types rule out)" % (skips, "" if skips == 1 else "s")
+    models = models_text(d).replace("every case passed", "every real-model case passed", 1) if live_blocks(d) else ""
+    return html.escape(text + (". " + models[0].upper() + models[1:] if models else ""))
 
 
 def pages_in(group):
@@ -1165,9 +1457,11 @@ def render_text(text, d):
     for i, key in enumerate(slots):
         text = text.replace(key, "\n\nSLOT%dSLOT\n\n" % i)
     body = markdown.markdown(text, extensions=["fenced_code", "tables", "sane_lists"])
+    body = re.sub(r"<table>(.*?)</table>", r'<div class="lswrap"><table>\1</table></div>', body, flags=re.S)
     body = re.sub(r'<pre><code class="language-(?:algorithm|pseudocode)">(.*?)</code></pre>', algorithm_block, body, flags=re.S)
     body = re.sub(r'<pre><code class="language-([\w+-]+)">(.*?)</code></pre>', fenced_block, body, flags=re.S)
     body = re.sub(r'<pre><code class="language-flowchart">(.*?)</code></pre>', flowchart_block, body, flags=re.S)
+    body = body.replace("<pre><code>", '<pre tabindex="0"><code>')  # untagged blocks scroll too: reachable by keyboard
     # ==highlight==, which may contain `code`, but never an == inside code: code spans are set aside first.
     spans = re.findall(r"<code>.*?</code>", body, re.S)
     body = re.sub(r"<code>.*?</code>", "\0", body, flags=re.S)
@@ -1191,10 +1485,11 @@ def planned_names(d):
     return re.findall(r"`([^`]+)`", found.group(1)) if found else []
 
 
-def row(cls, kind, name, date, size, test, about):
+def row(cls, kind, name, date, size, test, about, data_id=""):
     # One listing row. Columns: name, description, tested, last modified, and size where the listing has files.
-    return ('<tr class="%s"><td class="i">%s</td><td class="n">%s</td><td class="d">%s</td><td class="t">%s</td>'
-            '<td class="m">%s</td><td class="s">%s</td></tr>' % (cls, kind, name, about, test, date, size))
+    attr = ' data-id="%s"' % data_id if data_id else ""
+    return ('<tr class="%s"%s><td class="i">%s</td><td class="n">%s</td><td class="d">%s</td><td class="t">%s</td>'
+            '<td class="m">%s</td><td class="s">%s</td></tr>' % (cls, attr, kind, name, about, test, date, size))
 
 
 def root_tree(entries):
@@ -1211,12 +1506,13 @@ def root_tree(entries):
         count = (' <span class="cnt">(%d ready%s)</span>' % (len(inside), ", %d planned" % len(planned) if planned else "")
                  if planned or inside else "")
         rows.append(row("g grp", "[DIR]", '<a href="%s/">%s/</a>' % (p.name, p.name), content_date(p), "-", "",
-                           inline(first_sentence(p / "README.md")) + count))
+                           inline(first_sentence(p / "README.md")) + count, p.name))
         for n, c in enumerate(inside):
             last = n == len(inside) - 1 and not planned
             name = '<span class="tw">%s</span> <a href="%s/%s/">%s/</a>' % ("&boxur;&boxh;" if last else "&boxvr;&boxh;",
                                                                            p.name, c.name, c.name)
-            rows.append(row("f", "", name, content_date(c), "-", tested(c), row_text(c)))
+            rows.append(row("f", "", name, content_date(c), "-", tested(c, "%s/%s/" % (p.name, c.name)), row_text(c),
+                            "%s/%s" % (p.name, c.name)))
         if planned:
             rows.append(row("f soon", "", '<span class="tw">&boxur;&boxh;</span> <i>planned</i>', "", "", "",
                                " &middot; ".join(html.escape(n) for n in planned)))
@@ -1243,7 +1539,7 @@ def build_dir(d):
             viewable = p.suffix in TEXT_SUFFIXES
             link, label, kind = (p.name + ".html" if viewable else p.name), p.name, "[TXT]" if viewable else "[   ]"
         rows.append(row("", kind, '<a href="%s">%s</a>' % (html.escape(link), html.escape(label)), content_date(p),
-                           size_text(p), tested(p), describe(p)))
+                           size_text(p), tested(p, html.escape(link)), describe(p)))
 
     path_text = "/" + "/".join(parts) + ("/" if parts else "")
     head = ('<tr class="h"><th class="i"></th><th scope="col">Name</th><th class="d" scope="col">Description</th>'
@@ -1278,11 +1574,15 @@ def build_dir(d):
         above, _, below = text.partition("<!-- listing -->")
         tree, written, planned = root_tree(entries)
         cls = "root"
-        body = ('<div class="main">%s%s</div><div class="aside">%s</div><div class="list">%s<hr class="sep">'
+        body = ('<div class="main">%s<p class="jump"><a href="#list">&darr; Jump to the functions</a></p>%s</div>'
+                '<aside class="aside" aria-label="Other free sites by the author">%s</aside>'
+                '<div class="list" id="list">%s'
+                '<hr class="sep">'
                 '<div class="lswrap"><table class="ls tree">%s%s</table></div><hr class="sep"></div><div class="after"><div class="readme" id="about">%s</div>'
                 '<address>%s &middot; plain static HTML &middot; no tracking</address></div>'
-                % (index, intro_panel(above, d), SIDE_BOXES, models_line(), head, tree, below_sections(render_text(below, d)),
-                   ready_text(written, planned)))
+                % (index, intro_panel(above, d), SIDE_BOXES, models_line() + finder(entries), head, tree,
+                   below_sections(render_text(below, d)), ready_text(written, planned)))
+        body += "<script>%s</script>" % FINDER_JS
         alternates = [("text/plain", BASE_URL + "/llms.txt", "Guide to this site for AI assistants")]
     about = first_sentence(d / "README.md").replace("`", "") or "The files in %s." % path_text
     title = HOME_TITLE if not depth else "%s: %s - %s" % (parts[-1], about, SITE_TITLE)
@@ -1331,8 +1631,10 @@ def intro_panel(text, d):
     # The front page's introduction: the lead sentence, then two columns split at <!-- column -->.
     lead, _, rest = text.strip().partition("\n\n")
     left, _, right = rest.partition("<!-- column -->")
+    def heading(column):  # each column's bold first line is its heading, for screen readers too
+        return re.sub(r"\A\s*<p><strong>(.*?)</strong></p>", r"<h2>\1</h2>", column, count=1)
     return ('<div class="hdr"><p class="lead">%s</p><div class="cols"><div>%s</div><div>%s</div></div></div>'
-            % (md_inline(lead), render_text(left, d), render_text(right, d)))
+            % (md_inline(lead), heading(render_text(left, d)), heading(render_text(right, d))))
 
 
 def below_sections(body):
@@ -1356,7 +1658,8 @@ def file_view(d, p, parts, depth, about):
     langs = ""
     if p.suffix in LANGUAGES and "test" not in parts:
         summary = about[len(d.name) + 1:] if about.startswith(d.name + " ") else about  # "compact replaces ..." -> "replaces ..."
-        what = ('%s version of <a href="./"><code>%s</code></a>: %s %d lines, %d bytes.'
+        summary = summary[3:] if summary.startswith("is ") else "which " + summary  # "is a tool" -> "a tool"
+        what = ('%s version of <a href="./"><code>%s</code></a>, %s %d lines, %d bytes.'
                 % (LANGUAGES[p.suffix], html.escape(d.name), inline(summary), len(lines), p.stat().st_size))
         same = [d / (p.stem + s) for s in LANGUAGES if (d / (p.stem + s)).exists()]
         if len(same) > 1:

@@ -36,8 +36,10 @@ Tested building blocks for AI coding agents and chatbots that run on your own mo
 - **Versions:** Python 3.11 or later, Node 22 or later, Rust 1.88 or later. Every change is tested on Linux; the oldest and newest versions were checked on macOS.
 
 ```sh
-python3 tools/run_tests.py           # every test case, three languages
-python3 tools/check_rules.py --lint  # the coding rules and the linters
+# every test case, in all three languages
+python3 tools/run_tests.py
+# the coding rules and the linters
+python3 tools/check_rules.py --lint
 ```
 
 ## What is not tested
@@ -52,17 +54,23 @@ No rule set makes code flawless, and what a model replies is measured, not guara
 
 ## Test it with your own model
 
-Before you build on these, run the real-model cases against the model and server you will use. Clone [the repository](https://github.com/Shreyan1/llm-functions), start your server, run the line for it, then the tests. Python 3.11 alone is enough, since the model sees the same requests from all three languages.
+Before you build on these, run the real-model cases against the model and server you will use. Clone [the repository](https://github.com/Shreyan1/llm-functions), start your server, run the lines for it, then the tests. Python 3.11 alone is enough, since the model sees the same requests from all three languages.
 
 ```sh
 # llama.cpp
-export LLM_BASE_URL=http://localhost:8080/v1 LLM_MODEL=local
-# Ollama
-export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen3:4b
-# LM Studio
-export LLM_BASE_URL=http://localhost:1234/v1 LLM_MODEL=your-model
+export LLM_BASE_URL=http://localhost:8080/v1
+export LLM_MODEL=local
 
-python3 tools/run_tests.py --live --runs 3 --lang py
+# Ollama
+export LLM_BASE_URL=http://localhost:11434/v1
+export LLM_MODEL=qwen3:4b
+
+# LM Studio
+export LLM_BASE_URL=http://localhost:1234/v1
+export LLM_MODEL=your-model
+
+python3 tools/run_tests.py --live \
+    --runs 3 --lang py
 ```
 
 It ends with a summary of which functions passed every run on your model. Add `--log-dir runs` to keep every request and reply, so you can see why a case failed. Add a function's folder, such as `05-tools/edit-file`, to test only that one. Nothing in the repository is changed.
@@ -77,7 +85,7 @@ This site is written to be read by AI assistants as well as people. [`llms.txt`]
 
 To use a function in your own project, paste this into your coding assistant:
 
-```
+```text
 Read https://llm-functions.shreyanbasuray.com/llms.txt and pick the function I need.
 Then read that function's llms.txt and copy its code in my language into my project.
 Keep its behaviour and error messages exactly, and pass in my model as the llm argument.

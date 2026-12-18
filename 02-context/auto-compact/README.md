@@ -2,7 +2,7 @@
 
 `auto-compact` runs before each model call and compacts the conversation once it nears the context window limit, so the next request still fits.
 
-Known as: `/autocompact` (Claude Code), `model_auto_compact_token_limit` (Codex CLI), auto-compaction.
+Known as: `/autocompact` (Claude Code), `model_auto_compact_token_limit` (Codex CLI), auto-compaction, context overflow.
 
 ## What it does
 
