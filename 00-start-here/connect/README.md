@@ -18,7 +18,7 @@ The client reads its settings from environment variables, so each section below 
 
 llama.cpp runs a model file directly, with no app and no account. Its `llama-server` program loads one model file (a `.gguf` file you download) and serves it on the port you choose.
 
-```
+```sh
 llama-server -m your-model.gguf -c 16384 --port 8080
 export LLM_BASE_URL=http://127.0.0.1:8080/v1 LLM_MODEL=your-model
 python3 00-start-here/probe/probe.py
@@ -39,7 +39,7 @@ The first line starts the server, the second tells the client where to find it, 
 
 Ollama manages models for you. It downloads them by name and runs a server in the background. That makes it the easiest start, but its default context window is the setting most likely to cause trouble.
 
-```
+```sh
 ollama pull your-model
 OLLAMA_CONTEXT_LENGTH=32000 ollama serve
 export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=your-model
@@ -57,7 +57,7 @@ The first line downloads the model, the second starts the server with a larger c
 
 LM Studio is a desktop app with a window for finding, downloading and loading models. Its server is started from inside the app, so there is no server command to type; you only point the client at it.
 
-```
+```sh
 export LLM_BASE_URL=http://localhost:1234/v1 LLM_MODEL=your-model
 python3 00-start-here/probe/probe.py
 ```

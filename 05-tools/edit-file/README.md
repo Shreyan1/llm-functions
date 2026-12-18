@@ -10,7 +10,7 @@ A model can only change a file by calling a tool. `edit-file` is that tool in tw
 
 The model names a file, copies a short piece of its text into `old_text`, and gives the `new_text` to put in its place. The handler replies with a short confirmation or an error, both written for the model. An empty `old_text` creates a new file. No model calls. For example:
 
-```
+```python
 edit_file("app.py", "PORT = 8080", "PORT = 9090")   ->  "Replaced 1 occurrence in app.py."
 ```
 

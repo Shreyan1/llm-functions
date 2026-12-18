@@ -10,7 +10,7 @@ The Model Context Protocol (MCP) is a shared way to offer tools to any agent. A 
 
 It has three parts. `mcp_connect` starts the server, agrees on a protocol version and lists the tools. `mcp_call` runs one tool call from the model and returns text. `mcp_close` stops the server. No model calls. For example (the tool name is an example):
 
-```
+```python
 session = mcp_connect("files", ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/my/project"])
 session["tools"]   ->  [{"type": "function", "function": {"name": "mcp__files__read_text_file", ...}}, ...]
 mcp_call(session, "mcp__files__read_text_file", '{"path": "/my/project/README.md"}')

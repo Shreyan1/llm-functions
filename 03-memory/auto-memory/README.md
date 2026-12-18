@@ -14,7 +14,7 @@ A model forgets everything when a session ends. `auto-memory` lets it write down
 
 The file is plain Markdown, one note per line, so a person can read and edit it:
 
-```
+```markdown
 # Memory
 
 - The user prefers British spelling in docs

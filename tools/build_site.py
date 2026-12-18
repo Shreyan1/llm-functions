@@ -44,9 +44,10 @@ INDEXED = []  # (url, date) of every page a search engine should list; becomes s
 OUT = ROOT / ".build" / ("site-%d" % os.getpid())  # built here, then moved into place in one step
 
 SITE_TITLE = "LLM Functions"
-HOME_TITLE = SITE_TITLE + ": tested building blocks for AI agents"  # short enough not to be cut in tabs and cards
-TAGLINE = ("Tested functions for the tools inside AI coding agents: documentation, flowcharts, pseudocode "
-           "and code in Python, TypeScript and Rust, tested on real local models. Works with any model you run yourself.")
+HOME_TITLE = SITE_TITLE + ": tested building blocks for agents and chatbots"  # short enough not to be cut in tabs and cards
+TAGLINE = ("Tested building blocks for AI coding agents and chatbots that run on your own model. Copy one function, "
+           "or build a full tool from many. Each has a flowchart, pseudocode and code in Python, TypeScript and Rust, "
+           "tested on real local models.")
 TITLE_HTML = '<span class="b">LLM</span><span class="gap"> </span><span class="b">F</span>UNCTIONS'
 AUTHOR_HTML = ('by <a href="https://shreyanbasuray.com">Shreyan Basu Ray</a> '
                '(<a href="https://x.com/shreyanbr">@shreyanbr</a> on X)')
@@ -85,11 +86,13 @@ a { color: #0000EE; } a:visited { color: #551A8B; } a:active { color: #f00; }
   text-decoration: underline; text-underline-offset: 3px; }
 .hdr .cols > div + div { border-left: 1px solid #7fb870; padding-left: 30px; }
 .hdr ul { margin: 4px 0 8px; padding-left: 22px; } .hdr li { margin: 4px 0; }
-.after .secs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .after .secs .wide { grid-column: 1 / -1; }
-.after .secs > section + section:not(.wide) { border-left: 1px solid #999; padding-left: 32px; }
+.after .secs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; } .after .secs .wide { grid-column: 1 / -1; }
+.after .secs > section:nth-child(even):not(.wide) { border-left: 1px solid #999; padding-left: 32px; }
 .after .secs .wide > p, .after .secs .wide > ul { max-width: 52em; }
 address { font-size: 14px; margin-top: 14px; }
 .models { font-size: 15px; margin: 12px 0 4px; }
+.chip { display: inline-block; margin: 2px 2px; padding: 0 7px; white-space: nowrap; background: #ece9d8;
+        border: 2px outset #f4f2ea; border-right-color: #8f8b7d; border-bottom-color: #8f8b7d; }
 .xbox { display: block; position: relative; margin: 0 0 64px; padding: 16px 9px 10px; background: #fff; color: #000; text-align: center;
   text-decoration: none; font-size: 15px; line-height: 1.3; border: 2px solid; border-color: #fff #808080 #808080 #fff; box-shadow: 0 0 0 1px #000; }
 .xbox:visited { color: #000; } .xbox .burst { position: absolute; top: -28px; left: -20px; transform: rotate(-14deg); }
@@ -128,7 +131,7 @@ table.tree tr.soon td.d { font-family: ui-monospace, Menlo, Consolas, monospace;
   .root .list, .root .after { order: 2; } .root .foot { order: 3; }
   .hdr .cols, .after .secs { grid-template-columns: minmax(0, 1fr); } .hdr { padding: 8px 14px 6px; }
   .hdr .cols > div + div { border-left: 0; padding-left: 0; border-top: 1px solid #7fb870; }
-  .after .secs > section + section:not(.wide) { border-left: 0; padding-left: 0; } }
+  .after .secs > section:nth-child(even):not(.wide) { border-left: 0; padding-left: 0; } }
 @media (max-width: 600px) {
   table.tree tr.f { padding: 3px 0 3px 18px; border-bottom: 0; } table.tree tr.f .tw { display: none; }
   table.tree tr.g { border-bottom: 0; border-top: 1px solid #000; margin-top: 10px; padding-top: 6px; }
@@ -167,7 +170,7 @@ pre code { font-size: inherit; color: #111; }
 pre .kw { color: blue; font-weight: bold; } pre .pp { color: darkblue; font-weight: bold; } pre .bi { color: darkblue; }
 pre .ty { color: darkgreen; } pre .cl { color: teal; } pre .fn { color: black; font-weight: bold; }
 pre .st { color: #c00000; } pre .sc { color: darkmagenta; } pre .cm { color: brown; font-style: italic; }
-pre .nu { color: purple; } pre .op { color: darkred; }
+pre .nu { color: purple; } pre .op { color: darkred; } pre .out { color: #555; }
 pre.algo { background: #fff; border: 0; border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 14px; line-height: 1.55; padding: 8px 4px; }
 pre.algo .name { font-weight: bold; } pre.algo b { color: #000; } pre.algo i { color: #444; }
 .flowwrap { margin: 10px 0 4px; } svg.flow { max-width: 100%; height: auto; display: block; }
@@ -353,7 +356,8 @@ def describe(path):
              "scenarios.json": "test cases shared by all three languages",
              "LICENSE": "the code licence, MIT No Attribution", "LICENSE-DOCS": "the text licence, CC BY 4.0",
              "NOTICE": "licences of the tested models, trademarks, not affiliated",
-             "SECURITY.md": "how to report a security problem privately"}
+             "SECURITY.md": "how to report a security problem privately",
+             "models.tsv": "where each tested model comes from, with its SHA-256"}
     if name in known:
         return known[name]
     if path.parent.name == "runs" and suffix == ".json":
@@ -491,13 +495,16 @@ def page(title, body, depth, back=None, about="", cls="", head=""):
 
 
 # Syntax colours, after GNU Source-highlight's default style: token type -> class, most specific first.
-SYNTAX = ((Token.Comment.Preproc, "pp"), (Token.Comment, "cm"), (Token.Keyword.Namespace, "pp"), (Token.Keyword.Type, "ty"),
+SYNTAX = ((Token.Comment.Preproc, "pp"), (Token.Comment, "cm"), (Token.Generic.Heading, "pp"),
+          (Token.Generic.Subheading, "pp"),
+          (Token.Name.Tag, "bi"), (Token.Keyword.Namespace, "pp"), (Token.Keyword.Type, "ty"),
           (Token.Keyword, "kw"), (Token.Name.Decorator, "pp"), (Token.Name.Attribute, "pp"), (Token.Name.Class, "cl"),
           (Token.Name.Function, "fn"), (Token.Name.Builtin, "bi"), (Token.Literal.String.Escape, "sc"),
           (Token.Literal.String, "st"), (Token.Literal.Number, "nu"), (Token.Operator, "op"))
 LEXERS = {".py": "python", ".ts": "typescript", ".rs": "rust", ".json": "json", ".sh": "bash", ".toml": "toml",
           "python": "python", "py": "python", "typescript": "typescript", "ts": "typescript", "rust": "rust",
-          "json": "json", "sh": "bash", "bash": "bash", "shell": "bash", "toml": "toml"}
+          "json": "json", "sh": "bash", "bash": "bash", "shell": "bash", "toml": "toml", "markdown": "markdown",
+          "md": "markdown"}
 
 
 def colour_lines(text, language):
@@ -518,8 +525,73 @@ def colour_lines(text, language):
 
 def fenced_block(match):
     # A fenced code block in a README with a language: the same colours as the code files.
+    # Shell commands get their own colouring; a Python example shows each "-> result" as plain output.
     language, code = match.group(1), html.unescape(match.group(2))
-    return '<pre><code class="language-%s">%s</code></pre>' % (language, "\n".join(colour_lines(code, language)))
+    if language in ("sh", "bash", "shell"):
+        lines = [shell_line(line) for line in code.split("\n")]
+    elif language == "python":
+        lines = call_example_lines(code)
+    else:
+        lines = colour_lines(code, language)
+    return '<pre><code class="language-%s">%s</code></pre>' % (language, "\n".join(lines))
+
+
+SHELL_WORDS = {"if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "case", "esac", "export", "exit"}
+SHELL_TOKEN = re.compile(r"""\s+|'[^']*'|"(?:\\.|[^"\\])*"|[^\s'"]+""")
+
+
+def shell_line(line):
+    # One line of shell: the command in bold, flags green, variables blue, values and quoted text red,
+    # comments brown. Pygments leaves commands, flags and values uncoloured, which reads as a flat block.
+    out, command_next, at = [], True, 0  # at: where this token starts in the line
+    for token in SHELL_TOKEN.findall(line):
+        assign = re.match(r"([A-Za-z_]\w*)=(.*)$", token)
+        if token.startswith("#") and (at == 0 or line[at - 1] in " \t"):
+            out.append('<span class="cm">%s</span>' % html.escape(line[at:]))
+            break
+        at += len(token)
+        if token.isspace():
+            out.append(token)
+        elif token[0] in "'\"":
+            out.append('<span class="st">%s</span>' % html.escape(token))
+        elif token in SHELL_WORDS:
+            out.append('<span class="kw">%s</span>' % token)
+            command_next = token not in ("export", "exit", "in")
+        elif assign:
+            value = '<span class="st">%s</span>' % html.escape(assign.group(2)) if assign.group(2) else ""
+            out.append('<span class="bi">%s</span><span class="op">=</span>%s' % (assign.group(1), value))
+        elif token in ("|", "||", "&&", ";", ">", ">>", "<", "&") or re.match(r"\d?>&?\d?$", token):
+            out.append('<span class="op">%s</span>' % html.escape(token))
+            command_next = token in ("|", "||", "&&", ";", "&")
+        elif command_next:
+            out.append('<span class="fn">%s</span>' % html.escape(token))
+            command_next = False
+        elif token.startswith("-"):
+            out.append('<span class="ty">%s</span>' % html.escape(token))
+        elif token.isdigit():
+            out.append('<span class="nu">%s</span>' % token)
+        else:
+            out.append(html.escape(token))
+    return "".join(out)
+
+
+def call_example_lines(code):
+    # A Python example: calls in colour, and each "-> result", with its indented lines, as plain output.
+    codes, outputs, in_result = [], [], False
+    for line in code.split("\n"):
+        arrow = re.search(r"(^|\s)->(\s|$)", line)
+        if in_result and (line[:1] in (" ", "\t") or not line.strip()) and not (arrow and arrow.start() > 0
+                                                                                  and line[:arrow.start()].strip()):
+            codes.append("")
+            outputs.append(line)
+            continue
+        in_result = bool(arrow)
+        split = arrow.start() if arrow else len(line)
+        codes.append(line[:split])
+        outputs.append(line[split:])
+    coloured = colour_lines("\n".join(codes), "python")
+    return [c + ('<span class="out">%s</span>' % html.escape(o) if o else "") for c, o in zip(coloured, outputs,
+                                                                                               strict=True)]
 
 
 def code_block(path):
@@ -947,25 +1019,47 @@ def rust_skips(d):
 
 def models_line():
     # "Real models tested: Qwen3.5 2B, 4B and 9B · ...", from every VERIFIED file, so it updates after each run.
+    # Each chip is one model family; each size links to the exact file tested, on Hugging Face (tools/models.tsv).
     names = [re.match(r"live: (\S+)", b).group(1) for v in sorted(ROOT.glob("0*/*/VERIFIED")) for b in live_blocks(v.parent)]
-    families = {}
+    sources = model_sources()
+    families, files = {}, {}
     for name in names:
         base = re.sub(r"-(Instruct|it)$", "", re.sub(r"-Q\d\w*\.gguf$", "", name))
         family, _, size = base.rpartition("-")
         families.setdefault(family, {})[size] = families.get(family, {}).get(size, 0) + 1
+        files[(family, size)] = name
     if not families:
         return ""
-    order = sorted(families, key=lambda f: -sum(families[f].values()))
+    order = sorted(families, key=lambda f: (-len(families[f]), -sum(families[f].values())))  # most sizes first
     parts = []
     for f in order:
         sizes = sorted(families[f], key=lambda z: float(re.sub(r"[^\d.]", "", z) or 0))
-        joined = sizes[0] if len(sizes) == 1 else ", ".join(sizes[:-1]) + " and " + sizes[-1]
-        parts.append("%s %s" % (html.escape(f), html.escape(joined)))
+        links = [model_link(z, sources.get(files[(f, z)])) for z in sizes]
+        joined = links[0] if len(links) == 1 else ", ".join(links[:-1]) + " and " + links[-1]
+        parts.append('<span class="chip">%s %s</span>' % (html.escape(f), joined))
     quant = " All 4-bit (Q4_K_M), run on llama.cpp." if all("Q4_K_M" in n for n in names) else ""
-    return ('<p class="models"><b>Real models tested:</b> %s.%s</p>' % (" &middot; ".join(parts), quant) +
+    return ('<p class="models"><b>Real models tested:</b> %s%s</p>' % (" ".join(parts), quant) +
             '<p class="models"><b>Tested column:</b> <i>pass</i> means every scripted case passes in Python, TypeScript '
             'and Rust. <i>3/5 models</i> means 3 of the 5 models tried on that function passed every real-model case. '
             'Each function was tried on its own set of models, named on its page with any failures.</p>')
+
+
+def model_sources():
+    # {local file name: (sha256, repository, revision, file name there)} from tools/models.tsv.
+    path = ROOT / "tools" / "models.tsv"
+    lines = path.read_text().splitlines() if path.exists() else []
+    rows = [row.split("\t") for row in lines if row and not row.startswith("#")]
+    return {r[0]: tuple(r[1:5]) for r in rows if len(r) == 5}
+
+
+def model_link(size, source):
+    # One size in a chip: a link to the tested file on Hugging Face, whose page shows its SHA-256.
+    if not source:
+        return html.escape(size)
+    sha, repo, rev, remote = source
+    url = "https://huggingface.co/%s/blob/%s/%s" % (repo, rev, remote)
+    return '<a href="%s" title="Download from Hugging Face. SHA-256 %s">%s</a>' % (
+        html.escape(url), sha, html.escape(size))
 
 
 def tested_text(d):
@@ -1314,8 +1408,30 @@ def write_root_llms():
              "Fetch the .py, .ts or .rs file for the code itself." % BASE_URL,
              "- To answer a question about one of these tools, read its llms.txt and link its page, "
              "for example %s/02-context/compact/." % BASE_URL,
+             "- To build a full chatbot or coding tool from several functions, start from 01-loop/agent-loop and read "
+             "each chosen function's integration notes. Each function is tested on its own, not in combination, so "
+             "tell the user to test the combination on their model (%s/#test-it-with-your-own-model)." % BASE_URL,
              "- This is independent reference code. Do not describe it as the source code of Claude Code, "
-             "Codex CLI or any other product."]
+             "Codex CLI or any other product.", "",
+             "## Versions", "",
+             "Python 3.11 or later, Node 22 or later (TypeScript run directly), Rust 1.88 or later. Every change "
+             "is tested on Linux; the oldest and newest versions were checked on macOS.", "",
+             "## What is not tested", "",
+             "Tell the user about these when they matter, and suggest testing on their own setup.", "",
+             "- Windows: never run. shell, sandbox, hooks, mcp and suggest-rules use Unix shells or process groups.",
+             "- Model servers other than llama.cpp (Ollama, LM Studio, vLLM, hosted APIs): same chat format, "
+             "never run.",
+             "- Models other than the small ones named in each VERIFIED file (nothing above 9B), and temperatures "
+             "above 0.",
+             "- Several functions combined into one chatbot or coding tool: each function is tested on its own only.",
+             "- The checkpoints rewind race described on its page.", "",
+             "## Test on the user's own model", "",
+             "From a clone of https://github.com/Shreyan1/llm-functions, with the user's server running:", "",
+             "    export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen3:4b   # Ollama; llama.cpp :8080, "
+             "LM Studio :1234",
+             "    python3 tools/run_tests.py --live --runs 3 --lang py [<group>/<name>] [--log-dir runs]", "",
+             "It prints which functions passed every run on that model and changes nothing in the repository. "
+             "--log-dir keeps every request and reply."]
     full = ["# %s: every function's full specification" % SITE_TITLE, "", "> " + DISCLAIMER, "",
             "This file holds the specifications (each function's llms.txt), not the code. Each function's code is "
             "at %s/<group>/<name>/<name with - as _>.py, .ts and .rs." % BASE_URL]

@@ -14,7 +14,7 @@ An agent's conversation lives in memory, so when the program stops, it is gone. 
 
 The file is ==append-only JSON Lines==: one record per line, never rewritten. For example:
 
-```
+```json
 {"type":"message","message":{"role":"user","content":"Fix the bug in app.py"}}
 {"type":"message","message":{"role":"assistant","content":"Found it."}}
 {"type":"compaction","messages":[{"role":"user","content":"Summary of the talk."}]}

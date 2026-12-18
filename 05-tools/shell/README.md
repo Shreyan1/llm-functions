@@ -10,7 +10,7 @@ A coding agent tests, builds and searches by running commands that the model ask
 
 The handler runs the command in a new shell, in a folder you choose, and replies with one short text. The first line says in words how the command ended. The output follows, with stdout and stderr in the order they were written. No model calls. For example:
 
-```
+```python
 shell("pytest -q", cwd="/my/project")
 ->  Exit code 1.
     Output:

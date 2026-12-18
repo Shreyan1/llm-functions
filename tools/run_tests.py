@@ -84,7 +84,7 @@ RUST_CARGO = '''[package]
 name = "%(name)s"
 version = "0.0.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.88"  # the pinned dependencies (ureq, url, idna, icu) need it
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -112,6 +112,9 @@ def build_rust(func):
     (pkg / "src").mkdir(parents=True, exist_ok=True)
     name = "drv_" + re.sub(r"[^a-z0-9_]", "_", slug.lower())
     (pkg / "Cargo.toml").write_text(RUST_CARGO % {"name": name})
+    # Clippy judges the code against Rust 1.75 (incompatible_msrv flags anything newer), so the function code
+    # keeps to 1.75 features; only the pinned dependencies need the 1.88 in Cargo.toml.
+    (pkg / "clippy.toml").write_text('msrv = "1.75"\n')
     (pkg / "src" / "main.rs").write_text(RUST_MAIN % {
         "client": (ROOT / "00-start-here" / "client" / "llm.rs").as_posix(),
         "driver": (func / "test" / "driver.rs").as_posix(),
@@ -467,15 +470,17 @@ def loads_or_text(data):
         return text  # a stream of server-sent events, kept as it came
 
 
-def write_run_log(func, live_info, runs, log):
+def write_run_log(func, live_info, runs, log, folder=None):
     # test/runs/<model>.json: every live run with its result and each request and reply, for anyone checking a result.
+    # With folder, the log goes to folder/<function path>/<model>.json instead, leaving the repository unchanged.
     name = Path(live_info.get("model_path") or live_info["model"]).name
     out = {"function": func.relative_to(ROOT).as_posix(), "model": name}
     out.update({k: live_info[k] for k in ("sha256", "server", "n_ctx", "settings") if live_info.get(k)})
     out.update({"date": datetime.date.today().isoformat(), "source": source_hash(func), "runs_per_case": runs,
                 "runs": log})
-    path = func / "test" / "runs" / (re.sub(r"\.gguf$", "", name) + ".json")
-    path.parent.mkdir(exist_ok=True)
+    file = re.sub(r"[^A-Za-z0-9._-]", "_", re.sub(r"\.gguf$", "", name)) + ".json"  # "qwen3:4b" -> "qwen3_4b"
+    path = (Path(folder) / func.relative_to(ROOT) if folder else func / "test" / "runs") / file
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
 
 
@@ -528,6 +533,16 @@ def write_verified(func, scripted, live, live_info, runs):
     path.write_text(text)
 
 
+def print_summary(summary, live_info):
+    # Live mode: one line per function, then how many passed every run on this model.
+    print("\nSummary for %s (a case counts once per language):" % live_info["model"])
+    for rel, clean, total in summary:
+        word = "all passed" if clean == total else "none passed" if clean == 0 else "some failed"
+        print("  %-12s %-36s %d of %d cases" % (word, rel, clean, total))
+    full = sum(clean == total for _, clean, total in summary)
+    print("%d of %d functions passed every run of every case." % (full, len(summary)))
+
+
 def scripted_text(scripted):
     return ", ".join("%s %d/%d" % (LANGS[lang], p, t) for lang, (p, t) in scripted.items())
 
@@ -556,6 +571,7 @@ def main():
     parser.add_argument("--runs", type=int, default=10, help="live mode: runs per case")
     parser.add_argument("--timeout", type=int, default=None)
     parser.add_argument("--write-verified", action="store_true")
+    parser.add_argument("--log-dir", help="live mode: also write each function's run log under this folder")
     parser.add_argument("--record", action="store_true",
                         help="fill in missing expectations from the Python driver; review them by hand afterwards")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -574,6 +590,7 @@ def main():
     live_info = describe_live_server() if args.live else None
     recorder = Recorder(os.environ.get("LLM_BASE_URL", "http://localhost:8080/v1")) if args.live else None
     failures = 0
+    summary = []  # live mode: (function, cases that passed every run, cases)
 
     for func in functions:
         rel = func.relative_to(ROOT).as_posix()
@@ -638,7 +655,13 @@ def main():
                 failures += 1
                 print("FAIL  %-34s VERIFIED is out of date: %s.\n      Run: python3 tools/run_tests.py %s --write-verified"
                       % (rel, why, rel))
+        if args.live and args.log_dir and run_log:
+            write_run_log(func, live_info, args.runs, run_log, args.log_dir)
+        if args.live and live:
+            summary.append((rel, sum(ok == args.runs for ok in live.values()), len(live)))
 
+    if summary:
+        print_summary(summary, live_info)
     print("\n%s" % ("all passed" if not failures else "%d failure(s)" % failures))
     return 1 if failures else 0
 

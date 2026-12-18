@@ -35,6 +35,13 @@ into their own project and call.
         runs/<model>.json  real-model run logs, written by tools/run_tests.py --live --write-verified
       VERIFIED             written by tools/run_tests.py, never by hand
 
+## Versions
+
+Code must run on Python 3.11, Node 22 and Rust 1.88, the oldest versions the site states. Python 3.10 lacks
+`subprocess.Popen(process_group=...)`, and the pinned Rust dependencies need 1.88. The Rust code itself keeps to
+Rust 1.75 features: clippy runs with `msrv = "1.75"`, so it flags anything newer. Before raising a minimum, check
+the others still pass and update the front page.
+
 ## The contract
 
 **Messages** are plain OpenAI chat-format objects, nothing else:

@@ -10,7 +10,7 @@ On a long job an agent can lose its place, so the model writes its plan down and
 
 The model sends ==the whole list every time==, each task with a short `content` line and a `status` of `pending`, `in_progress` or `completed`. The handler checks it and returns the cleaned tasks for you to keep, plus a short text to send back as the tool result. For example:
 
-```
+```python
 task_list('{"tasks": [{"content": "Read cli.py", "status": "in_progress"},
                       {"content": "Run the tests", "status": "pending"}]}')
 ->  Task list updated, 0 of 2 completed.

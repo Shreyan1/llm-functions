@@ -10,7 +10,7 @@ An agent often needs a page it was not given, such as a library's docs. `web-fet
 
 The handler checks the address, follows a few redirects, and turns HTML into plain text with Markdown headings and lists, leaving out scripts, styles and menus. A short header says where the text came from:
 
-```
+```python
 web_fetch("example.com/install")
 ->  Fetched https://example.com/install
 

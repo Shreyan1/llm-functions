@@ -12,7 +12,7 @@ A *git worktree* is a second working folder of one repository, with its own file
 - `worktree_changes(path, base)` reports commits since the base, changed files, a diff stat and whether anything is uncommitted, as data and as a short text.
 - `remove_worktree(repo, path)` deletes the folder and its branch, but refuses while that would lose work, unless the caller passes `force`.
 
-```
+```python
 create_worktree("/src/app", ".worktrees", "Fix the login bug")
   -> {"path": "/src/app/.worktrees/fix-the-login-bug", "branch": "worktree-fix-the-login-bug", "base": "089ae92f..."}
 remove_worktree("/src/app", "/src/app/.worktrees/fix-the-login-bug")

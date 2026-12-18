@@ -14,13 +14,15 @@ A hook is a shell command the user attaches to a point in the agent's work. `Pre
 
 A hook that refuses force-pushes, and what `hooks` returns for it:
 
-```
+```sh
 #!/bin/sh
 if grep -q 'git push --force'; then
   echo "Force-pushing is not allowed here. Push to a new branch instead." >&2
   exit 2
 fi
+```
 
+```
 call     shell  {"command": "git push --force origin main"}
 result   block, "Force-pushing is not allowed here. Push to a new branch instead."
 ```

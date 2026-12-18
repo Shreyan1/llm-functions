@@ -8,7 +8,7 @@ Every function works on the same two things.
 
 - **A list of messages**, plain objects in the OpenAI chat format:
 
-```
+```json
 {"role": "system", "content": "You are a coding assistant."}
 {"role": "user", "content": "Read a.txt"}
 {"role": "assistant", "content": "", "tool_calls": [{"id": "call_1", "type": "function",
@@ -33,6 +33,6 @@ Every function works on the same two things.
 
 ## Try it without a model
 
-```
+```sh
 python3 tools/run_tests.py 02-context/compact
 ```

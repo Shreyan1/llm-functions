@@ -87,7 +87,7 @@ The server has one endpoint for the code under test and two for the test itself,
 
 A script is a list of replies, one per request. Each reply is a small JSON object, and its keys choose what the server sends back:
 
-```
+```json
 {"content": "Hello"}
 {"tool_calls": [{"name": "read_file", "arguments": {"path": "a.txt"}}]}
 {"content": "...", "usage": {"prompt_tokens": 900, "completion_tokens": 40}}
@@ -105,7 +105,7 @@ A script is a list of replies, one per request. Each reply is a small JSON objec
 
 Most of the time the test runner starts the server for you. Run it by hand when you want to try a function against fixed replies, or debug a test.
 
-```
+```sh
 python3 00-start-here/fake-server/fake_server.py --port 8089 --script replies.json
 ```
 

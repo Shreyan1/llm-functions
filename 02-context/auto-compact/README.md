@@ -10,7 +10,7 @@ Known as: `/autocompact` (Claude Code), `model_auto_compact_token_limit` (Codex 
 
 Over the trigger, it keeps the current task word for word, compacts everything before it, and measures again. ==It makes at most two tries==, then stops with an error. It never changes the list you pass in, and it reports what happened:
 
-```
+```json
 {"messages": [...], "compacted": true, "tokens_before": 7401, "tokens_after": 75}
 ```
 

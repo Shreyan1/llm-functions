@@ -10,11 +10,13 @@ An agent in a script or a CI job has nobody to answer its questions. `headless` 
 
 The report always has the same fields, whatever happened:
 
-```
+```json
 {"status": "blocked", "exit_code": 5, "final": "", "turns": 3, "seconds": 41,
  "refused": [{"name": "write_file", "arguments": "{\"path\":\"a.txt\"...}", "decision": "ask"}, ...],
  "error": "too many tool calls in a row were refused"}
+```
 
+```
 done 0    error 1    max_turns 3    timeout 4    blocked 5    incomplete 6
 ```
 
