@@ -350,7 +350,7 @@ SIDE_BOXES = (
     '<b>Question bank</b><b class="t">Core Machine Learning Questions</b>'
     '<i>By Shreyan Basu Ray.</i>'
     '<span>Core ML exam and interview questions, each with the best way to answer it and the best free reading.</span>'
-    '<span>Over 1,100 questions in 15 topics.</span>' + GO + '</a>'
+    '<span>Over 1,700 questions in 16 topics.</span>' + GO + '</a>'
 )
 
 FINDER_JS = """
